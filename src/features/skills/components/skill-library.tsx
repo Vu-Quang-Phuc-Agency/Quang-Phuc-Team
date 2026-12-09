@@ -284,7 +284,7 @@ export function SkillLibrary() {
                           href={`/hoc/${s.slug}` as Route}
                           className={cn(
                             "group flex gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200",
-                            "hover:-translate-y-0.5 hover:shadow-float active:translate-y-0 active:scale-[0.99]",
+                            "hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]",
                           )}
                         >
                           {card}

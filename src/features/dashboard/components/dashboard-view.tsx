@@ -57,7 +57,10 @@ function Stat({
   );
 
   return href ? (
-    <Link href={href as Route} className="group block rounded-lg focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none">
+    <Link
+      href={href as Route}
+      className="group block rounded-lg focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
+    >
       {card}
     </Link>
   ) : (
@@ -125,7 +128,7 @@ export function DashboardView() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Link
           href={"/quan-tri/bai-hoc" as Route}
-          className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float"
+          className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
         >
           <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-brand-tint text-brand-ink">
             <BookOpen className="size-5" strokeWidth={1.75} aria-hidden />
@@ -138,7 +141,7 @@ export function DashboardView() {
         </Link>
         <Link
           href={"/quan-tri/thanh-vien" as Route}
-          className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float"
+          className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
         >
           <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-violet-tint text-ink">
             <UserPlus className="size-5" strokeWidth={1.75} aria-hidden />

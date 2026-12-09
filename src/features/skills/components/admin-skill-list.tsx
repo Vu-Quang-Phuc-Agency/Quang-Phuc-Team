@@ -115,7 +115,7 @@ export function AdminSkillList() {
                 <li key={s.id}>
                   <Link
                     href={`/quan-tri/bai-hoc/${s.id}` as Route}
-                    className="flex items-center gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float active:translate-y-0 active:scale-[0.99]"
+                    className="flex items-center gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
                   >
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint text-brand-ink">
                       <BookOpen className="size-4" aria-hidden />

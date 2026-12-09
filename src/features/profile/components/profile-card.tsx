@@ -114,7 +114,7 @@ export function ProfileCard({
 
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button asChild variant="secondary" loading={uploading}>
-            <label className="cursor-pointer">
+            <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
               <ImagePlus aria-hidden />
               Đổi ảnh
               <input

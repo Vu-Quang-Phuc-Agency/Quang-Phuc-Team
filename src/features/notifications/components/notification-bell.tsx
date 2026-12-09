@@ -95,7 +95,7 @@ export function NotificationBell() {
                     <Link
                       href={n.link as Route}
                       onClick={() => setOpen(false)}
-                      className="block rounded-md transition-colors active:bg-surface/70"
+                      className="block rounded-md transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:bg-surface/70"
                     >
                       {content}
                     </Link>

@@ -33,7 +33,7 @@ export function HomeProgress({ initialData }: { initialData: LevelData }) {
   return (
     <Link
       href="/hoc"
-      className="flex items-center gap-3 rounded-lg border border-glass-line bg-card-soft p-3 shadow-soft backdrop-blur-xl transition-transform duration-150 active:scale-[0.99]"
+      className="flex items-center gap-3 rounded-lg border border-glass-line bg-card-soft p-3 shadow-soft backdrop-blur-xl transition-transform duration-150 focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-[0.99]"
     >
       <ProgressRing value={pct} size={52} strokeWidth={6} label={`Tiến độ level ${current.number}`}>
         <span className="text-caption font-bold text-ink">{Math.round(pct)}%</span>

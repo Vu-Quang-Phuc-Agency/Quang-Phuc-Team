@@ -56,7 +56,7 @@ export function Sidebar({ user, isAdmin, isOwner }: { user: ShellUser; isAdmin: 
       </nav>
       <Link
         href="/toi"
-        className="m-3 flex items-center gap-3 rounded-md border border-glass-line bg-card-soft p-3 transition-colors hover:bg-card-hover active:scale-[0.99]"
+        className="m-3 flex items-center gap-3 rounded-md border border-glass-line bg-card-soft p-3 transition-colors hover:bg-card-hover focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-[0.99]"
       >
         <Avatar name={user.name} src={user.image} size={32} />
         <div className="min-w-0">

@@ -252,7 +252,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
           <Label>Ảnh bìa</Label>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="secondary" loading={busy === "cover"}>
-              <label className="cursor-pointer">
+              <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
                 <ImagePlus aria-hidden />
                 Chọn ảnh
                 <input
@@ -304,7 +304,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
         {videoKind === "upload" ? (
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="secondary" loading={busy === "video"}>
-              <label className="cursor-pointer">
+              <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
                 <Upload aria-hidden />
                 Chọn video (MP4/MOV, tối đa 200 MB)
                 <input
@@ -414,7 +414,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
               />
               <div className="flex flex-wrap items-center gap-2">
                 <Button asChild variant="secondary" size="sm" loading={busy === `step-${index}`}>
-                  <label className="cursor-pointer">
+                  <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
                     <ImagePlus aria-hidden />
                     Ảnh minh họa
                     <input
@@ -447,7 +447,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
       <Card className="flex flex-col gap-4">
         <h2 className="text-h3 font-semibold text-ink">Tài liệu đính kèm</h2>
         <Button asChild variant="secondary" loading={busy === "doc"}>
-          <label className="cursor-pointer">
+          <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
             <FileText aria-hidden />
             Thêm tài liệu (PDF, ZIP, font…)
             <input

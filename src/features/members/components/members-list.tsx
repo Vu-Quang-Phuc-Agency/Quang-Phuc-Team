@@ -160,7 +160,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
               <li key={m.id}>
                 <Link
                   href={`/quan-tri/thanh-vien/${m.id}` as Route}
-                  className="flex items-center gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float active:translate-y-0 active:scale-[0.99]"
+                  className="flex items-center gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
                 >
                   <div className="relative">
                     <Avatar name={m.name} src={m.image} size={40} />

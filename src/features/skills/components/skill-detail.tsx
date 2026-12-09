@@ -52,7 +52,7 @@ export function SkillDetail({ slug }: { slug: string }) {
         </p>
         <Link
           href="/hoc"
-          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl"
+          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
         >
           <ArrowLeft className="size-4" aria-hidden /> Về thư viện
         </Link>
@@ -68,7 +68,7 @@ export function SkillDetail({ slug }: { slug: string }) {
     <div className="flex flex-col gap-5">
       <Link
         href="/hoc"
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl"
+        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
       >
         <ArrowLeft className="size-4" aria-hidden /> Thư viện
       </Link>
@@ -222,7 +222,7 @@ export function SkillDetail({ slug }: { slug: string }) {
       {next ? (
         <Link
           href={`/hoc/${next.slug}` as Route}
-          className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float active:translate-y-0 active:scale-[0.99]"
+          className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint text-brand-ink">
             <Play className="size-4" aria-hidden />

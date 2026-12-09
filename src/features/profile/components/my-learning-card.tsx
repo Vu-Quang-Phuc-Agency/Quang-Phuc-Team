@@ -32,7 +32,10 @@ export function MyLearningCard({
             {current ? `Level ${current.number}: ${current.name}` : "Chưa có lộ trình"}
           </p>
         </div>
-        <Link href="/hoc" className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-brand-ink">
+        <Link
+          href="/hoc"
+          className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
+        >
           Mở thư viện
           <ChevronRight className="size-4" aria-hidden />
         </Link>
@@ -89,7 +92,7 @@ export function CompletedLessonsCard({ lessons }: { lessons: CompletedLesson[] }
           <li key={lesson.skillId}>
             <Link
               href={`/hoc/${lesson.slug}` as Route}
-              className="flex items-center gap-3 rounded-md bg-surface/70 px-3 py-2.5 transition-colors active:bg-surface"
+              className="flex items-center gap-3 rounded-md bg-surface/70 px-3 py-2.5 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:bg-surface"
             >
               <CheckCircle2 className="size-4 shrink-0 text-success-ink" aria-hidden />
               <div className="min-w-0 flex-1">
@@ -126,7 +129,7 @@ export function SavedLessonsCard({ lessons }: { lessons: SavedLesson[] }) {
             <li key={lesson.skillId}>
               <Link
                 href={`/hoc/${lesson.slug}` as Route}
-                className="flex items-center gap-3 rounded-md bg-surface/70 px-3 py-2.5 transition-colors active:bg-surface"
+                className="flex items-center gap-3 rounded-md bg-surface/70 px-3 py-2.5 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:bg-surface"
               >
                 <Bookmark className="size-4 shrink-0 text-brand-ink" aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{lesson.title}</span>
