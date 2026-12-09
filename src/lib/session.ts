@@ -13,11 +13,12 @@ const PRESENCE_TOUCH_MS = 60_000;
 /** Current session, de-duplicated per request. */
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
-/** For pages inside the app: signed in and password already changed. */
+/** For pages inside the app: signed in, password changed and profile completed. */
 export async function requireUser(): Promise<SessionUser> {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.user.mustChangePassword) redirect("/change-password");
+  if (session.user.mustCompleteProfile) redirect("/hoan-thien-ho-so");
   await touchLastSeen(session.user.id);
   return session.user;
 }

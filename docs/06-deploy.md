@@ -19,7 +19,8 @@
   ```powershell
   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
   ```
-- [ ] Không bao giờ commit file `.env` (đã nằm trong `.gitignore`).
+- [ ] Không bao giờ commit file `.env` (đã nằm trong `.gitignore` cùng `.env.*`, `storage/`, `.next/`, `e2e/.auth/`).
+- [ ] Chạy E2E trên database local. `e2e:seed`/`e2e:clean` từ chối database không phải localhost trừ khi đặt `E2E_ALLOW_REMOTE=1` (chỉ dùng khi thật sự muốn xóa tài khoản test trên DB remote).
 
 ## 3. Tạo database
 

@@ -15,6 +15,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
@@ -56,7 +57,7 @@ function Stat({
   );
 
   return href ? (
-    <Link href={href as Route} className="group block rounded-lg focus-visible:outline-none">
+    <Link href={href as Route} className="group block rounded-lg focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none">
       {card}
     </Link>
   ) : (
@@ -72,15 +73,7 @@ export function DashboardView() {
   });
 
   if (query.isPending) return <Skeleton className="h-64 w-full rounded-lg" />;
-  if (query.isError) {
-    return (
-      <Card>
-        <p role="alert" className="text-sm text-danger-ink">
-          {query.error.message}
-        </p>
-      </Card>
-    );
-  }
+  if (query.isError) return <QueryError message={query.error.message} onRetry={() => query.refetch()} />;
   const d = query.data;
   return (
     <div className="flex flex-col gap-4">

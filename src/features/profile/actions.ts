@@ -8,12 +8,14 @@ import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/realtime";
 import {
   addChannelSchema,
+  completeProfileSchema,
   removeChannelSchema,
   setAvatarSchema,
   syncChannelSchema,
   updateOwnProfileSchema,
 } from "./schemas";
 import { channelProfileValues, fetchTikTokProfile } from "@/lib/tiktok-profile";
+import { parseTikTokHandle } from "@/lib/tiktok-link";
 
 const channelColumns = {
   id: tiktokChannels.id,
@@ -46,6 +48,69 @@ export const updateOwnProfile = action({
       .where(eq(users.id, user.id));
     await emit("member.updated", { id: user.id });
     return { id: user.id };
+  },
+});
+
+/** First-login onboarding: saves the required profile fields and unlocks the app. */
+export const completeProfile = action({
+  schema: completeProfileSchema,
+  permission: "profile:edit_own",
+  allowBeforeOnboarding: true,
+  handler: async (input, { user }) => {
+    const avatarFileId = input.avatarFileId?.trim() ?? "";
+    let image: string | null = null;
+    if (avatarFileId) {
+      const [file] = await db.select({ kind: files.kind }).from(files).where(eq(files.id, avatarFileId)).limit(1);
+      if (!file || file.kind !== "image") {
+        throw new AppError("VALIDATION_ERROR", "Ảnh đại diện không hợp lệ.", {
+          avatarFileId: "Ảnh đại diện không hợp lệ.",
+        });
+      }
+      image = `/api/files/${avatarFileId}`;
+    }
+
+    const handle = parseTikTokHandle(input.tiktok);
+    if (!handle) {
+      throw new AppError("VALIDATION_ERROR", "Link TikTok không hợp lệ.", {
+        tiktok: "Link TikTok không hợp lệ.",
+      });
+    }
+
+    const [existing] = await db
+      .select({ id: tiktokChannels.id })
+      .from(tiktokChannels)
+      .where(and(eq(tiktokChannels.userId, user.id), eq(tiktokChannels.username, handle)))
+      .limit(1);
+    const profile = existing ? null : await fetchTikTokProfile(handle).catch(() => null);
+
+    await db.transaction(async (tx) => {
+      if (!existing) {
+        await tx
+          .insert(tiktokChannels)
+          .values({
+            userId: user.id,
+            username: handle,
+            url: `https://www.tiktok.com/@${handle}`,
+            ...(profile ? channelProfileValues(profile) : {}),
+          })
+          .onConflictDoNothing();
+      }
+      await tx
+        .update(users)
+        .set({
+          name: input.name,
+          phone: input.phone.trim(),
+          contactEmail: input.contactEmail?.trim() ? input.contactEmail.trim() : null,
+          facebookUrl: input.facebookUrl?.trim() ? input.facebookUrl.trim() : null,
+          capcutId: input.capcutId.trim(),
+          ...(image ? { image } : {}),
+          mustCompleteProfile: false,
+        })
+        .where(eq(users.id, user.id));
+    });
+
+    await emit("member.updated", { id: user.id });
+    return { id: user.id, image };
   },
 });
 

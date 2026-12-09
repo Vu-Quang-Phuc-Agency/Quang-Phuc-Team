@@ -1,5 +1,5 @@
 "use client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, BookOpen, Download, ExternalLink, Flame, Music, Pin, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import type { Route } from "next";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
+import { QueryError } from "@/components/ui/query-error";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
@@ -44,6 +45,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
   const query = useQuery({
     queryKey: ["trends", tab, range],
     queryFn: async () => unwrap(await listTrendFeedAction({ type: tab, range })),
+    placeholderData: keepPreviousData,
   });
 
   return (
@@ -74,11 +76,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
           ))}
         </div>
       ) : query.isError ? (
-        <Card>
-          <p role="alert" className="text-sm text-danger-ink">
-            {query.error.message}
-          </p>
-        </Card>
+        <QueryError message={query.error.message} onRetry={() => query.refetch()} />
       ) : query.data.length === 0 ? (
         <Card>
           <EmptyState
@@ -96,6 +94,8 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                   <img
                     src={t.coverUrl}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
@@ -123,7 +123,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                   type="button"
                   aria-label={t.saved ? "Bỏ lưu" : "Lưu trend"}
                   className={cn(
-                    "absolute top-2 right-2 flex size-9 items-center justify-center rounded-full ring-1 ring-white/40 backdrop-blur-md transition-colors active:scale-95",
+                    "absolute top-2 right-2 flex size-11 items-center justify-center rounded-full ring-1 ring-white/40 backdrop-blur-md transition-colors active:scale-95",
                     t.saved ? "bg-brand text-night" : "bg-night/25 text-white hover:bg-night/40",
                   )}
                   onClick={async () => {
@@ -159,15 +159,15 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                   ) : null}
                   <div className="mt-2 flex items-center gap-1.5">
                     {isCapcutUrl(t.url) ? (
-                      <Button asChild size="sm" className="min-w-0 flex-1">
-                        <a href={t.url} target="_blank" rel="noopener noreferrer">
+                      <Button asChild size="sm" className="min-w-0 flex-1 px-2">
+                        <a href={t.url} target="_blank" rel="noopener noreferrer" aria-label="Mở mẫu CapCut trên TikTok">
                           <ExternalLink aria-hidden />
-                          Mở mẫu CapCut
+                          Mở mẫu
                         </a>
                       </Button>
                     ) : (
                       <>
-                        <Button asChild size="sm" className="min-w-0 flex-1">
+                        <Button asChild size="sm" className="min-w-0 flex-1 px-2">
                           <Link href={`/tai?url=${encodeURIComponent(t.url)}` as Route}>
                             <Download aria-hidden />
                             Tải
@@ -177,7 +177,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                           asChild
                           variant="secondary"
                           size="sm"
-                          className="size-9 shrink-0 px-0"
+                          className="size-11 shrink-0 px-0"
                           aria-label="Xem trên TikTok"
                         >
                           <a href={t.url} target="_blank" rel="noopener noreferrer">

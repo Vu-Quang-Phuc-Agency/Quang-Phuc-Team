@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFileName, isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
+import { buildFileName, isAllowedMediaUrl, normalizeTikTokUrl, parseTikTokHandle } from "@/lib/tiktok-link";
 
 describe("normalizeTikTokUrl", () => {
   it("accepts TikTok links on any tiktok.com subdomain", () => {
@@ -14,6 +14,26 @@ describe("normalizeTikTokUrl", () => {
     expect(normalizeTikTokUrl("http://www.tiktok.com/@a/video/1")).toBeNull();
     expect(normalizeTikTokUrl("javascript:alert(1)")).toBeNull();
     expect(normalizeTikTokUrl("not a url")).toBeNull();
+  });
+});
+
+describe("parseTikTokHandle", () => {
+  it("reads the handle from profile links and bare handles", () => {
+    expect(parseTikTokHandle("https://www.tiktok.com/@minhanh")).toBe("minhanh");
+    expect(parseTikTokHandle("https://www.tiktok.com/@minhanh/?lang=vi")).toBe("minhanh");
+    expect(parseTikTokHandle("https://m.tiktok.com/@minh.anh_01")).toBe("minh.anh_01");
+    expect(parseTikTokHandle("@minhanh")).toBe("minhanh");
+    expect(parseTikTokHandle("  minhanh  ")).toBe("minhanh");
+  });
+
+  it("rejects non-profile links and invalid handles", () => {
+    expect(parseTikTokHandle("https://www.tiktok.com/@minhanh/video/123")).toBeNull();
+    expect(parseTikTokHandle("https://vm.tiktok.com/ZMabc/")).toBeNull();
+    expect(parseTikTokHandle("https://example.com/@minhanh")).toBeNull();
+    expect(parseTikTokHandle("http://www.tiktok.com/@minhanh")).toBeNull();
+    expect(parseTikTokHandle("@a")).toBeNull();
+    expect(parseTikTokHandle("minh anh")).toBeNull();
+    expect(parseTikTokHandle("")).toBeNull();
   });
 });
 

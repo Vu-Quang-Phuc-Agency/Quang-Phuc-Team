@@ -4,14 +4,19 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { ProgressRing } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { LevelStatus } from "@/lib/levels";
 import { unwrap } from "@/lib/result";
 import { getMyLevels } from "../actions";
 
+type LevelData = { levels: LevelStatus[]; currentLevelId: string | null };
+
 /** Home card: the level the member is working on right now and how far along it is. */
-export function HomeProgress() {
+export function HomeProgress({ initialData }: { initialData: LevelData }) {
   const query = useQuery({
     queryKey: ["levels-progress"],
     queryFn: async () => unwrap(await getMyLevels({})),
+    initialData,
+    staleTime: 30_000,
   });
 
   if (query.isPending) return <Skeleton className="h-20 w-full rounded-lg" />;

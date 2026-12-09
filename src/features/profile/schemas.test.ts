@@ -1,5 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { updateOwnProfileSchema } from "./schemas";
+import { completeProfileSchema, updateOwnProfileSchema } from "./schemas";
+
+const AVATAR_ID = "00000000-0000-4000-8000-000000000000";
+
+const validProfile = {
+  name: "Minh Anh",
+  phone: "0901234567",
+  capcutId: "capcut-01",
+  tiktok: "https://www.tiktok.com/@minhanh",
+  contactEmail: "",
+  facebookUrl: "",
+  avatarFileId: AVATAR_ID,
+};
+
+describe("completeProfileSchema", () => {
+  it("accepts a full profile with a TikTok link or handle", () => {
+    expect(completeProfileSchema.safeParse(validProfile).success).toBe(true);
+    expect(completeProfileSchema.safeParse({ ...validProfile, tiktok: "@minhanh" }).success).toBe(true);
+  });
+
+  it("requires phone, CapCut ID and TikTok but not an avatar", () => {
+    expect(completeProfileSchema.safeParse({ ...validProfile, avatarFileId: "" }).success).toBe(true);
+    expect(completeProfileSchema.safeParse({ ...validProfile, avatarFileId: undefined }).success).toBe(true);
+    expect(completeProfileSchema.safeParse({ ...validProfile, phone: "" }).success).toBe(false);
+    expect(completeProfileSchema.safeParse({ ...validProfile, capcutId: "" }).success).toBe(false);
+    expect(completeProfileSchema.safeParse({ ...validProfile, tiktok: "" }).success).toBe(false);
+  });
+
+  it("rejects a malformed avatar file ID", () => {
+    expect(completeProfileSchema.safeParse({ ...validProfile, avatarFileId: "not-a-uuid" }).success).toBe(false);
+  });
+
+  it("rejects links that are not TikTok profiles", () => {
+    expect(completeProfileSchema.safeParse({ ...validProfile, tiktok: "https://example.com/@minhanh" }).success).toBe(
+      false,
+    );
+    expect(
+      completeProfileSchema.safeParse({ ...validProfile, tiktok: "https://www.tiktok.com/@minhanh/video/123" }).success,
+    ).toBe(false);
+  });
+});
 
 describe("updateOwnProfileSchema contact fields", () => {
   it("accepts empty contact fields", () => {

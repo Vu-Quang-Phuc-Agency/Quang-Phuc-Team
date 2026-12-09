@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { auth, toSyntheticEmail } from "@/lib/auth";
 import { E2E_ACCOUNTS, E2E_PASSWORD } from "../e2e/credentials";
+import { assertSafeE2eDatabase } from "../e2e/db-guard";
 
 function parseCookie(header: string) {
   const [pair, ...attributes] = header.split(";").map((part) => part.trim());
@@ -31,6 +32,7 @@ function parseCookie(header: string) {
 }
 
 async function main() {
+  assertSafeE2eDatabase();
   const usernames = E2E_ACCOUNTS.map((account) => account.username);
   await db.delete(users).where(inArray(users.username, usernames));
 
@@ -49,6 +51,7 @@ async function main() {
         displayUsername: account.username,
         role: account.role,
         mustChangePassword: false,
+        mustCompleteProfile: account.mustCompleteProfile,
       },
       { method: "admin" },
     );

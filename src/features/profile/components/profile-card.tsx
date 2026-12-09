@@ -1,7 +1,10 @@
 "use client";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { Clapperboard, ImagePlus, Link2, Mail, Pencil, Phone, type LucideIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { useForm } from "react-hook-form";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,12 +13,8 @@ import { FieldError, Input, Label } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toaster";
 import { formatDate } from "@/lib/format";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { setMyAvatar, updateOwnProfile } from "../actions";
 import { uploadFile } from "@/lib/upload";
-import { useRouter } from "next/navigation";
-import { ImagePlus } from "lucide-react";
+import { setMyAvatar, updateOwnProfile } from "../actions";
 import { updateOwnProfileSchema, type UpdateOwnProfileInput } from "../schemas";
 
 type Props = {
@@ -29,6 +28,18 @@ type Props = {
   roleLabel: string;
   joinedAt: Date;
 };
+
+function InfoRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-12 items-center gap-3 py-2.5">
+      <Icon className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="ml-auto max-w-[62%] min-w-0 truncate text-right text-sm font-medium text-ink">{children}</dd>
+    </div>
+  );
+}
+
+const EmptyValue = () => <span className="font-normal text-muted">Chưa cập nhật</span>;
 
 export function ProfileCard({
   name,
@@ -51,9 +62,11 @@ export function ProfileCard({
       <div className="relative h-28 overflow-hidden bg-linear-to-br from-brand-tint via-violet-tint to-pink-tint">
         <div aria-hidden className="absolute -top-10 -right-8 size-32 rounded-full bg-card/50 blur-2xl" />
         <div aria-hidden className="absolute -bottom-12 left-8 size-28 rounded-full bg-accent-cyan/30 blur-2xl" />
-        <div className="absolute top-3 right-3">
-          <Badge variant="brand">{roleLabel}</Badge>
-        </div>
+        {roleLabel ? (
+          <div className="absolute top-3 right-3">
+            <Badge variant="brand">{roleLabel}</Badge>
+          </div>
+        ) : null}
       </div>
       <div className="px-4 pb-4">
         <div className="relative -mt-9 flex items-end gap-3">
@@ -64,49 +77,41 @@ export function ProfileCard({
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Badge>Tham gia {formatDate(joinedAt)}</Badge>
+          <Badge>Thành viên từ {formatDate(joinedAt)}</Badge>
         </div>
-        <dl className="mt-4 flex flex-col divide-y divide-line-soft rounded-md bg-surface/70 px-3 text-sm">
-          <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-muted">Số điện thoại</dt>
-            <dd className="font-medium text-ink">{phone ?? "Chưa có"}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-muted">Email</dt>
-            <dd className="max-w-[60%] truncate text-right font-medium text-ink" title={contactEmail ?? undefined}>
-              {contactEmail ? (
-                <a href={`mailto:${contactEmail}`} className="text-brand-ink hover:underline">
-                  {contactEmail}
-                </a>
-              ) : (
-                "Chưa có"
-              )}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-muted">Facebook</dt>
-            <dd className="font-medium text-ink">
-              {facebookUrl ? (
-                <a
-                  href={facebookUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-ink hover:underline"
-                >
-                  Mở trang
-                </a>
-              ) : (
-                "Chưa có"
-              )}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-2.5">
-            <dt className="text-muted">ID CapCut</dt>
-            <dd className="max-w-[60%] truncate text-right font-medium text-ink" title={capcutId ?? undefined}>
-              {capcutId ?? "Chưa có"}
-            </dd>
-          </div>
+
+        <dl className="mt-4 flex flex-col divide-y divide-line-soft rounded-md border border-line-soft bg-surface/40 px-3">
+          <InfoRow icon={Phone} label="Số điện thoại">
+            {phone ?? <EmptyValue />}
+          </InfoRow>
+          <InfoRow icon={Mail} label="Email">
+            {contactEmail ? (
+              <a href={`mailto:${contactEmail}`} className="text-brand-ink hover:underline">
+                {contactEmail}
+              </a>
+            ) : (
+              <EmptyValue />
+            )}
+          </InfoRow>
+          <InfoRow icon={Link2} label="Facebook">
+            {facebookUrl ? (
+              <a
+                href={facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-brand-ink hover:underline"
+              >
+                Mở trang
+              </a>
+            ) : (
+              <EmptyValue />
+            )}
+          </InfoRow>
+          <InfoRow icon={Clapperboard} label="ID CapCut">
+            {capcutId ?? <EmptyValue />}
+          </InfoRow>
         </dl>
+
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button asChild variant="secondary" loading={uploading}>
             <label className="cursor-pointer">
@@ -136,14 +141,18 @@ export function ProfileCard({
               />
             </label>
           </Button>
-          <Button variant="secondary" onClick={() => setOpen(true)}>
+          <Button onClick={() => setOpen(true)}>
             <Pencil aria-hidden />
             Sửa hồ sơ
           </Button>
         </div>
       </div>
 
-      <Sheet open={open} onOpenChange={setOpen} title="Sửa hồ sơ">
+      <Sheet open={open} onOpenChange={setOpen} title="Sửa hồ sơ" description="Cập nhật thông tin để team liên hệ bạn.">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-surface/60 px-3 py-2.5">
+          <span className="text-sm text-muted">Tên đăng nhập</span>
+          <span className="text-sm font-semibold text-ink">@{username}</span>
+        </div>
         <EditProfileForm
           defaults={{
             name,

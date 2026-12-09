@@ -1,6 +1,6 @@
 import "server-only";
 import { createReadStream } from "node:fs";
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { access, constants, mkdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
@@ -78,6 +78,16 @@ export async function saveUpload(buf: Uint8Array, expectedKind?: UploadKind): Pr
     name,
   );
   return { storageKey, kind: detected.kind, mime: detected.mime, sizeBytes: buf.byteLength, ext: detected.ext };
+}
+
+/** Health check: the upload directory exists and this process may write to it. */
+export async function storageIsWritable(): Promise<boolean> {
+  try {
+    await access(STORAGE_ROOT, constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function resolveKey(storageKey: string): string {

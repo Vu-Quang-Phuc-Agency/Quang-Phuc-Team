@@ -10,6 +10,9 @@ import { buildZip, type ZipEntry } from "./zip";
 export type Kind = (typeof downloadKind.enumValues)[number];
 
 const FETCH_TIMEOUT_MS = 60_000;
+const MAX_REDIRECTS = 4;
+const MAX_ZIP_IMAGES = 35;
+const MAX_ZIP_BYTES = 150 * 1024 * 1024;
 const MEDIA_HEADERS = {
   Referer: "https://www.tikwm.com/",
   "User-Agent": "Mozilla/5.0 (compatible; QPTeam/1.0)",
@@ -68,21 +71,40 @@ async function logDownload(entry: {
   });
 }
 
-/** Fetches one media file from the CDN. Throws UPSTREAM_ERROR for anything unexpected. */
+/**
+ * Fetches one media file from the CDN. Redirects are followed manually so every hop
+ * is re-checked against the allow-list; following blindly would let a CDN reach internal hosts (SSRF).
+ */
 async function fetchRemote(remote: string): Promise<Response> {
-  if (!isAllowedMediaUrl(remote)) throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
-  let response: Response;
-  try {
-    response = await fetch(remote, {
-      headers: MEDIA_HEADERS,
-      redirect: "follow",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-  } catch {
-    throw new AppError("UPSTREAM_ERROR");
+  let current = remote;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    if (!isAllowedMediaUrl(current)) throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
+    let response: Response;
+    try {
+      response = await fetch(current, {
+        headers: MEDIA_HEADERS,
+        redirect: "manual",
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+    } catch {
+      throw new AppError("UPSTREAM_ERROR");
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new AppError("UPSTREAM_ERROR");
+      current = new URL(location, current).toString();
+      continue;
+    }
+
+    if (!response.ok || !response.body) throw new AppError("UPSTREAM_ERROR");
+    // Runtime safety net: if a fetch implementation followed a redirect anyway, check the final URL.
+    if (response.url && !isAllowedMediaUrl(response.url)) {
+      throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
+    }
+    return response;
   }
-  if (!response.ok || !response.body) throw new AppError("UPSTREAM_ERROR");
-  return response;
+  throw new AppError("UPSTREAM_ERROR", "Nguồn chuyển hướng quá nhiều lần.");
 }
 
 /**
@@ -139,14 +161,23 @@ export async function buildImagesZip(params: { userId: string; input: string }) 
   const url = requireTikTokUrl(params.input);
   const info = await resolveCached(url);
   if (info.images.length === 0) throw new AppError("NOT_FOUND", "Link này không phải bài ảnh.");
+  if (info.images.length > MAX_ZIP_IMAGES) {
+    throw new AppError("VALIDATION_ERROR", `Bài ảnh có quá nhiều ảnh (tối đa ${MAX_ZIP_IMAGES}). Hãy tải từng ảnh.`);
+  }
 
   const entries: ZipEntry[] = [];
+  let totalBytes = 0;
   try {
     for (const [index, remote] of info.images.entries()) {
       const response = await fetchRemote(remote);
+      const data = new Uint8Array(await response.arrayBuffer());
+      totalBytes += data.byteLength;
+      if (totalBytes > MAX_ZIP_BYTES) {
+        throw new AppError("VALIDATION_ERROR", "Bài ảnh quá lớn để tải một lúc. Hãy tải từng ảnh.");
+      }
       entries.push({
         name: buildFileName({ author: info.author, title: info.title, index }, "jpg"),
-        data: new Uint8Array(await response.arrayBuffer()),
+        data,
       });
     }
   } catch (error) {

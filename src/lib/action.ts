@@ -1,5 +1,6 @@
 import "server-only";
 import type { z } from "zod";
+import { isAccountActive, isOnboardingComplete } from "@/lib/account";
 import type { SessionUser } from "@/lib/auth";
 import { getSession } from "@/lib/session";
 import { AppError, fail, ok, type Result } from "@/lib/errors";
@@ -11,6 +12,8 @@ type ActionConfig<S extends z.ZodType, T> = {
   schema: S;
   /** Required permission. Omit only for actions that any signed-in user may run. */
   permission?: Permission;
+  /** Only the onboarding actions (change password, complete profile) set this. */
+  allowBeforeOnboarding?: boolean;
   handler: (input: z.output<S>, ctx: ActionContext) => Promise<T>;
 };
 
@@ -32,6 +35,12 @@ export function action<S extends z.ZodType, T>(config: ActionConfig<S, T>) {
     try {
       const session = await getSession();
       if (!session) return fail("UNAUTHENTICATED");
+      if (!isAccountActive(session.user)) {
+        return fail("FORBIDDEN", "Tài khoản đã bị khóa hoặc đang tạm nghỉ. Hãy liên hệ quản trị viên.");
+      }
+      if (!config.allowBeforeOnboarding && !isOnboardingComplete(session.user)) {
+        return fail("FORBIDDEN", "Hãy hoàn tất đổi mật khẩu và hồ sơ trước khi tiếp tục.");
+      }
       if (config.permission && !can(session.user, config.permission)) return fail("FORBIDDEN");
 
       const parsed = config.schema.safeParse(input);

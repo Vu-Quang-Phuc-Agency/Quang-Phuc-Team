@@ -1,20 +1,22 @@
 "use client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ClipboardList, ExternalLink, Pencil, Plus, RotateCcw, Search, XCircle } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useDeferredValue, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
+import { QueryError } from "@/components/ui/query-error";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
 import { formatDate, formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cancelTaskAction, listAdminTasksAction, reviewTaskAction } from "../actions";
 import type { TaskFilter } from "../schemas";
 import type { TaskItem } from "../types";
@@ -54,14 +56,15 @@ export function TaskBoard() {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<TaskFilter>("submitted");
   const [q, setQ] = useState("");
-  const deferredQ = useDeferredValue(q);
+  const debouncedQ = useDebouncedValue(q.trim(), 300);
   const [formOpen, setFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
   const [deciding, setDeciding] = useState<{ task: TaskItem; mode: DecisionMode } | null>(null);
 
   const query = useQuery({
-    queryKey: ["tasks-admin", filter, deferredQ.trim()],
-    queryFn: async () => unwrap(await listAdminTasksAction({ filter, q: deferredQ.trim() || undefined })),
+    queryKey: ["tasks-admin", filter, debouncedQ],
+    queryFn: async () => unwrap(await listAdminTasksAction({ filter, q: debouncedQ || undefined })),
+    placeholderData: keepPreviousData,
   });
 
   const refresh = async () => {
@@ -135,11 +138,7 @@ export function TaskBoard() {
           ))}
         </div>
       ) : query.isError ? (
-        <Card>
-          <p role="alert" className="text-sm text-danger-ink">
-            {query.error.message}
-          </p>
-        </Card>
+        <QueryError message={query.error.message} onRetry={() => query.refetch()} />
       ) : items.length === 0 ? (
         <Card>
           <EmptyState

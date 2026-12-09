@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "must_complete_profile" boolean DEFAULT false NOT NULL;

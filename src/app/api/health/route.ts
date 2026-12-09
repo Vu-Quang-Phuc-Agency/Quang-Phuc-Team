@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { env } from "@/lib/env";
+import { storageIsWritable } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +25,11 @@ async function databaseIsHealthy(): Promise<boolean> {
 
 /** Public liveness probe for uptime monitors and deploy checks. */
 export async function GET() {
-  const database = await databaseIsHealthy();
+  const [database, storage] = await Promise.all([databaseIsHealthy(), storageIsWritable()]);
   return Response.json(
     {
       ok: database,
-      checks: { database: database ? "ok" : "error", storage: env.STORAGE_DRIVER },
+      checks: { database: database ? "ok" : "error", storage: storage ? "ok" : "error" },
       timestamp: new Date().toISOString(),
     },
     { status: database ? 200 : 503, headers: { "Cache-Control": "no-store" } },

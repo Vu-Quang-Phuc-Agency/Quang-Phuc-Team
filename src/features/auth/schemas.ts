@@ -1,10 +1,16 @@
 import { z } from "zod";
 
 export const signInSchema = z.object({
-  username: z.string().trim().min(3, "Enter at least 3 characters.").max(254, "Email or username is too long."),
-  password: z.string().min(1, "Enter your password."),
+  username: z
+    .string()
+    .trim()
+    .min(3, "Tên đăng nhập hoặc email có ít nhất 3 ký tự.")
+    .max(254, "Tên đăng nhập hoặc email quá dài."),
+  password: z.string().min(1, "Hãy nhập mật khẩu."),
 });
 export type SignInInput = z.infer<typeof signInSchema>;
+
+export const revokeSessionSchema = z.object({ id: z.uuid() });
 
 export const changePasswordSchema = z
   .object({

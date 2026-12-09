@@ -1,5 +1,5 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus, Search, UserRound } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -11,11 +11,13 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/input";
+import { QueryError } from "@/components/ui/query-error";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelative } from "@/lib/format";
 import { ROLE_LABELS, isRole } from "@/lib/permissions";
 import { unwrap } from "@/lib/result";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { listMembers } from "../actions";
 import { CreateMemberForm } from "./create-member-form";
 import type { LIST_FILTERS, MEMBER_SORTS } from "../schemas";
@@ -49,10 +51,12 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("name");
   const [creating, setCreating] = useState(false);
+  const debouncedQ = useDebouncedValue(q.trim(), 300);
 
   const query = useQuery({
-    queryKey: ["members", q, filter, sort],
-    queryFn: async () => unwrap(await listMembers({ q: q || undefined, filter, sort })),
+    queryKey: ["members", debouncedQ, filter, sort],
+    queryFn: async () => unwrap(await listMembers({ q: debouncedQ || undefined, filter, sort })),
+    placeholderData: keepPreviousData,
     // Presence ("online" dot) is computed from lastSeenAt, so refresh it periodically.
     refetchInterval: 60_000,
   });
@@ -119,7 +123,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
           value={sort}
           onChange={(e) => setSort(e.target.value as Sort)}
           aria-label="Sắp xếp thành viên"
-          className="h-9 shrink-0 rounded-full py-0 text-sm font-semibold sm:w-44"
+          className="h-11 shrink-0 rounded-full py-0 text-base font-semibold sm:w-44"
         >
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
@@ -136,11 +140,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
           ))}
         </div>
       ) : query.isError ? (
-        <Card>
-          <p role="alert" className="text-sm text-danger-ink">
-            {query.error.message}
-          </p>
-        </Card>
+        <QueryError message={query.error.message} onRetry={() => query.refetch()} />
       ) : members.length === 0 ? (
         <Card>
           <EmptyState icon={UserRound} text="Chưa có thành viên nào phù hợp." />
@@ -176,6 +176,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
                     <p className="truncate text-sm font-semibold text-ink">{m.name}</p>
                     <p className="truncate text-caption text-muted">
                       @{m.username} · {level} · {m.lastSeenAt ? formatRelative(m.lastSeenAt) : "Chưa đăng nhập"}
+                      {m.mustCompleteProfile ? " · Chưa hoàn thiện hồ sơ" : ""}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">
@@ -195,7 +196,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
         open={creating}
         onOpenChange={setCreating}
         title="Tạo tài khoản"
-        description="Admin tạo, thành viên đăng nhập và tự đổi mật khẩu."
+        description="Admin tạo, thành viên đăng nhập, đổi mật khẩu rồi hoàn thiện hồ sơ."
       >
         <CreateMemberForm isOwner={isOwner} onDone={() => setCreating(false)} />
       </Sheet>

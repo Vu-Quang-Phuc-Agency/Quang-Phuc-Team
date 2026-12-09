@@ -18,6 +18,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "seed": "tsx --conditions=react-server --env-file=.env scripts/seed.ts",
+    "create:admin": "tsx --conditions=react-server --env-file=.env scripts/create-admin.ts",
     "prepare": "husky",
     "seed:members": "tsx --conditions=react-server --env-file=.env scripts/seed-test-members.ts",
     "worker": "tsx --conditions=react-server --env-file=.env worker/index.ts"

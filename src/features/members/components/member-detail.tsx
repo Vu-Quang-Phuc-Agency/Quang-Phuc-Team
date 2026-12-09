@@ -160,6 +160,9 @@ export function MemberDetail({
             <Badge variant={member.mustChangePassword ? "warning" : "neutral"}>
               {member.mustChangePassword ? "Chưa đổi mật khẩu tạm" : "Đã đổi mật khẩu"}
             </Badge>
+            <Badge variant={member.mustCompleteProfile ? "warning" : "neutral"}>
+              {member.mustCompleteProfile ? "Chưa hoàn thiện hồ sơ" : "Đã hoàn thiện hồ sơ"}
+            </Badge>
           </div>
         </div>
       </Card>

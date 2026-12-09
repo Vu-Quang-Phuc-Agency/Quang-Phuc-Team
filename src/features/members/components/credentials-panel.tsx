@@ -19,7 +19,8 @@ export function CredentialsPanel({ username, tempPassword }: { username: string;
           <p className="text-sm font-semibold text-ink">Thông tin đăng nhập</p>
         </div>
         <p className="text-sm text-body">
-          Gửi thông tin này cho thành viên. Mật khẩu chỉ hiện một lần. Lần đầu đăng nhập, họ sẽ phải tự đổi mật khẩu.
+          Gửi thông tin này cho thành viên. Mật khẩu chỉ hiện một lần. Lần đầu đăng nhập, họ sẽ tự đổi mật khẩu và hoàn
+          thiện hồ sơ (ảnh, SĐT, ID CapCut, link TikTok).
         </p>
         <dl className="flex flex-col divide-y divide-glass-line rounded-md bg-card-soft px-3 py-1 text-sm backdrop-blur-xl">
           <div className="flex items-center justify-between gap-3 py-2">

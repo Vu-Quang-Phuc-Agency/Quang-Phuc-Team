@@ -37,8 +37,9 @@
 
 ### M1. Nền tảng (Auth + Admin panel)
 
-- Đăng nhập bằng **tên đăng nhập + mật khẩu** (admin cấp). Lần đầu đăng nhập bắt buộc đổi mật khẩu.
+- Đăng nhập bằng **tên đăng nhập + mật khẩu** (admin cấp). Lần đầu đăng nhập bắt buộc đổi mật khẩu và **hoàn thiện hồ sơ** (họ tên, số điện thoại, ID CapCut, link TikTok; ảnh đại diện không bắt buộc) trước khi dùng app.
 - Admin: tạo tài khoản, khóa/mở khóa, reset mật khẩu, đổi vai trò.
+- Thành viên tự xem các phiên/thiết bị đang đăng nhập, đăng xuất từng thiết bị hoặc tất cả thiết bị khác.
 - Thông báo trong app (chuông): có bài skill mới, trend mới nổi bật.
 - Cài được lên màn hình điện thoại như app (PWA).
 

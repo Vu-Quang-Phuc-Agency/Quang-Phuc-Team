@@ -43,6 +43,7 @@
 - [x] Bảng `users`, `tiktok_channels`, `audit_logs`, `settings`
 - [x] Admin: danh sách thành viên (tìm, lọc trạng thái), tạo tài khoản (sinh mật khẩu tạm), sửa, khóa/mở, reset mật khẩu, đổi vai trò (owner)
 - [x] Hồ sơ thành viên: thông tin cơ bản, ID CapCut, nhiều kênh TikTok, ghi chú admin
+- [x] Hoàn thiện hồ sơ bắt buộc sau lần đăng nhập đầu: họ tên, SĐT, ID CapCut, link TikTok (ảnh đại diện không bắt buộc)
 - [x] Trang "Tôi": sửa hồ sơ, đổi mật khẩu (avatar chuyển sang Sprint 6)
 - [x] SSE `/api/events` + trạng thái online + danh sách thành viên cập nhật realtime
 - [x] Upload ảnh avatar qua `lib/storage` (local)
@@ -101,6 +102,7 @@
 
 ## Giai đoạn 2 (sau v1.0)
 
+- [x] Đăng nhập & hồ sơ chuyên nghiệp: Việt hóa, hiện/ẩn mật khẩu, ghi nhớ tài khoản, quản lý phiên/thiết bị đăng nhập — 2026-12-09
 - [x] Kéo số liệu kênh TikTok của thành viên (follower, following, like, video; view để sau) — 2026-12-02
 - [ ] API trả phí cho tải & trend
 - [x] Giao việc / quy trình duyệt video — 2026-12-02

@@ -68,8 +68,14 @@ export function CreateMemberForm({ isOwner, onDone }: { isOwner: boolean; onDone
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div>
-        <Label htmlFor="name">Họ tên</Label>
-        <Input id="name" aria-invalid={Boolean(errors.name)} aria-describedby="name-error" {...register("name")} />
+        <Label htmlFor="name">Họ tên (không bắt buộc)</Label>
+        <Input
+          id="name"
+          placeholder="Để trống, thành viên tự điền sau"
+          aria-invalid={Boolean(errors.name)}
+          aria-describedby="name-error"
+          {...register("name")}
+        />
         <FieldError id="name-error">{errors.name?.message}</FieldError>
       </div>
       <div>

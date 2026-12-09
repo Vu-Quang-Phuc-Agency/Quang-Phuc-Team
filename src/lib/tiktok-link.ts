@@ -12,6 +12,24 @@ export function normalizeTikTokUrl(input: string): string | null {
   return isTikTok ? url.toString() : null;
 }
 
+const TIKTOK_HANDLE = /^[A-Za-z0-9._]{2,24}$/;
+
+/**
+ * Reads a TikTok handle from a profile link (https://www.tiktok.com/@handle)
+ * or from a bare "@handle". Returns the handle without the leading "@".
+ */
+export function parseTikTokHandle(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed.includes("/")) {
+    const bare = trimmed.replace(/^@/, "");
+    return TIKTOK_HANDLE.test(bare) ? bare : null;
+  }
+  const url = normalizeTikTokUrl(trimmed);
+  if (!url) return null;
+  const match = new URL(url).pathname.match(/^\/@([A-Za-z0-9._]{2,24})\/?$/);
+  return match ? match[1] : null;
+}
+
 /** Media hosts we are willing to fetch from. Prevents the proxy from being used to reach arbitrary URLs. */
 const MEDIA_HOST = /(^|\.)(tiktokcdn[a-z0-9-]*\.com|tiktokv\.com|tikwm\.com)$/i;
 

@@ -39,4 +39,5 @@ Mở trên điện thoại (cùng wifi): `http://<IP-máy-tính>:3000` — xem I
 | `pnpm e2e`                                   | Test E2E Playwright (tự seed/clean)        |
 | `pnpm db:generate` → `pnpm db:migrate`       | Sau khi sửa `src/db/schema.ts`             |
 | `pnpm db:studio`                             | Xem dữ liệu trong trình duyệt              |
+| `pnpm create:admin [username]`               | Tạo tài khoản admin mới                    |
 | `/kitchen-sink`                              | Trang soát toàn bộ component (chỉ khi dev) |

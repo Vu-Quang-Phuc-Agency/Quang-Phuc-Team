@@ -24,4 +24,10 @@ test.describe("Khu thành viên", () => {
     await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
     await expect(page.getByText("member-capcut-01")).toBeVisible();
   });
+
+  test("xem được thiết bị đang đăng nhập", async ({ page }) => {
+    await page.goto("/toi/bao-mat");
+    await expect(page.getByRole("heading", { name: "Thiết bị & phiên đăng nhập", level: 1 })).toBeVisible();
+    await expect(page.getByText("Thiết bị này", { exact: true })).toBeVisible();
+  });
 });

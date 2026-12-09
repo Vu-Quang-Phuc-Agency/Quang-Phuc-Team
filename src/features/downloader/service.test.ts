@@ -98,4 +98,71 @@ describe("buildImagesZip (slideshow → ZIP)", () => {
     await expect(buildImagesZip({ userId: "u1", input: LINK })).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it("refuses a CDN redirect to a non-allowlisted host without fetching it (SSRF)", async () => {
+    vi.mocked(resolveCached).mockResolvedValue({
+      title: "Ảnh",
+      author: "creator",
+      cover: null,
+      durationSec: null,
+      video: null,
+      audio: null,
+      images: [IMG(1)],
+    });
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://169.254.169.254/latest/meta-data" },
+        }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+    await expect(buildImagesZip({ userId: "u1", input: LINK })).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows a redirect when the new host is still allowlisted", async () => {
+    vi.mocked(resolveCached).mockResolvedValue({
+      title: "Ảnh",
+      author: "creator",
+      cover: null,
+      durationSec: null,
+      video: null,
+      audio: null,
+      images: [IMG(1)],
+    });
+    let call = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        call += 1;
+        if (call === 1) {
+          return new Response(null, {
+            status: 302,
+            headers: { location: "https://p16-sign.tiktokcdn.com/real-image.jpg" },
+          });
+        }
+        return new Response(new TextEncoder().encode("real-image"), { status: 200 });
+      }),
+    );
+    const result = await buildImagesZip({ userId: "u1", input: LINK });
+    const files = unzipSync(result.body);
+    expect(new TextDecoder().decode(files["creator - Ảnh-1.jpg"])).toBe("real-image");
+  });
+
+  it("rejects slideshows with too many images before downloading anything", async () => {
+    vi.mocked(resolveCached).mockResolvedValue({
+      title: "Ảnh",
+      author: "creator",
+      cover: null,
+      durationSec: null,
+      video: null,
+      audio: null,
+      images: Array.from({ length: 36 }, (_, i) => IMG(i)),
+    });
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    await expect(buildImagesZip({ userId: "u1", input: LINK })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });

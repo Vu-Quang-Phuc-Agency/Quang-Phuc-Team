@@ -30,32 +30,43 @@ export const userStatus = pgEnum("user_status", ["active", "paused", "left"]);
 
 /* ---------- Auth (shape required by Better Auth + username/admin plugins) ---------- */
 
-export const users = pgTable("users", {
-  id: uuid().primaryKey().defaultRandom(),
-  name: text().notNull(),
-  // Better Auth requires an email; we store a synthetic one (<username>@qpteam.local).
-  email: text().notNull().unique(),
-  emailVerified: boolean().notNull().default(false),
-  image: text(),
-  username: text().unique(),
-  displayUsername: text(),
-  role: userRole().notNull().default("member"),
-  banned: boolean().default(false),
-  banReason: text(),
-  banExpires: timestamp({ withTimezone: true }),
-  // Project fields
-  phone: text(),
-  contactEmail: text(),
-  facebookUrl: text(),
-  capcutId: text(),
-  status: userStatus().notNull().default("active"),
-  joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  mustChangePassword: boolean().notNull().default(true),
-  adminNote: text(),
-  lastSeenAt: timestamp({ withTimezone: true }),
-  deletedAt: timestamp({ withTimezone: true }),
-  ...timestamps,
-});
+export const users = pgTable(
+  "users",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull(),
+    // Better Auth requires an email; we store a synthetic one (<username>@qpteam.local).
+    email: text().notNull().unique(),
+    emailVerified: boolean().notNull().default(false),
+    image: text(),
+    username: text().unique(),
+    displayUsername: text(),
+    role: userRole().notNull().default("member"),
+    banned: boolean().default(false),
+    banReason: text(),
+    banExpires: timestamp({ withTimezone: true }),
+    // Project fields
+    phone: text(),
+    contactEmail: text(),
+    facebookUrl: text(),
+    capcutId: text(),
+    status: userStatus().notNull().default("active"),
+    joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    mustChangePassword: boolean().notNull().default(true),
+    mustCompleteProfile: boolean().notNull().default(false),
+    adminNote: text(),
+    lastSeenAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    // /api/files looks avatars up by URL; lists filter by status and sort by presence/join date.
+    index("users_image_idx").on(t.image),
+    index("users_status_idx").on(t.status),
+    index("users_last_seen_idx").on(t.lastSeenAt),
+    index("users_deleted_idx").on(t.deletedAt),
+  ],
+);
 
 export const sessions = pgTable(
   "sessions",
@@ -232,7 +243,13 @@ export const skills = pgTable(
     deletedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
-  (t) => [index("skills_status_idx").on(t.status), index("skills_level_idx").on(t.levelId)],
+  (t) => [
+    index("skills_status_published_idx").on(t.status, t.publishedAt),
+    index("skills_level_status_idx").on(t.levelId, t.status),
+    index("skills_author_idx").on(t.authorId),
+    index("skills_cover_file_idx").on(t.coverFileId),
+    index("skills_video_file_idx").on(t.videoFileId),
+  ],
 );
 
 export const skillSteps = pgTable(
@@ -248,7 +265,10 @@ export const skillSteps = pgTable(
     mediaFileId: uuid().references(() => files.id, { onDelete: "set null" }),
     ...timestamps,
   },
-  (t) => [index("skill_steps_skill_idx").on(t.skillId, t.position)],
+  (t) => [
+    index("skill_steps_skill_idx").on(t.skillId, t.position),
+    index("skill_steps_media_file_idx").on(t.mediaFileId),
+  ],
 );
 
 export const skillAttachments = pgTable(
@@ -264,7 +284,10 @@ export const skillAttachments = pgTable(
     label: text().notNull(),
     ...timestamps,
   },
-  (t) => [index("skill_attachments_skill_idx").on(t.skillId)],
+  (t) => [
+    index("skill_attachments_skill_idx").on(t.skillId),
+    index("skill_attachments_file_idx").on(t.fileId),
+  ],
 );
 
 export const learningProgress = pgTable(
@@ -280,7 +303,10 @@ export const learningProgress = pgTable(
     completedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
-  (t) => [primaryKey({ columns: [t.userId, t.skillId] })],
+  (t) => [
+    primaryKey({ columns: [t.userId, t.skillId] }),
+    index("learning_progress_skill_idx").on(t.skillId),
+  ],
 );
 
 /* ---------- Trend radar (Sprint 5) ---------- */
@@ -311,7 +337,12 @@ export const trendItems = pgTable(
     publishedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
-  (t) => [index("trend_items_type_status_idx").on(t.type, t.status, t.firstSeenAt)],
+  (t) => [
+    index("trend_items_type_status_idx").on(t.type, t.status, t.firstSeenAt),
+    index("trend_items_status_first_seen_idx").on(t.status, t.firstSeenAt),
+    index("trend_items_skill_idx").on(t.skillId),
+    index("trend_items_added_by_idx").on(t.addedBy),
+  ],
 );
 
 export const trendSnapshots = pgTable(
@@ -350,7 +381,7 @@ export const savedTrends = pgTable(
       .references(() => trendItems.id, { onDelete: "cascade" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.trendId] })],
+  (t) => [primaryKey({ columns: [t.userId, t.trendId] }), index("saved_trends_trend_idx").on(t.trendId)],
 );
 
 /* ---------- Video tasks / approval workflow (giai đoạn 2) ---------- */
@@ -389,6 +420,10 @@ export const videoTasks = pgTable(
   (t) => [
     index("video_tasks_assignee_status_idx").on(t.assigneeId, t.status, t.createdAt),
     index("video_tasks_status_submitted_idx").on(t.status, t.submittedAt),
+    index("video_tasks_status_created_idx").on(t.status, t.createdAt),
+    index("video_tasks_trend_idx").on(t.trendId),
+    index("video_tasks_assigned_by_idx").on(t.assignedBy),
+    index("video_tasks_reviewed_by_idx").on(t.reviewedBy),
   ],
 );
 

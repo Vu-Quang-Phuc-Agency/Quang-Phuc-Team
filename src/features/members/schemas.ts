@@ -45,7 +45,7 @@ const facebookUrl = z
 
 export const createMemberSchema = z.object({
   username,
-  name: z.string().trim().min(1, "Hãy nhập họ tên.").max(80, "Họ tên tối đa 80 ký tự."),
+  name: z.string().trim().max(80, "Họ tên tối đa 80 ký tự.").optional(),
   phone,
   contactEmail,
   facebookUrl,

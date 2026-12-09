@@ -1,5 +1,5 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BookOpen, CheckCircle2, ChevronRight, Lock, Search } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -10,8 +10,10 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { QueryError } from "@/components/ui/query-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { unwrap } from "@/lib/result";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { getMyLevels, listMyLearningAction, listSkillsAction } from "../actions";
 import { DIFFICULTIES, DIFFICULTY_LABEL } from "../schemas";
@@ -41,10 +43,12 @@ export function SkillLibrary() {
   const [q, setQ] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty>("all");
   const [view, setView] = useState<View>("all");
+  const debouncedQ = useDebouncedValue(q.trim(), 300);
 
   const skills = useQuery({
-    queryKey: ["skills", q, difficulty],
-    queryFn: async () => unwrap(await listSkillsAction({ q: q || undefined, difficulty })),
+    queryKey: ["skills", debouncedQ, difficulty],
+    queryFn: async () => unwrap(await listSkillsAction({ q: debouncedQ || undefined, difficulty })),
+    placeholderData: keepPreviousData,
   });
   const learning = useQuery({
     queryKey: ["my-learning"],
@@ -154,12 +158,20 @@ export function SkillLibrary() {
             <Skeleton key={i} className="h-24 w-full rounded-lg" />
           ))}
         </div>
-      ) : skills.isError ? (
-        <Card>
-          <p role="alert" className="text-sm text-danger-ink">
-            {skills.error.message}
-          </p>
-        </Card>
+      ) : skills.isError || levels.isError || learning.isError ? (
+        <QueryError
+          message={
+            skills.error?.message ??
+            levels.error?.message ??
+            learning.error?.message ??
+            "Không tải được dữ liệu bài học."
+          }
+          onRetry={() => {
+            void skills.refetch();
+            void levels.refetch();
+            void learning.refetch();
+          }}
+        />
       ) : groups.length === 0 ? (
         <Card>
           <EmptyState icon={BookOpen} text={emptyText} />
@@ -223,9 +235,15 @@ export function SkillLibrary() {
                   const card = (
                     <>
                       <div className="flex aspect-video w-28 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface">
-                        {s.coverFileId ? (
+                        {s.coverFileId && !locked ? (
                           // eslint-disable-next-line @next/next/no-img-element -- our own file route
-                          <img src={`/api/files/${s.coverFileId}`} alt="" className="size-full object-cover" />
+                          <img
+                            src={`/api/files/${s.coverFileId}`}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className="size-full object-cover"
+                          />
                         ) : (
                           <BookOpen className="size-6 text-muted" aria-hidden />
                         )}

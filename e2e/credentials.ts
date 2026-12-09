@@ -1,6 +1,15 @@
 export const E2E_PASSWORD = "E2eTest!2026";
 
-export const E2E_ACCOUNTS = [
-  { username: "e2eowner", name: "E2E Owner", role: "owner" },
-  { username: "e2emember", name: "E2E Member", role: "member" },
-] as const;
+type E2eAccount = {
+  username: string;
+  name: string;
+  role: "owner" | "admin" | "member";
+  mustCompleteProfile: boolean;
+};
+
+export const E2E_ACCOUNTS: readonly E2eAccount[] = [
+  { username: "e2eowner", name: "E2E Owner", role: "owner", mustCompleteProfile: false },
+  { username: "e2emember", name: "E2E Member", role: "member", mustCompleteProfile: false },
+  { username: "e2eonboard", name: "E2E Onboard", role: "member", mustCompleteProfile: true },
+  { username: "e2eonboard2", name: "E2E Onboard 2", role: "member", mustCompleteProfile: true },
+];

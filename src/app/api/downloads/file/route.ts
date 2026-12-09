@@ -1,5 +1,6 @@
 import { buildImagesZip, streamMedia } from "@/features/downloader/service";
 import { fileQuerySchema } from "@/features/downloader/schemas";
+import { isAccountActive } from "@/lib/account";
 import { AppError, ERROR_CODES } from "@/lib/errors";
 import { can } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
@@ -23,6 +24,7 @@ function attachment(name: string): string {
 export async function GET(request: Request) {
   const session = await getSession();
   if (!session) return jsonError("UNAUTHENTICATED");
+  if (!isAccountActive(session.user)) return jsonError("FORBIDDEN");
   if (!can(session.user, "download:use")) return jsonError("FORBIDDEN");
 
   const { searchParams } = new URL(request.url);

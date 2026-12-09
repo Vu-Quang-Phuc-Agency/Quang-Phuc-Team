@@ -101,7 +101,9 @@ export async function setTrendPinned(actor: { id: string }, id: string, pinned: 
 export async function listFeed(
   input: { type: "capcut_edit" | "sound" | "saved"; range: "today" | "week" },
   userId: string,
+  limit = 100,
 ) {
+  const take = Math.min(Math.max(limit, 1), 100);
   const since = input.range === "today" ? startOfTodayInVietnam() : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const conditions = [eq(trendItems.status, "published"), gte(trendItems.firstSeenAt, since)];
   if (input.type !== "saved") conditions.push(eq(trendItems.type, input.type));
@@ -132,7 +134,7 @@ export async function listFeed(
     .leftJoin(skills, and(eq(skills.id, trendItems.skillId), eq(skills.status, "published"), isNull(skills.deletedAt)))
     .where(and(...conditions))
     .orderBy(desc(trendItems.isPinned), desc(trendItems.heatScore), desc(trendItems.firstSeenAt))
-    .limit(100);
+    .limit(take);
 }
 
 export async function listQueue(status: "pending" | "published" | "rejected") {
@@ -269,9 +271,10 @@ export async function runScan(now: Date = new Date()) {
       }
 
       const trendIds = [...new Set(idByUrl.values())];
+      // DISTINCT ON fetches only the latest snapshot per trend instead of the whole history.
       const previousRows = trendIds.length
         ? await db
-            .select({
+            .selectDistinctOn([trendSnapshots.trendId], {
               trendId: trendSnapshots.trendId,
               viewCount: trendSnapshots.viewCount,
               useCount: trendSnapshots.useCount,
@@ -279,26 +282,20 @@ export async function runScan(now: Date = new Date()) {
             })
             .from(trendSnapshots)
             .where(inArray(trendSnapshots.trendId, trendIds))
-            .orderBy(desc(trendSnapshots.capturedAt))
+            .orderBy(trendSnapshots.trendId, desc(trendSnapshots.capturedAt))
         : [];
-      const previousByTrend = new Map<
-        string,
-        { viewCount: number | null; useCount: number | null; capturedAt: Date }
-      >();
-      for (const row of previousRows) {
-        if (!previousByTrend.has(row.trendId)) {
-          previousByTrend.set(row.trendId, {
-            viewCount: row.viewCount,
-            useCount: row.useCount,
-            capturedAt: row.capturedAt,
-          });
-        }
-      }
+      const previousByTrend = new Map(
+        previousRows.map((row) => [
+          row.trendId,
+          { viewCount: row.viewCount, useCount: row.useCount, capturedAt: row.capturedAt },
+        ]),
+      );
 
       const snapshots: { trendId: string; viewCount: number | null; useCount: number | null; capturedAt: Date }[] = [];
-      const updates = items.map((item) => {
+      const updates: { trendId: string; values: Partial<typeof trendItems.$inferInsert> }[] = [];
+      for (const item of items) {
         const trendId = idByUrl.get(item.url);
-        if (!trendId) return null;
+        if (!trendId) continue;
         const existing = existingByUrl.get(item.url);
         const previous = previousByTrend.get(trendId);
         const hoursBetween = previous ? (now.getTime() - previous.capturedAt.getTime()) / 3_600_000 : 0;
@@ -310,23 +307,27 @@ export async function runScan(now: Date = new Date()) {
           hoursSinceFirstSeen: (now.getTime() - firstSeen.getTime()) / 3_600_000,
         });
         snapshots.push({ trendId, viewCount: item.viewCount, useCount: item.useCount, capturedAt: now });
-        if (!existing) {
-          return db.update(trendItems).set({ heatScore: score }).where(eq(trendItems.id, trendId));
-        }
-        return db
-          .update(trendItems)
-          .set({
-            viewCount: item.viewCount,
-            useCount: item.useCount,
-            title: item.title || existing.title,
-            heatScore: score,
-            updatedAt: now,
-          })
-          .where(eq(trendItems.id, trendId));
-      });
+        updates.push({
+          trendId,
+          values: existing
+            ? {
+                viewCount: item.viewCount,
+                useCount: item.useCount,
+                title: item.title || existing.title,
+                heatScore: score,
+                updatedAt: now,
+              }
+            : { heatScore: score },
+        });
+      }
 
-      if (snapshots.length > 0) await db.insert(trendSnapshots).values(snapshots);
-      await Promise.all(updates.filter((update) => update !== null));
+      // One transaction per source: a failure never leaves snapshots without their item updates.
+      await db.transaction(async (tx) => {
+        if (snapshots.length > 0) await tx.insert(trendSnapshots).values(snapshots);
+        await Promise.all(
+          updates.map((update) => tx.update(trendItems).set(update.values).where(eq(trendItems.id, update.trendId))),
+        );
+      });
 
       const created = inserted.length;
       const insertedUrls = new Set(inserted.map((row) => row.url));

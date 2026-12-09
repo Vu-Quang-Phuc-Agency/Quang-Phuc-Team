@@ -17,7 +17,7 @@ Key differences: `middleware.ts` is now `src/proxy.ts` (export `proxy`); `params
 
 ## Commands
 
-`pnpm dev` · `pnpm typecheck` · `pnpm lint` · `pnpm db:generate` · `pnpm db:migrate` · `pnpm seed`
+`pnpm dev` · `pnpm typecheck` · `pnpm lint` · `pnpm e2e` · `pnpm create:admin` · `pnpm db:generate` · `pnpm db:migrate`
 
 ## Hard rules
 

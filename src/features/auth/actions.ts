@@ -11,6 +11,7 @@ import { changePasswordSchema } from "./schemas";
 
 export const changePassword = action({
   schema: changePasswordSchema,
+  allowBeforeOnboarding: true,
   handler: async (input, { user }) => {
     try {
       await auth.api.changePassword({

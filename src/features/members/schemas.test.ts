@@ -50,9 +50,10 @@ describe("createMemberSchema", () => {
     expect(createMemberSchema.safeParse({ username: "minhánh", name: "A" }).success).toBe(false);
   });
 
-  it("rejects short usernames and empty names", () => {
+  it("rejects short usernames but allows an omitted name", () => {
     expect(createMemberSchema.safeParse({ username: "ab", name: "A" }).success).toBe(false);
-    expect(createMemberSchema.safeParse({ username: "abc", name: "   " }).success).toBe(false);
+    expect(createMemberSchema.safeParse({ username: "abc" }).success).toBe(true);
+    expect(createMemberSchema.safeParse({ username: "abc", name: "   " }).success).toBe(true);
   });
 });
 

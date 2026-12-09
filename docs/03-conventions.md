@@ -209,10 +209,14 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 
 ## 10. Bảo mật
 
-- Mật khẩu: tối thiểu 8 ký tự; hash do Better Auth xử lý. Lần đầu đăng nhập bắt buộc đổi.
+- Mật khẩu: tối thiểu 8 ký tự; hash do Better Auth xử lý. Lần đầu đăng nhập bắt buộc đổi mật khẩu và hoàn thiện hồ sơ trước khi vào app.
 - Khóa đăng nhập 15 phút sau 5 lần sai.
 - Phiên đăng nhập: cookie `httpOnly`, `secure`, `sameSite=lax`, hạn 30 ngày.
 - Bí mật chỉ nằm trong `.env` (không commit). `.env.example` liệt kê đủ tên biến.
+- Tài khoản `paused`/`left` hoặc bị khóa: xóa phiên ngay khi đổi trạng thái, từ chối tạo phiên mới khi đăng nhập (`databaseHooks.session.create.before`); mọi Server Action và API kiểm tra lại trạng thái, không chỉ ẩn giao diện.
+- Chưa đổi mật khẩu / chưa hoàn thiện hồ sơ: chỉ được gọi action đổi mật khẩu và hoàn thiện hồ sơ; các action khác trả `FORBIDDEN`.
+- Tệp học liệu: chỉ phát khi bài đã đăng **và** level chứa bài đó đã mở; file đính kèm cũng theo luật này.
+- SSE `/api/events`: giới hạn số kết nối mỗi người và toàn tiến trình; vượt giới hạn trả `RATE_LIMITED` (429).
 - Ghi log hành động admin: ai, làm gì, lúc nào (bảng `audit_logs`).
 
 ## 11. Git & quy trình

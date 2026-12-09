@@ -1,3 +1,4 @@
+import { ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { APP_NAME } from "@/lib/copy";
 
@@ -20,10 +21,14 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           </span>
           <div className="text-center">
             <p className="text-h3 font-bold text-ink">{APP_NAME}</p>
-            <p className="text-caption font-medium text-muted">Internal team portal</p>
+            <p className="text-caption font-medium text-muted">Cổng nội bộ của team</p>
           </div>
         </div>
         <div className="rounded-2xl border border-glass-line glass-strong p-6 shadow-overlay">{children}</div>
+        <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-caption text-muted">
+          <ShieldCheck className="size-4 shrink-0" aria-hidden />
+          Chỉ thành viên được cấp tài khoản mới có thể truy cập.
+        </p>
       </div>
     </main>
   );

@@ -1,4 +1,5 @@
 import "server-only";
+import { eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -31,6 +32,20 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 30, // 30 days
     updateAge: 60 * 60 * 24,
   },
+  databaseHooks: {
+    session: {
+      create: {
+        // Paused/left/soft-deleted accounts must not be able to sign back in.
+        before: async (session) => {
+          const user = await db.query.users.findFirst({
+            where: eq(users.id, session.userId),
+            columns: { status: true, deletedAt: true },
+          });
+          if (!user || user.deletedAt || user.status !== "active") return false;
+        },
+      },
+    },
+  },
   user: {
     additionalFields: {
       phone: { type: "string", required: false, input: false },
@@ -39,6 +54,7 @@ export const auth = betterAuth({
       capcutId: { type: "string", required: false, input: false },
       status: { type: "string", required: false, input: false, defaultValue: "active" },
       mustChangePassword: { type: "boolean", required: false, input: false, defaultValue: true },
+      mustCompleteProfile: { type: "boolean", required: false, input: false, defaultValue: false },
     },
   },
   rateLimit: {

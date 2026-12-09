@@ -83,12 +83,15 @@ interface TiktokProvider {
 
 - `TIKTOK_PROVIDER=free` (mặc định) → dịch vụ phân giải miễn phí; `=paid` → API trả phí sau này.
 - Server **đứng giữa** tải file và trả về cho điện thoại (người dùng không thấy nguồn, đặt được tên file đẹp, ghi log).
+- Mỗi chặng chuyển hướng của media đều được kiểm tra lại allowlist host (chống SSRF); ảnh slideshow giới hạn số ảnh và tổng dung lượng trước khi tạo ZIP.
 - Cache kết quả phân giải 1 giờ theo link → bấm lại không tốn lượt.
 - ⚠️ Rủi ro: vi phạm điều khoản TikTok, nguồn free có thể chậm/hỏng. Chỉ dùng nội bộ, có giới hạn lượt, có log.
 
 ### 3.3 Realtime
 
 `emit(type, payload)` → `pg_notify('events', json)` → route `/api/events` đang `LISTEN` đẩy qua SSE → client TanStack Query làm mới đúng dữ liệu. Worker cũng phát được sự kiện (vd: `trend.detected`) vì đi qua Postgres.
+
+Mỗi SSE stream giữ một kết nối Postgres riêng, nên route giới hạn số stream đồng thời mỗi người và toàn tiến trình; vượt giới hạn trả 429 để không cạn connection pool.
 
 ### 3.4 Đồng bộ hồ sơ công khai TikTok
 
@@ -137,7 +140,7 @@ settings
 
 | Bảng                                  | Cột chính                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **users**                             | id, username (unique), name, avatar_file_id, phone, contact_email, facebook_url, capcut_id, role (`owner\|admin\|member`), status (`active\|paused\|left`), joined_at, must_change_password, banned, admin_note, last_seen_at, deleted_at                                                                                    |
+| **users**                             | id, username (unique), name, avatar_file_id, phone, contact_email, facebook_url, capcut_id, role (`owner\|admin\|member`), status (`active\|paused\|left`), joined_at, must_change_password, must_complete_profile, banned, admin_note, last_seen_at, deleted_at                                                             |
 | _(sessions, accounts, verifications)_ | Bảng của Better Auth — sinh tự động                                                                                                                                                                                                                                                                                          |
 | **tiktok_channels**                   | id, user_id, username, url, is_primary, display_name, avatar_url, bio, is_verified, follower_count, following_count, like_count, video_count, profile_synced_at                                                                                                                                                              |
 | **levels**                            | id, number (1,2,3…), name, description, sort_order                                                                                                                                                                                                                                                                           |
@@ -168,7 +171,7 @@ Quy tắc mở khóa level: member mở được Level N+1 khi đã `completed` 
 | Học       | Lộ trình Level 1→3 (thẻ khóa/mở) · Tìm kiếm & lọc tag · Chi tiết bài: video, các bước, tài liệu, nút "Đã học"                |
 | Trend     | Tab: Edit CapCut · Nhạc · Đã lưu · Lọc Hôm nay/7 ngày · Chi tiết: video/sound, số liệu, bài "cách làm", nút Tải video TikTok |
 | Tải       | Ô dán link (tự đọc clipboard) · Xem trước · Nút Tải video / Tải ảnh / Tải MP3 · Lịch sử của tôi · Còn X lượt hôm nay         |
-| Tôi       | Hồ sơ, kênh TikTok, đổi mật khẩu, bài đã lưu, việc của tôi, (admin) → Quản trị                                               |
+| Tôi       | Hồ sơ, kênh TikTok, đổi mật khẩu, thiết bị & phiên đăng nhập, bài đã lưu, việc của tôi, (admin) → Quản trị                   |
 
 > **Việc của tôi** (`/viec`) mở từ thẻ trên Trang chủ, mục trong Tôi và thông báo — bottom nav vẫn giữ đúng 5 tab.
 
@@ -190,6 +193,7 @@ Quy tắc mở khóa level: member mở được Level N+1 khi đã `completed` 
 - `GET /api/health` trả `{ ok, checks: { database, storage } }`; `200` khi DB OK, `503` khi lỗi. Dùng cho uptime monitor.
 - Header bảo mật đặt trong `next.config.ts`: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`; HSTS chỉ bật ở production.
 - Proxy chỉ chặn điều hướng trang; request Server Action thiếu phiên vẫn đi qua để `lib/action.ts` trả `UNAUTHENTICATED`, tránh lỗi "unexpected response" do bị redirect sang HTML `/login`.
-- File trong `/api/files/[id]` được cache `private, max-age=3600` và trả `ETag`; trình duyệt nhận `304` khi file không đổi.
+- File trong `/api/files/[id]` được cache `private, max-age=3600` và trả `ETag`; trình duyệt nhận `304` khi file không đổi. Member chỉ đọc được file của bài đã đăng trong level đã mở (hoặc avatar); editor có `skill:write` đọc được mọi file.
+- Upload yêu cầu `Content-Length` hợp lệ và kiểm tra dung lượng thật trước khi ghi; route từ chối request thiếu kích thước để tránh đệm body không giới hạn.
 - Trang lỗi: `src/app/error.tsx` (có nút thử lại) và `src/app/not-found.tsx` (404).
 - `src/lib/tiktok-profile.ts` là module dùng chung cho profile và members.

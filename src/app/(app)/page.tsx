@@ -38,8 +38,8 @@ function greeting(date = new Date()) {
 export default async function HomePage() {
   const user = await requireUser();
   const [capcut, sound, newestSkills, levelStatus, taskCounts] = await Promise.all([
-    listFeed({ type: "capcut_edit", range: "today" }, user.id),
-    listFeed({ type: "sound", range: "today" }, user.id),
+    listFeed({ type: "capcut_edit", range: "today" }, user.id, 12),
+    listFeed({ type: "sound", range: "today" }, user.id, 12),
     listNewestPublishedSkills(6),
     computeLevelStatus(user.id),
     getMyTaskCounts(user.id),
@@ -62,7 +62,7 @@ export default async function HomePage() {
           <p className="text-sm font-medium text-body">{greeting()},</p>
           <h1 className="mt-0.5 text-h1 font-bold">{user.name}</h1>
           <div className="mt-4">
-            <HomeProgress />
+            <HomeProgress initialData={levelStatus} />
           </div>
         </div>
       </section>
@@ -135,6 +135,8 @@ export default async function HomePage() {
                     <img
                       src={t.coverUrl}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
@@ -185,7 +187,13 @@ export default async function HomePage() {
                   <div className="flex aspect-video w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface">
                     {s.coverFileId ? (
                       // eslint-disable-next-line @next/next/no-img-element -- our own file route
-                      <img src={`/api/files/${s.coverFileId}`} alt="" className="size-full object-cover" />
+                      <img
+                        src={`/api/files/${s.coverFileId}`}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover"
+                      />
                     ) : (
                       <BookOpen className="size-5 text-muted" aria-hidden />
                     )}

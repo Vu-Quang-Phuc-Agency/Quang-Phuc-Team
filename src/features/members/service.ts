@@ -73,6 +73,7 @@ async function loadMember(id: string) {
       joinedAt: users.joinedAt,
       lastSeenAt: users.lastSeenAt,
       mustChangePassword: users.mustChangePassword,
+      mustCompleteProfile: users.mustCompleteProfile,
       createdAt: users.createdAt,
       updatedAt: users.updatedAt,
     })
@@ -90,7 +91,7 @@ function normalizeOptionalText(value: string | undefined): string | null | undef
 
 export async function createMemberRecord(input: {
   username: string;
-  name: string;
+  name?: string;
   phone?: string;
   contactEmail?: string;
   facebookUrl?: string;
@@ -109,7 +110,7 @@ export async function createMemberRecord(input: {
   const ctx = await auth.$context;
   const created = await ctx.internalAdapter.createUser(
     {
-      name: input.name,
+      name: input.name?.trim() || input.username,
       email: toSyntheticEmail(input.username),
       emailVerified: true,
       username: input.username,
@@ -121,6 +122,7 @@ export async function createMemberRecord(input: {
       capcutId: normalizeOptionalText(input.capcutId) ?? null,
       status: "active",
       mustChangePassword: true,
+      mustCompleteProfile: true,
     },
     { method: "admin" },
   );
@@ -188,6 +190,7 @@ export async function listMemberRows(input: {
         banned: users.banned,
         joinedAt: users.joinedAt,
         lastSeenAt: users.lastSeenAt,
+        mustCompleteProfile: users.mustCompleteProfile,
       })
       .from(users)
       .where(and(...conditions))
@@ -386,6 +389,10 @@ export async function updateMemberRecord(
 
   if (Object.keys(patch).length > 0) {
     await db.update(users).set(patch).where(eq(users.id, input.id));
+  }
+  // Paused/left members lose access immediately, not only when the current session expires.
+  if (input.status !== undefined && input.status !== "active") {
+    await db.delete(sessions).where(eq(sessions.userId, input.id));
   }
   await writeAudit({
     actorId: actor.id,
