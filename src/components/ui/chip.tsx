@@ -8,7 +8,7 @@ export function Chip({ active = false, className, ...props }: ComponentProps<"bu
       type="button"
       aria-pressed={active}
       className={cn(
-        "h-9 shrink-0 rounded-full border px-4 text-sm font-semibold transition-all duration-150 active:scale-[0.97]",
+        "h-9 shrink-0 rounded-full border px-4 text-sm font-semibold transition-all duration-150 focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-[0.97]",
         active
           ? "border-transparent bg-ink text-bg shadow-soft"
           : "border-glass-line bg-card-soft text-body backdrop-blur-xl hover:bg-card-hover",

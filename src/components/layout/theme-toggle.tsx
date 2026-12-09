@@ -58,7 +58,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label="Đổi giao diện sáng/tối"
       title="Đổi giao diện sáng/tối"
       className={cn(
-        "relative flex size-11 items-center justify-center rounded-full border border-glass-line bg-card-soft text-ink backdrop-blur-xl transition-transform active:scale-95",
+        "relative flex size-11 items-center justify-center rounded-full border border-glass-line bg-card-soft text-ink backdrop-blur-xl transition-transform focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-95",
         className,
       )}
     >

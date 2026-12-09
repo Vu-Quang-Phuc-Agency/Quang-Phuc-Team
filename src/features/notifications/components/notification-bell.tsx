@@ -46,7 +46,7 @@ export function NotificationBell() {
     <>
       <button
         type="button"
-        className="relative flex size-11 items-center justify-center rounded-full border border-glass-line bg-card-soft backdrop-blur-xl transition-transform active:scale-95"
+        className="relative flex size-11 items-center justify-center rounded-full border border-glass-line bg-card-soft backdrop-blur-xl transition-transform focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-95"
         aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
         onClick={() => setOpen(true)}
       >
@@ -78,7 +78,7 @@ export function NotificationBell() {
                   <span
                     className={cn(
                       "mt-1.5 size-2 shrink-0 rounded-full",
-                      n.readAt ? "bg-line" : "bg-brand shadow-[0_0_0_3px_rgb(27_200_220/0.15)]",
+                      n.readAt ? "bg-line" : "bg-brand ring-2 ring-brand/20",
                     )}
                     aria-hidden
                   />
