@@ -69,7 +69,11 @@ export default async function HomePage() {
 
       <nav aria-label="Lối tắt" className="grid grid-cols-4 gap-2.5">
         {SHORTCUTS.map(({ href, label, icon, tone }) => (
-          <Link key={label} href={href} className="group flex flex-col items-center gap-2 text-center active:scale-95">
+          <Link
+            key={label}
+            href={href}
+            className="group flex flex-col items-center gap-2 rounded-md text-center focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-95"
+          >
             <IconTile
               icon={icon}
               tone={tone}
@@ -83,7 +87,7 @@ export default async function HomePage() {
 
       <Link
         href="/viec"
-        className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float active:translate-y-0 active:scale-[0.99]"
+        className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
       >
         <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-warning-tint text-warning-ink">
           <ClipboardList className="size-5" strokeWidth={1.75} aria-hidden />
@@ -112,7 +116,10 @@ export default async function HomePage() {
             <h2 className="text-h3 font-semibold">Trend nóng hôm nay</h2>
             <p className="text-caption text-muted">Tổng hợp từ Radar Xu hướng</p>
           </div>
-          <Link href="/trend" className="flex items-center gap-0.5 text-sm font-semibold text-brand-ink">
+          <Link
+            href="/trend"
+            className="flex items-center gap-0.5 rounded-full text-sm font-semibold text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
+          >
             Xem tất cả
             <ChevronRight className="size-4" aria-hidden />
           </Link>
@@ -127,7 +134,7 @@ export default async function HomePage() {
               <Link
                 key={t.id}
                 href={`/trend?type=${t.type}` as Route}
-                className="group relative w-36 shrink-0 overflow-hidden rounded-md border border-glass-line bg-surface shadow-card transition-transform duration-200 active:scale-[0.97]"
+                className="group relative w-36 shrink-0 overflow-hidden rounded-md border border-glass-line bg-surface shadow-card transition-transform duration-200 focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-[0.97]"
               >
                 <div className="aspect-[9/16]">
                   {t.coverUrl ? (
@@ -167,7 +174,10 @@ export default async function HomePage() {
             <h2 className="text-h3 font-semibold">Bài học mới</h2>
             <p className="text-caption text-muted">Cập nhật từ thư viện kỹ năng</p>
           </div>
-          <Link href="/hoc" className="flex items-center gap-0.5 text-sm font-semibold text-brand-ink">
+          <Link
+            href="/hoc"
+            className="flex items-center gap-0.5 rounded-full text-sm font-semibold text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
+          >
             Xem tất cả
             <ChevronRight className="size-4" aria-hidden />
           </Link>
@@ -182,7 +192,7 @@ export default async function HomePage() {
               <li key={s.id}>
                 <Link
                   href={`/hoc/${s.slug}` as Route}
-                  className="group flex gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float active:translate-y-0 active:scale-[0.99]"
+                  className="group flex gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
                 >
                   <div className="flex aspect-video w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface">
                     {s.coverFileId ? (

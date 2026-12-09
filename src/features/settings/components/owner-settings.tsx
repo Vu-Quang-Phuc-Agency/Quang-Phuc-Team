@@ -62,7 +62,7 @@ export function OwnerSettings() {
             } else toast.error(result.error.message);
           }}
           className={cn(
-            "relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-60",
+            "relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors duration-200 before:absolute before:-inset-2.5 before:content-[''] focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none disabled:opacity-60",
             query.data.trendAutoPublish ? "bg-brand shadow-glow" : "bg-line",
           )}
         >

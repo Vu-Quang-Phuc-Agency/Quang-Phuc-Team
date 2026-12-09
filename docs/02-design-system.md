@@ -257,7 +257,7 @@ Dựng trên **shadcn/ui** rồi chỉnh theo token. Chỉ dùng các biến th�
 | **Empty state**               | —                                                                                                                                                            | Icon 40px trong ô tint + 1 câu + (tuỳ chọn) 1 nút                                                                     |
 | **Video player**              | 1 kiểu                                                                                                                                                       | Tỉ lệ 9:16 hoặc 16:9, bo `md`, không tự phát tiếng                                                                    |
 
-**Tiếp cận (a11y):** mỗi ô nhập có `<Label htmlFor>`; khi lỗi phải đặt `aria-invalid` và `aria-describedby` trỏ tới `FieldError` có `id` tương ứng; nút chỉ có icon phải có `aria-label`; bottom sheet luôn có title/description (dùng `sr-only` nếu không hiện chữ); app shell có skip-link "Bỏ qua tới nội dung"; trạng thái đang tải dùng `aria-busy`.
+**Tiếp cận (a11y):** mỗi ô nhập có `<Label htmlFor>`; khi lỗi phải đặt `aria-invalid` và `aria-describedby` trỏ tới `FieldError` có `id` tương ứng; nút chỉ có icon phải có `aria-label`; bottom sheet luôn có title/description (dùng `sr-only` nếu không hiện chữ); app shell có skip-link "Bỏ qua tới nội dung"; trạng thái đang tải dùng `aria-busy`; mọi phần tử bấm được (kể cả link dạng card) có `focus-visible` ring theo token brand.
 
 ---
 

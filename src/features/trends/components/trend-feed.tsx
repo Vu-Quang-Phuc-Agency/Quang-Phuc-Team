@@ -122,8 +122,9 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                 <button
                   type="button"
                   aria-label={t.saved ? "Bỏ lưu" : "Lưu trend"}
+                  aria-pressed={t.saved}
                   className={cn(
-                    "absolute top-2 right-2 flex size-11 items-center justify-center rounded-full ring-1 ring-white/40 backdrop-blur-md transition-colors active:scale-95",
+                    "absolute top-2 right-2 flex size-11 items-center justify-center rounded-full ring-1 ring-white/40 backdrop-blur-md transition-colors focus-visible:ring-4 focus-visible:ring-brand/40 focus-visible:outline-none active:scale-95",
                     t.saved ? "bg-brand text-night" : "bg-night/25 text-white hover:bg-night/40",
                   )}
                   onClick={async () => {
@@ -160,7 +161,12 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                   <div className="mt-2 flex items-center gap-1.5">
                     {isCapcutUrl(t.url) ? (
                       <Button asChild size="sm" className="min-w-0 flex-1 px-2">
-                        <a href={t.url} target="_blank" rel="noopener noreferrer" aria-label="Mở mẫu CapCut trên TikTok">
+                        <a
+                          href={t.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Mở mẫu CapCut trên TikTok"
+                        >
                           <ExternalLink aria-hidden />
                           Mở mẫu
                         </a>
