@@ -346,6 +346,8 @@ function DecisionForm({ task, mode, onDone }: { task: TaskItem; mode: DecisionMo
         <Label htmlFor="decision-note">{noteRequired ? "Lý do cần sửa" : "Ghi chú (không bắt buộc)"}</Label>
         <Textarea
           id="decision-note"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "decision-note-error" : undefined}
           rows={3}
           value={note}
           maxLength={500}
@@ -361,7 +363,7 @@ function DecisionForm({ task, mode, onDone }: { task: TaskItem; mode: DecisionMo
             if (error) setError(null);
           }}
         />
-        <FieldError>{error ?? undefined}</FieldError>
+        <FieldError id="decision-note-error">{error ?? undefined}</FieldError>
       </div>
       <Button
         type="submit"

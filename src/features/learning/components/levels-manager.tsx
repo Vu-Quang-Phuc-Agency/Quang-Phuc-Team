@@ -160,18 +160,32 @@ function LevelForm({ initial, onSaved }: { initial: Level | null; onSaved: () =>
           inputMode="numeric"
           min={1}
           {...register("number", { valueAsNumber: true })}
+          aria-invalid={Boolean(errors.number)}
+          aria-describedby={errors.number ? "level-number-error" : undefined}
         />
-        <FieldError>{errors.number?.message}</FieldError>
+        <FieldError id="level-number-error">{errors.number?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="level-name">Tên level</Label>
-        <Input id="level-name" placeholder="vd: Căn bản" {...register("name")} />
-        <FieldError>{errors.name?.message}</FieldError>
+        <Input
+          id="level-name"
+          placeholder="vd: Căn bản"
+          {...register("name")}
+          aria-invalid={Boolean(errors.name)}
+          aria-describedby={errors.name ? "level-name-error" : undefined}
+        />
+        <FieldError id="level-name-error">{errors.name?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="level-desc">Mô tả (không bắt buộc)</Label>
-        <Textarea id="level-desc" rows={3} {...register("description")} />
-        <FieldError>{errors.description?.message}</FieldError>
+        <Textarea
+          id="level-desc"
+          rows={3}
+          {...register("description")}
+          aria-invalid={Boolean(errors.description)}
+          aria-describedby={errors.description ? "level-desc-error" : undefined}
+        />
+        <FieldError id="level-desc-error">{errors.description?.message}</FieldError>
       </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
         Lưu level

@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 import { Slot } from "radix-ui";
-import type { ComponentProps } from "react";
+import { Children, cloneElement, isValidElement, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** 🔒 v2 variants: primary · secondary (glass) · ghost · danger. Sizes: sm 36 · md 44 · lg 52 · icon 44. */
@@ -49,9 +49,32 @@ export function Button({
 
   // Slot needs exactly one child element, so asChild renders the child as-is.
   if (asChild) {
+    const child = Children.only(children);
+    const busy = disabled || loading;
+    const withSpinner = (node: ReactNode) =>
+      loading ? (
+        <>
+          <Loader2 className="animate-spin" aria-hidden />
+          {node}
+        </>
+      ) : (
+        node
+      );
+
     return (
-      <Slot.Root className={classes} {...props}>
-        {children}
+      <Slot.Root
+        className={cn(classes, busy && "pointer-events-none opacity-50")}
+        aria-busy={loading || undefined}
+        aria-disabled={busy || undefined}
+        {...props}
+      >
+        {isValidElement(child)
+          ? cloneElement(
+              child as ReactElement<{ children?: ReactNode }>,
+              undefined,
+              withSpinner((child.props as { children?: ReactNode }).children),
+            )
+          : children}
       </Slot.Root>
     );
   }

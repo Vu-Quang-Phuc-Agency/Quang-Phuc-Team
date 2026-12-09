@@ -77,13 +77,25 @@ export function EditMemberForm({
       <input type="hidden" {...register("id")} />
       <div>
         <Label htmlFor="edit-name">Họ tên</Label>
-        <Input id="edit-name" aria-invalid={Boolean(errors.name)} {...register("name")} />
-        <FieldError>{errors.name?.message}</FieldError>
+        <Input
+          id="edit-name"
+          aria-invalid={Boolean(errors.name)}
+          {...register("name")}
+          aria-describedby={errors.name ? "edit-name-error" : undefined}
+        />
+        <FieldError id="edit-name-error">{errors.name?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="edit-phone">Số điện thoại</Label>
-        <Input id="edit-phone" type="tel" inputMode="tel" aria-invalid={Boolean(errors.phone)} {...register("phone")} />
-        <FieldError>{errors.phone?.message}</FieldError>
+        <Input
+          id="edit-phone"
+          type="tel"
+          inputMode="tel"
+          aria-invalid={Boolean(errors.phone)}
+          {...register("phone")}
+          aria-describedby={errors.phone ? "edit-phone-error" : undefined}
+        />
+        <FieldError id="edit-phone-error">{errors.phone?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="edit-contact-email">Email liên hệ</Label>
@@ -95,8 +107,9 @@ export function EditMemberForm({
           autoCorrect="off"
           aria-invalid={Boolean(errors.contactEmail)}
           {...register("contactEmail")}
+          aria-describedby={errors.contactEmail ? "edit-contact-email-error" : undefined}
         />
-        <FieldError>{errors.contactEmail?.message}</FieldError>
+        <FieldError id="edit-contact-email-error">{errors.contactEmail?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="edit-facebook-url">Facebook</Label>
@@ -109,8 +122,9 @@ export function EditMemberForm({
           autoCorrect="off"
           aria-invalid={Boolean(errors.facebookUrl)}
           {...register("facebookUrl")}
+          aria-describedby={errors.facebookUrl ? "edit-facebook-url-error" : undefined}
         />
-        <FieldError>{errors.facebookUrl?.message}</FieldError>
+        <FieldError id="edit-facebook-url-error">{errors.facebookUrl?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="edit-capcut-id">ID CapCut</Label>
@@ -121,13 +135,20 @@ export function EditMemberForm({
           placeholder="vd: 1234567890"
           aria-invalid={Boolean(errors.capcutId)}
           {...register("capcutId")}
+          aria-describedby={errors.capcutId ? "edit-capcut-id-error" : undefined}
         />
-        <FieldError>{errors.capcutId?.message}</FieldError>
+        <FieldError id="edit-capcut-id-error">{errors.capcutId?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="edit-joined-at">Ngày vào team</Label>
-        <Input id="edit-joined-at" type="date" {...register("joinedAt")} />
-        <FieldError>{errors.joinedAt?.message}</FieldError>
+        <Input
+          id="edit-joined-at"
+          type="date"
+          {...register("joinedAt")}
+          aria-invalid={Boolean(errors.joinedAt)}
+          aria-describedby={errors.joinedAt ? "edit-joined-at-error" : undefined}
+        />
+        <FieldError id="edit-joined-at-error">{errors.joinedAt?.message}</FieldError>
       </div>
       {canChangeStatus ? (
         <div>
@@ -150,8 +171,14 @@ export function EditMemberForm({
       ) : null}
       <div>
         <Label htmlFor="edit-note">Ghi chú nội bộ (chỉ quản trị thấy)</Label>
-        <Textarea id="edit-note" rows={3} {...register("adminNote")} />
-        <FieldError>{errors.adminNote?.message}</FieldError>
+        <Textarea
+          id="edit-note"
+          rows={3}
+          {...register("adminNote")}
+          aria-invalid={Boolean(errors.adminNote)}
+          aria-describedby={errors.adminNote ? "edit-note-error" : undefined}
+        />
+        <FieldError id="edit-note-error">{errors.adminNote?.message}</FieldError>
       </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
         Lưu thay đổi

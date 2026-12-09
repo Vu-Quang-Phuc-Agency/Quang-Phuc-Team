@@ -204,8 +204,13 @@ function EditProfileForm({
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div>
         <Label htmlFor="profile-name">Họ tên</Label>
-        <Input id="profile-name" aria-invalid={Boolean(errors.name)} {...register("name")} />
-        <FieldError>{errors.name?.message}</FieldError>
+        <Input
+          id="profile-name"
+          aria-invalid={Boolean(errors.name)}
+          aria-describedby={errors.name ? "profile-name-error" : undefined}
+          {...register("name")}
+        />
+        <FieldError id="profile-name-error">{errors.name?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="profile-phone">Số điện thoại</Label>
@@ -214,9 +219,10 @@ function EditProfileForm({
           type="tel"
           inputMode="tel"
           aria-invalid={Boolean(errors.phone)}
+          aria-describedby={errors.phone ? "profile-phone-error" : undefined}
           {...register("phone")}
         />
-        <FieldError>{errors.phone?.message}</FieldError>
+        <FieldError id="profile-phone-error">{errors.phone?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="profile-email">Email liên hệ</Label>
@@ -227,9 +233,10 @@ function EditProfileForm({
           autoCapitalize="none"
           autoCorrect="off"
           aria-invalid={Boolean(errors.contactEmail)}
+          aria-describedby={errors.contactEmail ? "profile-email-error" : undefined}
           {...register("contactEmail")}
         />
-        <FieldError>{errors.contactEmail?.message}</FieldError>
+        <FieldError id="profile-email-error">{errors.contactEmail?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="profile-facebook">Facebook</Label>
@@ -241,9 +248,10 @@ function EditProfileForm({
           autoCapitalize="none"
           autoCorrect="off"
           aria-invalid={Boolean(errors.facebookUrl)}
+          aria-describedby={errors.facebookUrl ? "profile-facebook-error" : undefined}
           {...register("facebookUrl")}
         />
-        <FieldError>{errors.facebookUrl?.message}</FieldError>
+        <FieldError id="profile-facebook-error">{errors.facebookUrl?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="profile-capcut-id">ID CapCut</Label>
@@ -253,9 +261,10 @@ function EditProfileForm({
           autoCorrect="off"
           placeholder="vd: 1234567890"
           aria-invalid={Boolean(errors.capcutId)}
+          aria-describedby={errors.capcutId ? "profile-capcut-id-error" : undefined}
           {...register("capcutId")}
         />
-        <FieldError>{errors.capcutId?.message}</FieldError>
+        <FieldError id="profile-capcut-id-error">{errors.capcutId?.message}</FieldError>
       </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
         Lưu hồ sơ

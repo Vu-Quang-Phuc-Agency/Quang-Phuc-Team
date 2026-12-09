@@ -361,8 +361,10 @@ function AddTrendForm({ onDone }: { onDone: () => Promise<void> }) {
           autoCapitalize="none"
           placeholder="https://www.tiktok.com/@..."
           {...register("url")}
+          aria-invalid={Boolean(errors.url)}
+          aria-describedby={errors.url ? "trend-url-error" : undefined}
         />
-        <FieldError>{errors.url?.message}</FieldError>
+        <FieldError id="trend-url-error">{errors.url?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="trend-type">Loại</Label>
@@ -373,8 +375,14 @@ function AddTrendForm({ onDone }: { onDone: () => Promise<void> }) {
       </div>
       <div>
         <Label htmlFor="trend-note">Ghi chú cách làm (không bắt buộc)</Label>
-        <Textarea id="trend-note" rows={2} {...register("note")} />
-        <FieldError>{errors.note?.message}</FieldError>
+        <Textarea
+          id="trend-note"
+          rows={2}
+          {...register("note")}
+          aria-invalid={Boolean(errors.note)}
+          aria-describedby={errors.note ? "trend-note-error" : undefined}
+        />
+        <FieldError id="trend-note-error">{errors.note?.message}</FieldError>
       </div>
       <label className="flex min-h-11 items-center gap-3 rounded-md bg-surface/60 px-3 text-sm font-medium text-ink">
         <input type="checkbox" className="size-5 accent-brand-ink" {...register("publishNow")} />

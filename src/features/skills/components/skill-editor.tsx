@@ -157,13 +157,24 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
         <h2 className="text-h3 font-semibold text-ink">Thông tin</h2>
         <div>
           <Label htmlFor="title">Tiêu đề</Label>
-          <Input id="title" aria-invalid={Boolean(errors.title)} {...register("title")} />
-          <FieldError>{errors.title?.message}</FieldError>
+          <Input
+            id="title"
+            aria-invalid={Boolean(errors.title)}
+            {...register("title")}
+            aria-describedby={errors.title ? "title-error" : undefined}
+          />
+          <FieldError id="title-error">{errors.title?.message}</FieldError>
         </div>
         <div>
           <Label htmlFor="summary">Mô tả ngắn</Label>
-          <Textarea id="summary" rows={2} {...register("summary")} />
-          <FieldError>{errors.summary?.message}</FieldError>
+          <Textarea
+            id="summary"
+            rows={2}
+            {...register("summary")}
+            aria-invalid={Boolean(errors.summary)}
+            aria-describedby={errors.summary ? "summary-error" : undefined}
+          />
+          <FieldError id="summary-error">{errors.summary?.message}</FieldError>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -178,8 +189,16 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
           </div>
           <div>
             <Label htmlFor="durationMin">Thời lượng (phút)</Label>
-            <Input id="durationMin" type="number" inputMode="numeric" min={0} {...register("durationMin")} />
-            <FieldError>{errors.durationMin?.message}</FieldError>
+            <Input
+              id="durationMin"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              {...register("durationMin")}
+              aria-invalid={Boolean(errors.durationMin)}
+              aria-describedby={errors.durationMin ? "durationMin-error" : undefined}
+            />
+            <FieldError id="durationMin-error">{errors.durationMin?.message}</FieldError>
           </div>
         </div>
         <div>
@@ -202,8 +221,15 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
         </div>
         <div>
           <Label htmlFor="capcut">Link template CapCut (không bắt buộc)</Label>
-          <Input id="capcut" inputMode="url" autoCapitalize="none" {...register("capcutTemplateUrl")} />
-          <FieldError>{errors.capcutTemplateUrl?.message}</FieldError>
+          <Input
+            id="capcut"
+            inputMode="url"
+            autoCapitalize="none"
+            {...register("capcutTemplateUrl")}
+            aria-invalid={Boolean(errors.capcutTemplateUrl)}
+            aria-describedby={errors.capcutTemplateUrl ? "capcut-error" : undefined}
+          />
+          <FieldError id="capcut-error">{errors.capcutTemplateUrl?.message}</FieldError>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -311,8 +337,10 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
               autoCapitalize="none"
               placeholder="https://youtu.be/..."
               {...register("videoEmbedUrl")}
+              aria-invalid={Boolean(errors.videoEmbedUrl)}
+              aria-describedby={errors.videoEmbedUrl ? "embed-error" : undefined}
             />
-            <FieldError>{errors.videoEmbedUrl?.message}</FieldError>
+            <FieldError id="embed-error">{errors.videoEmbedUrl?.message}</FieldError>
           </div>
         ) : null}
       </Card>
@@ -373,9 +401,11 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
               <Input
                 placeholder="Tên bước"
                 aria-label={`Tên bước ${index + 1}`}
+                aria-invalid={Boolean(errors.steps?.[index]?.title)}
+                aria-describedby={errors.steps?.[index]?.title ? `step-${index}-title-error` : undefined}
                 {...register(`steps.${index}.title`)}
               />
-              <FieldError>{errors.steps?.[index]?.title?.message}</FieldError>
+              <FieldError id={`step-${index}-title-error`}>{errors.steps?.[index]?.title?.message}</FieldError>
               <Textarea
                 rows={3}
                 placeholder="Hướng dẫn chi tiết"

@@ -196,10 +196,11 @@ export function CompleteProfileForm({ defaults }: Props) {
               autoComplete="name"
               aria-required="true"
               aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? "complete-name-error" : undefined}
               defaultValue={defaults.name}
               {...register("name")}
             />
-            <FieldError>{errors.name?.message}</FieldError>
+            <FieldError id="complete-name-error">{errors.name?.message}</FieldError>
           </div>
           <div>
             <Label htmlFor="complete-phone">
@@ -213,10 +214,11 @@ export function CompleteProfileForm({ defaults }: Props) {
               placeholder="09xx xxx xxx"
               aria-required="true"
               aria-invalid={Boolean(errors.phone)}
+              aria-describedby={errors.phone ? "complete-phone-error" : undefined}
               defaultValue={defaults.phone}
               {...register("phone")}
             />
-            <FieldError>{errors.phone?.message}</FieldError>
+            <FieldError id="complete-phone-error">{errors.phone?.message}</FieldError>
           </div>
 
           <Button type="button" size="lg" onClick={goNext} disabled={uploading} className="mt-1 w-full">
@@ -237,10 +239,11 @@ export function CompleteProfileForm({ defaults }: Props) {
               placeholder="vd: 1234567890"
               aria-required="true"
               aria-invalid={Boolean(errors.capcutId)}
+              aria-describedby={errors.capcutId ? "complete-capcut-error" : undefined}
               defaultValue={defaults.capcutId}
               {...register("capcutId")}
             />
-            <FieldError>{errors.capcutId?.message}</FieldError>
+            <FieldError id="complete-capcut-error">{errors.capcutId?.message}</FieldError>
           </div>
           <div>
             <Label htmlFor="complete-tiktok">
@@ -255,9 +258,10 @@ export function CompleteProfileForm({ defaults }: Props) {
               placeholder="https://www.tiktok.com/@tenkenh"
               aria-required="true"
               aria-invalid={Boolean(errors.tiktok)}
+              aria-describedby={errors.tiktok ? "complete-tiktok-error" : undefined}
               {...register("tiktok")}
             />
-            <FieldError>{errors.tiktok?.message}</FieldError>
+            <FieldError id="complete-tiktok-error">{errors.tiktok?.message}</FieldError>
             <p className="mt-1.5 text-caption text-muted">
               Dán link hồ sơ TikTok hoặc @tenkenh. Có thể thêm nhiều kênh ở trang Tôi sau.
             </p>
@@ -278,10 +282,11 @@ export function CompleteProfileForm({ defaults }: Props) {
                 autoCapitalize="none"
                 autoCorrect="off"
                 aria-invalid={Boolean(errors.contactEmail)}
+                aria-describedby={errors.contactEmail ? "complete-email-error" : undefined}
                 defaultValue={defaults.contactEmail}
                 {...register("contactEmail")}
               />
-              <FieldError>{errors.contactEmail?.message}</FieldError>
+              <FieldError id="complete-email-error">{errors.contactEmail?.message}</FieldError>
             </div>
             <div>
               <Label htmlFor="complete-facebook">Facebook</Label>
@@ -293,10 +298,11 @@ export function CompleteProfileForm({ defaults }: Props) {
                 autoCorrect="off"
                 placeholder="https://facebook.com/tenban"
                 aria-invalid={Boolean(errors.facebookUrl)}
+                aria-describedby={errors.facebookUrl ? "complete-facebook-error" : undefined}
                 defaultValue={defaults.facebookUrl}
                 {...register("facebookUrl")}
               />
-              <FieldError>{errors.facebookUrl?.message}</FieldError>
+              <FieldError id="complete-facebook-error">{errors.facebookUrl?.message}</FieldError>
             </div>
           </div>
 

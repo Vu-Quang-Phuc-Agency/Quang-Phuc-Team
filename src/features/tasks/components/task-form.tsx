@@ -66,12 +66,23 @@ export function TaskForm({ task, onDone }: { task?: TaskItem; onDone: () => Prom
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div>
         <Label htmlFor="task-title">Tiêu đề</Label>
-        <Input id="task-title" placeholder="Ví dụ: Edit video 30s theo trend mới" {...register("title")} />
-        <FieldError>{errors.title?.message}</FieldError>
+        <Input
+          id="task-title"
+          placeholder="Ví dụ: Edit video 30s theo trend mới"
+          {...register("title")}
+          aria-invalid={Boolean(errors.title)}
+          aria-describedby={errors.title ? "task-title-error" : undefined}
+        />
+        <FieldError id="task-title-error">{errors.title?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="task-assignee">Người nhận việc</Label>
-        <Select id="task-assignee" {...register("assigneeId")}>
+        <Select
+          id="task-assignee"
+          {...register("assigneeId")}
+          aria-invalid={Boolean(errors.assigneeId)}
+          aria-describedby={errors.assigneeId ? "task-assignee-error" : undefined}
+        >
           <option value="">Chọn thành viên</option>
           {assignees.data.map((user) => (
             <option key={user.id} value={user.id}>
@@ -80,7 +91,7 @@ export function TaskForm({ task, onDone }: { task?: TaskItem; onDone: () => Prom
             </option>
           ))}
         </Select>
-        <FieldError>{errors.assigneeId?.message}</FieldError>
+        <FieldError id="task-assignee-error">{errors.assigneeId?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="task-brief">Mô tả (không bắt buộc)</Label>
@@ -89,12 +100,20 @@ export function TaskForm({ task, onDone }: { task?: TaskItem; onDone: () => Prom
           rows={4}
           placeholder="Yêu cầu cụ thể, thời lượng, phong cách, lưu ý..."
           {...register("brief")}
+          aria-invalid={Boolean(errors.brief)}
+          aria-describedby={errors.brief ? "task-brief-error" : undefined}
         />
-        <FieldError>{errors.brief?.message}</FieldError>
+        <FieldError id="task-brief-error">{errors.brief?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="task-trend">Trend liên quan (không bắt buộc)</Label>
-        <Select id="task-trend" disabled={trends.isPending} {...register("trendId")}>
+        <Select
+          id="task-trend"
+          disabled={trends.isPending}
+          {...register("trendId")}
+          aria-invalid={Boolean(errors.trendId)}
+          aria-describedby={errors.trendId ? "task-trend-error" : undefined}
+        >
           <option value="">Không gắn trend</option>
           {(trends.data ?? []).map((trend) => (
             <option key={trend.id} value={trend.id}>
@@ -103,13 +122,19 @@ export function TaskForm({ task, onDone }: { task?: TaskItem; onDone: () => Prom
             </option>
           ))}
         </Select>
-        <FieldError>{errors.trendId?.message}</FieldError>
+        <FieldError id="task-trend-error">{errors.trendId?.message}</FieldError>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="task-due">Hạn hoàn thành (không bắt buộc)</Label>
-          <Input id="task-due" type="date" {...register("dueAt")} />
-          <FieldError>{errors.dueAt?.message}</FieldError>
+          <Input
+            id="task-due"
+            type="date"
+            {...register("dueAt")}
+            aria-invalid={Boolean(errors.dueAt)}
+            aria-describedby={errors.dueAt ? "task-due-error" : undefined}
+          />
+          <FieldError id="task-due-error">{errors.dueAt?.message}</FieldError>
         </div>
         <div>
           <Label htmlFor="task-reference">Link tham khảo (không bắt buộc)</Label>
@@ -119,8 +144,10 @@ export function TaskForm({ task, onDone }: { task?: TaskItem; onDone: () => Prom
             autoCapitalize="none"
             placeholder="https://..."
             {...register("referenceUrl")}
+            aria-invalid={Boolean(errors.referenceUrl)}
+            aria-describedby={errors.referenceUrl ? "task-reference-error" : undefined}
           />
-          <FieldError>{errors.referenceUrl?.message}</FieldError>
+          <FieldError id="task-reference-error">{errors.referenceUrl?.message}</FieldError>
         </div>
       </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">

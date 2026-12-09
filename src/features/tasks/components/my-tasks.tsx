@@ -289,8 +289,10 @@ function SubmitForm({ task, onDone }: { task: TaskItem; onDone: () => Promise<vo
           autoCapitalize="none"
           placeholder="https://drive.google.com/..."
           {...register("submissionUrl")}
+          aria-invalid={Boolean(errors.submissionUrl)}
+          aria-describedby={errors.submissionUrl ? "submission-url-error" : undefined}
         />
-        <FieldError>{errors.submissionUrl?.message}</FieldError>
+        <FieldError id="submission-url-error">{errors.submissionUrl?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="submission-note">Ghi chú (không bắt buộc)</Label>
@@ -299,8 +301,10 @@ function SubmitForm({ task, onDone }: { task: TaskItem; onDone: () => Promise<vo
           rows={3}
           placeholder="Mô tả ngắn hoặc điểm cần quản trị lưu ý."
           {...register("submissionNote")}
+          aria-invalid={Boolean(errors.submissionNote)}
+          aria-describedby={errors.submissionNote ? "submission-note-error" : undefined}
         />
-        <FieldError>{errors.submissionNote?.message}</FieldError>
+        <FieldError id="submission-note-error">{errors.submissionNote?.message}</FieldError>
       </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
         Gửi video

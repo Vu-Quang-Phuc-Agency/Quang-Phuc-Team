@@ -28,6 +28,12 @@ export function AppShell({
         <div className="absolute bottom-0 left-1/3 size-80 rounded-full bg-accent-pink/15 blur-3xl" />
       </div>
 
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-overlay focus:ring-4 focus:ring-brand/30 focus:outline-none"
+      >
+        Bỏ qua tới nội dung
+      </a>
       <Sidebar user={user} isAdmin={isAdmin} isOwner={isOwner} />
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-glass-line glass-strong px-4 lg:hidden">
         <span className="flex items-center gap-2">
@@ -41,7 +47,7 @@ export function AppShell({
           <NotificationBell />
         </span>
       </header>
-      <main className="relative z-10 pb-32 lg:pb-12 lg:pl-60">
+      <main id="main-content" tabIndex={-1} className="relative z-10 pb-32 outline-none lg:pb-12 lg:pl-60">
         <div className="mx-auto w-full max-w-[1200px] px-4 pt-4 md:px-6 lg:pt-8">{children}</div>
       </main>
       <BottomNav />
