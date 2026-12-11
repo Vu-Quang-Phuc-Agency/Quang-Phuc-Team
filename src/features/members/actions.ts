@@ -4,6 +4,8 @@ import { AppError } from "@/lib/errors";
 import {
   addMemberChannelRecord,
   createMemberRecord,
+  createMembersFromList,
+  deleteMemberRecord,
   getMemberDetail,
   listMemberRows,
   removeMemberChannelRecord,
@@ -15,6 +17,7 @@ import {
 } from "./service";
 import {
   addMemberChannelSchema,
+  bulkCreateMembersSchema,
   createMemberSchema,
   listMembersSchema,
   memberIdSchema,
@@ -34,6 +37,12 @@ export const createMember = action({
     }
     return createMemberRecord({ ...input, actorId: user.id });
   },
+});
+
+export const bulkCreateMembers = action({
+  schema: bulkCreateMembersSchema,
+  permission: "member:manage",
+  handler: (input, { user }) => createMembersFromList({ rows: input.rows, actorId: user.id }),
 });
 
 export const listMembers = action({
@@ -64,6 +73,12 @@ export const resetMemberPassword = action({
   schema: memberIdSchema,
   permission: "member:manage",
   handler: (input, { user }) => resetMemberPasswordRecord(user, input.id),
+});
+
+export const deleteMember = action({
+  schema: memberIdSchema,
+  permission: "member:manage",
+  handler: (input, { user }) => deleteMemberRecord(user, input.id),
 });
 
 export const addMemberChannel = action({

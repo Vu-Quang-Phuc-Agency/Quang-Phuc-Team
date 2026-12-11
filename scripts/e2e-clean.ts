@@ -6,13 +6,14 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 import { inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { files, users } from "@/db/schema";
-import { E2E_ACCOUNTS } from "../e2e/credentials";
+import { files, memberApplications, users } from "@/db/schema";
+import { E2E_ACCOUNTS, E2E_APPLICATION_USERNAMES } from "../e2e/credentials";
+import { prepareThongtinFormSettings, removeE2eFeedback } from "../e2e/cleanup-data";
 import { skipUnsafeE2eCleanup } from "../e2e/db-guard";
 
 async function main() {
   if (skipUnsafeE2eCleanup()) return;
-  const usernames = E2E_ACCOUNTS.map((account) => account.username);
+  const usernames = [...E2E_ACCOUNTS.map((account) => account.username), ...E2E_APPLICATION_USERNAMES];
   const targets = await db.select({ id: users.id }).from(users).where(inArray(users.username, usernames));
   const ids = targets.map((target) => target.id);
 
@@ -27,6 +28,9 @@ async function main() {
   }
 
   const deleted = await db.delete(users).where(inArray(users.username, usernames)).returning({ id: users.id });
+  await db.delete(memberApplications).where(inArray(memberApplications.username, E2E_APPLICATION_USERNAMES));
+  await removeE2eFeedback();
+  await prepareThongtinFormSettings();
   await rm(path.join(process.cwd(), "e2e", ".auth"), { recursive: true, force: true });
   console.log(`🧹 Removed ${deleted.length} E2E account(s)`);
 }

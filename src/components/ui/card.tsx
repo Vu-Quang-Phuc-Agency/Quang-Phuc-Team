@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-/** 🔒 Card v2: theme-aware card surface, hairline glass border, radius 24, soft shadow. Use `glass` for floating layers. */
+/** 🔒 Card v3: white surface, hairline line border, radius 16, very soft shadow. Use `glass` for floating layers. */
 export function Card({
   className,
   interactive = false,
@@ -12,9 +12,9 @@ export function Card({
     <div
       className={cn(
         "rounded-lg border p-4 shadow-card transition-all duration-200",
-        glass ? "border-glass-line glass" : "border-glass-line bg-card backdrop-blur-sm",
+        glass ? "border-line glass" : "border-line bg-card",
         interactive &&
-          "cursor-pointer hover:-translate-y-0.5 hover:shadow-float active:translate-y-0 active:scale-[0.99] active:bg-card-hover",
+          "cursor-pointer hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-float active:translate-y-0 active:scale-[0.99]",
         className,
       )}
       {...props}

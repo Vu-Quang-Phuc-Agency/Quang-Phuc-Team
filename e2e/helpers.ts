@@ -6,6 +6,6 @@ export async function signIn(page: Page, username: string) {
   await page.getByLabel("Tên đăng nhập hoặc email").fill(username);
   await page.getByLabel("Mật khẩu", { exact: true }).fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/overview");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }

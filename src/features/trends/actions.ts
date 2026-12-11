@@ -2,6 +2,7 @@
 import { action } from "@/lib/action";
 import {
   addManualTrend,
+  deleteTrend,
   getScanStatus,
   listFeed,
   listQueue,
@@ -14,6 +15,7 @@ import {
 } from "./service";
 import {
   addTrendSchema,
+  deleteTrendSchema,
   feedSchema,
   queueSchema,
   savedTrendSchema,
@@ -39,6 +41,12 @@ export const setTrendPinAction = action({
   schema: trendPinSchema,
   permission: "trend:approve",
   handler: (input, { user }) => setTrendPinned(user, input.id, input.pinned),
+});
+
+export const deleteTrendAction = action({
+  schema: deleteTrendSchema,
+  permission: "trend:approve",
+  handler: (input, { user }) => deleteTrend(user, input.id),
 });
 
 export const listTrendFeedAction = action({

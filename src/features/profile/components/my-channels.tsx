@@ -74,7 +74,7 @@ export function MyChannels() {
       ) : query.data.length === 0 ? (
         <p className="text-sm text-muted">Chưa có kênh nào.</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line-soft">
+        <ul className="flex flex-col divide-y divide-line">
           {query.data.map((c) => (
             <li key={c.id} className="flex items-center justify-between gap-2">
               <a

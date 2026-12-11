@@ -18,7 +18,8 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
-  timeout: 30_000,
+  // Generous timeouts: dev-server first compiles and remote databases are slow.
+  timeout: 90_000,
   expect: { timeout: 20_000 },
   use: {
     baseURL,
@@ -39,7 +40,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `pnpm dev -- -p ${port}`,
+        command: `pnpm dev -p ${port}`,
         url: `${baseURL}/login`,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

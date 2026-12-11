@@ -15,6 +15,8 @@ if (process.env.NODE_ENV === "production") {
 const nextConfig: NextConfig = {
   // Internal app: every page is per-user and dynamic, so Cache Components is off for now.
   poweredByHeader: false,
+  // Docker/VPS builds use the self-contained server; Vercel keeps its own output.
+  output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   typedRoutes: true,
   turbopack: {
     rules: {
@@ -31,6 +33,45 @@ const nextConfig: NextConfig = {
     return [
       { source: "/dang-nhap", destination: "/login", permanent: true },
       { source: "/doi-mat-khau", destination: "/change-password", permanent: true },
+      // Old Vietnamese URLs → English routes (keep bookmarks and shared links working).
+      { source: "/tong-quan", destination: "/overview", permanent: false },
+      { source: "/hoan-thien-ho-so", destination: "/onboarding", permanent: false },
+      { source: "/tim-kiem", destination: "/search", permanent: false },
+      { source: "/toi/bao-mat", destination: "/profile/security", permanent: false },
+      { source: "/toi", destination: "/profile", permanent: false },
+      { source: "/viec", destination: "/tasks", permanent: false },
+      { source: "/hoc", destination: "/learn", permanent: false },
+      { source: "/hoc/:slug", destination: "/learn/:slug", permanent: false },
+      { source: "/huong-dan", destination: "/guides", permanent: false },
+      { source: "/huong-dan/:id", destination: "/guides/:id", permanent: false },
+      { source: "/tu-lieu", destination: "/materials", permanent: false },
+      { source: "/tu-lieu/:id", destination: "/materials/:id", permanent: false },
+      { source: "/kien-thuc", destination: "/articles", permanent: false },
+      { source: "/kien-thuc/:slug", destination: "/articles/:slug", permanent: false },
+      { source: "/trend", destination: "/trends", permanent: false },
+      { source: "/tai", destination: "/download", permanent: false },
+      { source: "/quan-tri", destination: "/admin", permanent: false },
+      { source: "/quan-tri/bai-hoc/moi", destination: "/admin/lessons/new", permanent: false },
+      { source: "/quan-tri/bai-hoc/:id", destination: "/admin/lessons/:id", permanent: false },
+      { source: "/quan-tri/bai-hoc", destination: "/admin/lessons", permanent: false },
+      { source: "/quan-tri/lo-trinh", destination: "/admin/levels", permanent: false },
+      { source: "/quan-tri/huong-dan/moi", destination: "/admin/guides/new", permanent: false },
+      { source: "/quan-tri/huong-dan/:id", destination: "/admin/guides/:id", permanent: false },
+      { source: "/quan-tri/huong-dan", destination: "/admin/guides", permanent: false },
+      { source: "/quan-tri/tu-lieu/moi", destination: "/admin/materials/new", permanent: false },
+      { source: "/quan-tri/tu-lieu/:id", destination: "/admin/materials/:id", permanent: false },
+      { source: "/quan-tri/tu-lieu", destination: "/admin/materials", permanent: false },
+      { source: "/quan-tri/kien-thuc/moi", destination: "/admin/articles/new", permanent: false },
+      { source: "/quan-tri/kien-thuc/:id", destination: "/admin/articles/:id", permanent: false },
+      { source: "/quan-tri/kien-thuc", destination: "/admin/articles", permanent: false },
+      { source: "/quan-tri/trend", destination: "/admin/trends", permanent: false },
+      { source: "/quan-tri/thanh-vien/:id", destination: "/admin/members/:id", permanent: false },
+      { source: "/quan-tri/thanh-vien", destination: "/admin/members", permanent: false },
+      { source: "/quan-tri/tien-do", destination: "/admin/progress", permanent: false },
+      { source: "/quan-tri/giao-viec", destination: "/admin/tasks", permanent: false },
+      { source: "/quan-tri/bao-loi", destination: "/admin/reports", permanent: false },
+      { source: "/quan-tri/tai-xuong", destination: "/admin/downloads", permanent: false },
+      { source: "/quan-tri/cai-dat", destination: "/admin/settings", permanent: false },
     ];
   },
 };

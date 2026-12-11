@@ -16,7 +16,13 @@ const EARLY_LIMITS: Record<string, number> = {
   document: 50 * 1024 * 1024,
 };
 
-/** Editors upload skill files; every member may upload an avatar image. */
+const CONTENT_WRITE_PERMISSIONS = ["skill:write", "guide:write", "material:write", "article:write"] as const;
+
+function canUploadContent(user: Parameters<typeof can>[0]): boolean {
+  return CONTENT_WRITE_PERMISSIONS.some((permission) => can(user, permission));
+}
+
+/** Editors upload content files; every member may upload an avatar image. */
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ ok: false, error: { code: "UNAUTHENTICATED" } }, { status: 401 });
@@ -42,7 +48,7 @@ export async function POST(request: Request) {
     const purpose = form.get("purpose");
     if (!(file instanceof File)) throw new AppError("VALIDATION_ERROR", "Chưa chọn tệp.");
     const isAvatar = purpose === "avatar";
-    if (!isAvatar && !can(session.user, "skill:write")) throw new AppError("FORBIDDEN");
+    if (!isAvatar && !canUploadContent(session.user)) throw new AppError("FORBIDDEN");
     if (!isAvatar && !isOnboardingComplete(session.user)) throw new AppError("FORBIDDEN");
 
     const purposeLimit = typeof purpose === "string" ? EARLY_LIMITS[purpose] : undefined;

@@ -85,8 +85,8 @@
 - [x] Bảng `trend_items`, `trend_snapshots`, `trend_runs`
 - [x] Nút "Quét ngay" cho admin (không worker/cron)
 - [x] Adapter nhạc thịnh hành VN + adapter video edit CapCut theo hashtag
-- [x] Tính điểm nóng, hàng chờ duyệt, tự đăng (bật/tắt)
-- [x] Admin: duyệt nhanh, ghim, gắn bài skill "cách làm", thêm trend thủ công, xem tình trạng nguồn
+- [x] Tính điểm nóng, hàng chờ duyệt (luôn chờ admin duyệt)
+- [x] Admin: duyệt nhanh, ghim, gắn bài skill "cách làm", thêm/xóa trend thủ công, xem tình trạng nguồn
 - [x] Member: feed trend (CapCut/Nhạc/Đã lưu), lọc thời gian, lưu, tải video trend bằng module Sprint 2
 
 **Xong khi:** admin bấm "Quét ngay" thấy ≥ 5 trend mới trong hàng chờ mà không ai nhập tay.
@@ -108,3 +108,55 @@
 - [x] Giao việc / quy trình duyệt video — 2026-12-02
 - [x] Dark mode — 2026-12-02
 - [x] Production hardening: health check, security headers, error pages, ETag — 2026-12-02
+
+---
+
+## Giai đoạn 3 — Cổng tài nguyên Creator (MVP mới, 2026-12-11)
+
+> Giữ nguyên toàn bộ tính năng cũ. Ba phân hệ mới + báo lỗi + tìm kiếm + dashboard. Làm theo thứ tự dưới đây; mỗi sprint ra bản dùng được.
+
+### Sprint 7 — Hướng dẫn Edit
+
+- [x] Bảng `guides`, enum trạng thái `draft | published | hidden`
+- [x] Admin: danh sách (tìm, lọc trạng thái), soạn video upload hoặc nhúng YouTube/TikTok, thumbnail, xem trước, lưu nháp, đăng, ẩn, ghim, xóa mềm
+- [x] Member: danh sách + tìm kiếm, chi tiết phát video/toàn màn hình/mở link ngoài
+- [x] Cấp quyền đọc file cho thumbnail/video của guide đã đăng
+
+### Sprint 8 — Kho tư liệu 9:16
+
+- [x] Bảng `materials`; lưu ảnh gốc + ảnh đã xử lý
+- [x] Upload nhiều ảnh; xử lý canvas 1080×1920 theo từng ảnh: Crop/Fit + vị trí cắt; xem trước
+- [x] Admin: sửa thông tin, nháp/đăng/ẩn, ghim, xóa mềm
+- [x] Member: lưới ảnh, xem chi tiết, tải ảnh trên điện thoại/máy tính
+- [x] Chỉ member đọc ảnh đã xử lý của mục đã đăng; ảnh gốc chỉ admin
+- [x] Cấu hình board Pinterest; đồng bộ hàng loạt, chuẩn hoá 9:16, bỏ qua ảnh trùng theo `source_key`
+- [x] Admin tải nhanh từng ảnh và tải tất cả ảnh đang lọc dưới dạng ZIP
+
+### Sprint 9 — Chính sách & Kiến thức, tìm kiếm, báo lỗi
+
+- [x] Bảng `articles`, `article_attachments`
+- [x] Admin: soạn bài có định dạng nhẹ, ảnh bìa, media/tài liệu đính kèm, nguồn, ngày cập nhật, nháp/đăng/ẩn, ghim, xóa mềm
+- [x] Member: danh sách + lọc loại + tìm kiếm, đọc chi tiết, tải tài liệu
+- [x] Bảng `content_reports`; nút báo lỗi ở 3 trang chi tiết; admin xử lý
+- [x] Tìm kiếm toàn cục trả kết quả 4 loại nội dung
+- [x] Dashboard: đếm nội dung thư viện + báo lỗi chưa xử lý; nhóm sidebar Thư viện
+- [x] Cập nhật test quyền, unit test xử lý ảnh/định dạng bài viết
+
+### Sprint 10 — Cổng thông tin `/thongtin` (2026-12-11)
+
+- [x] Bảng `member_applications`, `member_application_events`, `feedback_submissions`; setting `thongtin_forms`
+- [x] Trang public `/thongtin`: chế độ đăng ký/góp ý, tra cứu hồ sơ, liên hệ
+- [x] Đăng ký không tạo tài khoản; hash mật khẩu, sinh mã `HS-…`, honeypot + rate limit
+- [x] Admin duyệt/từ chối/yêu cầu bổ sung, tạo tài khoản khi duyệt, ghi audit + realtime
+- [x] Ứng viên tra cứu bằng mã + mật khẩu, chỉ cập nhật trường được yêu cầu
+- [x] Góp ý kèm tệp ≤ 10 MB; admin xử lý trạng thái + ghi chú
+- [x] Cấu hình chế độ/bật tắt/nội dung/nhóm tại `/admin/forms`
+- [x] Dashboard + nav admin + CTA landing/login
+- [x] Unit test rate limit, mã công khai, schema applications/feedback/forms
+- [x] E2E luồng đăng ký → bổ sung → duyệt → đăng nhập; góp ý kèm tệp (cần `E2E_ALLOW_REMOTE=1` hoặc DB local) — 2026-12-12
+
+### Giai đoạn tiếp theo
+
+- [ ] Trend Beat & Trend AI (giai đoạn 2 của đặc tả mới)
+- [ ] Sự kiện CapCut (giai đoạn 3)
+- [ ] Thông báo nội dung mới, yêu thích, thống kê view/tải, lên lịch đăng

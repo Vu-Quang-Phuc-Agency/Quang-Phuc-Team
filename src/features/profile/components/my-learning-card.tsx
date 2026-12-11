@@ -33,7 +33,7 @@ export function MyLearningCard({
           </p>
         </div>
         <Link
-          href="/hoc"
+          href="/learn"
           className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
         >
           Mở thư viện
@@ -42,7 +42,7 @@ export function MyLearningCard({
       </div>
 
       {current && current.requiredTotal > 0 ? (
-        <div className="mt-3 flex items-center gap-3 rounded-full border border-glass-line bg-surface/70 px-3 py-2">
+        <div className="mt-3 flex items-center gap-3 rounded-full border border-line bg-surface px-3 py-2">
           <Progress
             value={(current.requiredDone / current.requiredTotal) * 100}
             className="flex-1"
@@ -57,15 +57,15 @@ export function MyLearningCard({
       ) : null}
 
       <dl className="mt-3 grid grid-cols-3 gap-2">
-        <div className="rounded-md bg-surface/70 px-3 py-2">
+        <div className="rounded-md bg-surface px-3 py-2">
           <dt className="text-caption text-muted">Bài đã học</dt>
           <dd className="text-lg font-bold text-ink tabular-nums">{completedCount}</dd>
         </div>
-        <div className="rounded-md bg-surface/70 px-3 py-2">
+        <div className="rounded-md bg-surface px-3 py-2">
           <dt className="text-caption text-muted">Bài đã lưu</dt>
           <dd className="text-lg font-bold text-ink tabular-nums">{savedCount}</dd>
         </div>
-        <div className="rounded-md bg-surface/70 px-3 py-2">
+        <div className="rounded-md bg-surface px-3 py-2">
           <dt className="text-caption text-muted">Level xong</dt>
           <dd className="text-lg font-bold text-ink tabular-nums">
             {completedLevels}/{levels.length}
@@ -91,8 +91,8 @@ export function CompletedLessonsCard({ lessons }: { lessons: CompletedLesson[] }
         {lessons.map((lesson) => (
           <li key={lesson.skillId}>
             <Link
-              href={`/hoc/${lesson.slug}` as Route}
-              className="flex items-center gap-3 rounded-md bg-surface/70 px-3 py-2.5 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:bg-surface"
+              href={`/learn/${lesson.slug}` as Route}
+              className="flex items-center gap-3 rounded-md bg-surface px-3 py-2.5 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:bg-surface"
             >
               <CheckCircle2 className="size-4 shrink-0 text-success-ink" aria-hidden />
               <div className="min-w-0 flex-1">
@@ -128,8 +128,8 @@ export function SavedLessonsCard({ lessons }: { lessons: SavedLesson[] }) {
           {visible.map((lesson) => (
             <li key={lesson.skillId}>
               <Link
-                href={`/hoc/${lesson.slug}` as Route}
-                className="flex items-center gap-3 rounded-md bg-surface/70 px-3 py-2.5 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:bg-surface"
+                href={`/learn/${lesson.slug}` as Route}
+                className="flex items-center gap-3 rounded-md bg-surface px-3 py-2.5 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:bg-surface"
               >
                 <Bookmark className="size-4 shrink-0 text-brand-ink" aria-hidden />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{lesson.title}</span>

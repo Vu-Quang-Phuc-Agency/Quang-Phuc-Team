@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { listNotificationsAction, markAllReadAction, unreadCountAction } from "../actions";
 
 /** Header bell: unread count, and a sheet with the latest items. Refreshed by realtime events. */
-export function NotificationBell() {
+export function NotificationBell({ initialCount }: { initialCount?: number }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const markedRef = useRef(false);
@@ -21,6 +21,8 @@ export function NotificationBell() {
   const count = useQuery({
     queryKey: ["notifications", "unread"],
     queryFn: async () => unwrap(await unreadCountAction({})),
+    initialData: initialCount,
+    staleTime: 60_000,
     refetchInterval: 120_000,
   });
   const list = useQuery({
@@ -46,7 +48,7 @@ export function NotificationBell() {
     <>
       <button
         type="button"
-        className="relative flex size-11 items-center justify-center rounded-full border border-glass-line bg-card-soft backdrop-blur-xl transition-transform focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-95"
+        className="relative flex size-11 items-center justify-center rounded-full border border-line bg-card transition-transform focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-95"
         aria-label={unread > 0 ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
         onClick={() => setOpen(true)}
       >

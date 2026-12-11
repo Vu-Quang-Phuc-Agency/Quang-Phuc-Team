@@ -1,9 +1,10 @@
 "use client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { BookOpen, CheckCircle2, ChevronRight, Lock, Search } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronRight, Lock, Search, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -39,8 +40,8 @@ type Row = {
   levelId: string | null;
 };
 
-export function SkillLibrary() {
-  const [q, setQ] = useState("");
+export function SkillLibrary({ initialQuery = "" }: { initialQuery?: string }) {
+  const [q, setQ] = useState(initialQuery);
   const [difficulty, setDifficulty] = useState<Difficulty>("all");
   const [view, setView] = useState<View>("all");
   const debouncedQ = useDebouncedValue(q.trim(), 300);
@@ -102,54 +103,68 @@ export function SkillLibrary() {
       : view === "completed"
         ? "Bạn chưa học xong bài nào. Đánh dấu Đã học khi hoàn thành một bài nhé."
         : view === "todo"
-          ? "Bạn đã hoàn thành tất cả bài phù hợp. Giỏi lắm!"
+          ? "Bạn đã hoàn thành tất cả bài trong bộ lọc này."
           : "Chưa có bài nào phù hợp. Thử từ khóa hoặc độ khó khác.";
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-h1 font-bold">Học</h1>
-        <p className="mt-1 text-sm text-body">Lộ trình từ Level 1, hoàn thành bài bắt buộc để mở level tiếp theo.</p>
-      </div>
+      <PageHeader title="Học" description="Lộ trình từ Level 1. Hoàn thành bài bắt buộc để mở level tiếp theo." />
 
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm bài học"
-          aria-label="Tìm bài học"
-          className="rounded-full pl-11"
-        />
-      </div>
+      <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3.5 shadow-card">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm bài học theo tên hoặc nội dung"
+            aria-label="Tìm bài học"
+            className="rounded-full pr-11 pl-11"
+          />
+          {q ? (
+            <button
+              type="button"
+              onClick={() => setQ("")}
+              aria-label="Xóa từ khóa"
+              className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          ) : null}
+        </div>
 
-      <div
-        role="group"
-        aria-label="Lọc theo độ khó"
-        className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1"
-      >
-        {(["all", ...DIFFICULTIES] as const).map((d) => (
-          <Chip key={d} active={difficulty === d} onClick={() => setDifficulty(d)}>
-            {d === "all" ? "Mọi độ khó" : DIFFICULTY_LABEL[d]}
-          </Chip>
-        ))}
-      </div>
+        <div className="flex flex-col gap-2">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
+            <span className="w-16 shrink-0 text-caption font-medium text-muted">Tiến độ</span>
+            <div role="group" aria-label="Lọc theo tiến độ" className="flex gap-2">
+              {VIEWS.map((v) => (
+                <Chip key={v.value} active={view === v.value} onClick={() => setView(v.value)}>
+                  {v.label}
+                  <span className={view === v.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
+                    {viewCounts[v.value]}
+                  </span>
+                </Chip>
+              ))}
+            </div>
+          </div>
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
+            <span className="w-16 shrink-0 text-caption font-medium text-muted">Độ khó</span>
+            <div role="group" aria-label="Lọc theo độ khó" className="flex gap-2">
+              {(["all", ...DIFFICULTIES] as const).map((d) => (
+                <Chip key={d} active={difficulty === d} onClick={() => setDifficulty(d)}>
+                  {d === "all" ? "Mọi độ khó" : DIFFICULTY_LABEL[d]}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        </div>
 
-      <div
-        role="group"
-        aria-label="Lọc theo tiến độ"
-        className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1"
-      >
-        {VIEWS.map((v) => (
-          <Chip key={v.value} active={view === v.value} onClick={() => setView(v.value)}>
-            {v.label}
-            <span className={view === v.value ? "ml-1.5 text-bg/70" : "ml-1.5 text-muted"}>{viewCounts[v.value]}</span>
-          </Chip>
-        ))}
+        <p aria-live="polite" className="text-caption text-muted">
+          {skills.isPending ? "Đang tìm bài học..." : `${rows.length} bài học phù hợp`}
+        </p>
       </div>
 
       {skills.isPending || levels.isPending || learning.isPending ? (
@@ -186,7 +201,7 @@ export function SkillLibrary() {
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xs bg-linear-to-br from-accent-cyan to-brand text-sm font-bold text-night shadow-soft">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xs bg-brand text-sm font-bold text-night">
                         {group.level.number}
                       </span>
                       <div className="min-w-0">
@@ -209,7 +224,7 @@ export function SkillLibrary() {
                     ) : null}
                   </div>
                   {status && status.requiredTotal > 0 ? (
-                    <div className="flex items-center gap-3 rounded-full border border-glass-line bg-card-soft px-3 py-2 shadow-soft backdrop-blur-xl">
+                    <div className="flex items-center gap-3 rounded-full border border-line bg-surface px-3 py-2">
                       <Progress
                         value={(status.requiredDone / status.requiredTotal) * 100}
                         className="flex-1"
@@ -274,17 +289,17 @@ export function SkillLibrary() {
                     <li key={s.id}>
                       {locked ? (
                         <div
-                          className="flex gap-3 rounded-lg border border-glass-line bg-surface/50 p-3 opacity-70"
+                          className="flex gap-3 rounded-lg border border-line bg-surface p-3 opacity-70"
                           aria-disabled="true"
                         >
                           {card}
                         </div>
                       ) : (
                         <Link
-                          href={`/hoc/${s.slug}` as Route}
+                          href={`/learn/${s.slug}` as Route}
                           className={cn(
-                            "group flex gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200",
-                            "hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]",
+                            "group flex gap-3 rounded-lg border border-line bg-card p-3 shadow-card transition-all duration-200",
+                            "hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]",
                           )}
                         >
                           {card}

@@ -101,12 +101,13 @@ function tiktokVnSource(name: string, challengeIds: string[]): TrendSource {
 }
 
 /**
- * VN-only CapCut sources. Each challenge is a Vietnamese CapCut hashtag on TikTok;
- * items are filtered by `region === "VN"` and uploaded in the last 30 days.
+ * VN-only Pioneer Template sources. Each challenge is a campaign hashtag on TikTok;
+ * every item must also carry all required hashtags (see tiktok-challenge.ts), be from VN,
+ * and be uploaded in the last 30 days.
  */
 export const TREND_SOURCES: TrendSource[] = [
-  tiktokVnSource("tiktok-vn-capcut", ["1678229765660673"]),
-  tiktokVnSource("tiktok-vn-capcut-xuhuong", ["1676149676768257"]),
-  tiktokVnSource("tiktok-vn-capcut-trending", ["1677995134460929"]),
-  tiktokVnSource("tiktok-vn-capcut-music", ["1699464597919745"]),
+  tiktokVnSource("tiktok-vn-pioneer-template", ["7481262787990126614"]),
+  tiktokVnSource("tiktok-vn-capcut-pioneer", ["7356025154310733831"]),
+  tiktokVnSource("tiktok-vn-capcut-vietnam", ["1678229765660673"]),
+  tiktokVnSource("tiktok-vn-capcut", ["1663935709411330"]),
 ];

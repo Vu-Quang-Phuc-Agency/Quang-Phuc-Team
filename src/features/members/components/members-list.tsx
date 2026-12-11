@@ -1,9 +1,10 @@
 "use client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Plus, Search, UserRound } from "lucide-react";
+import { ListPlus, Plus, Search, UserRound } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { ROLE_LABELS, isRole } from "@/lib/permissions";
 import { unwrap } from "@/lib/result";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { listMembers } from "../actions";
+import { BulkCreateMembersForm } from "./bulk-create-members-form";
 import { CreateMemberForm } from "./create-member-form";
 import type { LIST_FILTERS, MEMBER_SORTS } from "../schemas";
 
@@ -51,6 +53,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("name");
   const [creating, setCreating] = useState(false);
+  const [bulkCreating, setBulkCreating] = useState(false);
   const debouncedQ = useDebouncedValue(q.trim(), 300);
 
   const query = useQuery({
@@ -76,61 +79,67 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-h1 font-bold">Thành viên</h1>
-          <p className="mt-1 text-sm text-body">
-            {counts ? `${counts.total} người · ${counts.online} online` : "Đang tải…"}
-          </p>
-        </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus aria-hidden />
-          Tạo tài khoản
-        </Button>
-      </div>
+      <PageHeader
+        title="Thành viên"
+        description={counts ? `${counts.total} người · ${counts.online} online` : "Đang tải…"}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setBulkCreating(true)}>
+              <ListPlus aria-hidden />
+              Tạo nhanh
+            </Button>
+            <Button onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              Tạo tài khoản
+            </Button>
+          </div>
+        }
+      />
 
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm theo tên, tên đăng nhập, SĐT, email, Facebook hoặc ID CapCut"
-          aria-label="Tìm thành viên"
-          className="rounded-full pl-11"
-        />
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div
-          role="group"
-          aria-label="Lọc theo trạng thái"
-          className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-1 sm:px-0 sm:pb-0"
-        >
-          {FILTERS.map((f) => (
-            <Chip key={f.value} active={filter === f.value} onClick={() => setFilter(f.value)}>
-              {f.label}
-              <span className={filter === f.value ? "ml-1.5 text-bg/70" : "ml-1.5 text-muted"}>
-                {countFor[f.value]}
-              </span>
-            </Chip>
-          ))}
+      <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3.5 shadow-card">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm theo tên, tên đăng nhập, SĐT, email, Facebook hoặc ID CapCut"
+            aria-label="Tìm thành viên"
+            className="rounded-full pl-11"
+          />
         </div>
-        <Select
-          value={sort}
-          onChange={(e) => setSort(e.target.value as Sort)}
-          aria-label="Sắp xếp thành viên"
-          className="h-11 shrink-0 rounded-full py-0 text-base font-semibold sm:w-44"
-        >
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </Select>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div
+            role="group"
+            aria-label="Lọc theo trạng thái"
+            className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-1 sm:px-0 sm:pb-0"
+          >
+            {FILTERS.map((f) => (
+              <Chip key={f.value} active={filter === f.value} onClick={() => setFilter(f.value)}>
+                {f.label}
+                <span className={filter === f.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
+                  {countFor[f.value]}
+                </span>
+              </Chip>
+            ))}
+          </div>
+          <Select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+            aria-label="Sắp xếp thành viên"
+            className="h-11 shrink-0 rounded-full py-0 text-base font-semibold sm:w-44"
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
       {query.isPending ? (
@@ -159,8 +168,8 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
             return (
               <li key={m.id}>
                 <Link
-                  href={`/quan-tri/thanh-vien/${m.id}` as Route}
-                  className="flex items-center gap-3 rounded-lg border border-glass-line bg-card p-3 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
+                  href={`/admin/members/${m.id}` as Route}
+                  className="flex items-center gap-3 rounded-lg border border-line bg-card p-3 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
                 >
                   <div className="relative">
                     <Avatar name={m.name} src={m.image} size={40} />
@@ -199,6 +208,15 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
         description="Admin tạo, thành viên đăng nhập, đổi mật khẩu rồi hoàn thiện hồ sơ."
       >
         <CreateMemberForm isOwner={isOwner} onDone={() => setCreating(false)} />
+      </Sheet>
+
+      <Sheet
+        open={bulkCreating}
+        onOpenChange={setBulkCreating}
+        title="Tạo nhanh tài khoản"
+        description="Dán danh sách, mỗi dòng một thành viên. Mật khẩu tạm hiện một lần để bạn gửi lại."
+      >
+        <BulkCreateMembersForm onDone={() => setBulkCreating(false)} />
       </Sheet>
     </div>
   );

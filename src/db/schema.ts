@@ -284,10 +284,7 @@ export const skillAttachments = pgTable(
     label: text().notNull(),
     ...timestamps,
   },
-  (t) => [
-    index("skill_attachments_skill_idx").on(t.skillId),
-    index("skill_attachments_file_idx").on(t.fileId),
-  ],
+  (t) => [index("skill_attachments_skill_idx").on(t.skillId), index("skill_attachments_file_idx").on(t.fileId)],
 );
 
 export const learningProgress = pgTable(
@@ -303,10 +300,7 @@ export const learningProgress = pgTable(
     completedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
-  (t) => [
-    primaryKey({ columns: [t.userId, t.skillId] }),
-    index("learning_progress_skill_idx").on(t.skillId),
-  ],
+  (t) => [primaryKey({ columns: [t.userId, t.skillId] }), index("learning_progress_skill_idx").on(t.skillId)],
 );
 
 /* ---------- Trend radar (Sprint 5) ---------- */
@@ -427,6 +421,244 @@ export const videoTasks = pgTable(
   ],
 );
 
+/* ---------- Creator content library (MVP 2026-12-11) ---------- */
+
+export const contentStatus = pgEnum("content_status", ["draft", "published", "hidden"]);
+export const guideVideoKind = pgEnum("guide_video_kind", ["upload", "embed"]);
+export const materialFitMode = pgEnum("material_fit_mode", ["crop", "fit"]);
+export const articleCategory = pgEnum("article_category", ["policy", "knowledge", "faq", "other"]);
+export const reportTargetType = pgEnum("report_target_type", ["guide", "material", "article", "skill", "other"]);
+export const reportStatus = pgEnum("report_status", ["open", "resolved"]);
+
+export const guides = pgTable(
+  "guides",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    title: text().notNull(),
+    description: text().notNull().default(""),
+    thumbnailFileId: uuid().references(() => files.id, { onDelete: "set null" }),
+    videoKind: guideVideoKind().notNull().default("upload"),
+    videoFileId: uuid().references(() => files.id, { onDelete: "set null" }),
+    videoEmbedUrl: text(),
+    status: contentStatus().notNull().default("draft"),
+    isPinned: boolean().notNull().default(false),
+    authorId: uuid().references(() => users.id, { onDelete: "set null" }),
+    publishedAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("guides_status_published_idx").on(t.status, t.publishedAt),
+    index("guides_pinned_idx").on(t.isPinned),
+    index("guides_author_idx").on(t.authorId),
+    index("guides_thumbnail_file_idx").on(t.thumbnailFileId),
+    index("guides_video_file_idx").on(t.videoFileId),
+    index("guides_deleted_idx").on(t.deletedAt),
+  ],
+);
+
+export const materials = pgTable(
+  "materials",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    title: text().notNull(),
+    description: text().notNull().default(""),
+    originalFileId: uuid()
+      .notNull()
+      .references(() => files.id),
+    processedFileId: uuid()
+      .notNull()
+      .references(() => files.id),
+    fitMode: materialFitMode().notNull().default("crop"),
+    cropPosition: integer().notNull().default(50),
+    originalWidth: integer().notNull().default(0),
+    originalHeight: integer().notNull().default(0),
+    processedWidth: integer().notNull().default(1080),
+    processedHeight: integer().notNull().default(1920),
+    status: contentStatus().notNull().default("draft"),
+    isPinned: boolean().notNull().default(false),
+    sourceKey: text(),
+    uploadedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    publishedAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("materials_status_published_idx").on(t.status, t.publishedAt),
+    index("materials_pinned_idx").on(t.isPinned),
+    index("materials_uploaded_by_idx").on(t.uploadedBy),
+    index("materials_original_file_idx").on(t.originalFileId),
+    index("materials_processed_file_idx").on(t.processedFileId),
+    index("materials_deleted_idx").on(t.deletedAt),
+    uniqueIndex("materials_source_key_uq").on(t.sourceKey),
+  ],
+);
+
+export const articles = pgTable(
+  "articles",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    slug: text().notNull().unique(),
+    title: text().notNull(),
+    summary: text().notNull().default(""),
+    body: text().notNull().default(""),
+    category: articleCategory().notNull().default("knowledge"),
+    coverFileId: uuid().references(() => files.id, { onDelete: "set null" }),
+    source: text().notNull().default(""),
+    contentUpdatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    status: contentStatus().notNull().default("draft"),
+    isPinned: boolean().notNull().default(false),
+    authorId: uuid().references(() => users.id, { onDelete: "set null" }),
+    publishedAt: timestamp({ withTimezone: true }),
+    deletedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("articles_status_published_idx").on(t.status, t.publishedAt),
+    index("articles_pinned_idx").on(t.isPinned),
+    index("articles_category_status_idx").on(t.category, t.status),
+    index("articles_author_idx").on(t.authorId),
+    index("articles_cover_file_idx").on(t.coverFileId),
+    index("articles_deleted_idx").on(t.deletedAt),
+  ],
+);
+
+export const articleAttachments = pgTable(
+  "article_attachments",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    articleId: uuid()
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    fileId: uuid()
+      .notNull()
+      .references(() => files.id, { onDelete: "cascade" }),
+    label: text().notNull().default(""),
+    position: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index("article_attachments_article_idx").on(t.articleId, t.position),
+    index("article_attachments_file_idx").on(t.fileId),
+  ],
+);
+
+export const contentReports = pgTable(
+  "content_reports",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetType: reportTargetType().notNull(),
+    targetId: uuid(),
+    targetTitle: text().notNull(),
+    targetHref: text().notNull().default(""),
+    message: text().notNull(),
+    status: reportStatus().notNull().default("open"),
+    resolutionNote: text().notNull().default(""),
+    resolvedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    resolvedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("content_reports_status_created_idx").on(t.status, t.createdAt),
+    index("content_reports_target_idx").on(t.targetType, t.targetId),
+    index("content_reports_user_idx").on(t.userId),
+  ],
+);
+
+/* ---------- Public member applications / feedback (/thongtin) ---------- */
+
+export const memberApplicationStatus = pgEnum("member_application_status", [
+  "PENDING_APPROVAL",
+  "UNDER_REVIEW",
+  "NEED_MORE_INFO",
+  "APPROVED",
+  "REJECTED",
+]);
+
+export const memberApplications = pgTable(
+  "member_applications",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    code: text().notNull().unique(),
+    userId: uuid().references(() => users.id, { onDelete: "set null" }),
+    username: text().notNull().unique(),
+    passwordHash: text().notNull(),
+    fullName: text().notNull(),
+    phone: text().notNull(),
+    zaloPhone: text().notNull(),
+    zaloName: text().notNull(),
+    contactEmail: text().notNull().default(""),
+    department: text().notNull(),
+    skills: jsonb().$type<string[]>().notNull().default([]),
+    otherSkills: text().notNull().default(""),
+    capcutExperience: text().notNull(),
+    availability: text().notNull(),
+    reason: text().notNull(),
+    introduction: text().notNull().default(""),
+    status: memberApplicationStatus().notNull().default("PENDING_APPROVAL"),
+    adminMessage: text().notNull().default(""),
+    requestedFields: jsonb().$type<string[]>().notNull().default([]),
+    internalNote: text().notNull().default(""),
+    reviewedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp({ withTimezone: true }),
+    submittedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    ...timestamps,
+  },
+  (t) => [
+    index("member_applications_status_created_idx").on(t.status, t.createdAt),
+    index("member_applications_username_idx").on(t.username),
+    index("member_applications_phone_idx").on(t.phone),
+    index("member_applications_user_idx").on(t.userId),
+  ],
+);
+
+export const memberApplicationEvents = pgTable(
+  "member_application_events",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    applicationId: uuid()
+      .notNull()
+      .references(() => memberApplications.id, { onDelete: "cascade" }),
+    fromStatus: memberApplicationStatus(),
+    toStatus: memberApplicationStatus().notNull(),
+    message: text().notNull().default(""),
+    actorId: uuid().references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("member_application_events_application_idx").on(t.applicationId, t.createdAt)],
+);
+
+export const feedbackStatus = pgEnum("feedback_status", ["new", "received", "in_progress", "resolved"]);
+export const feedbackCategory = pgEnum("feedback_category", ["bug", "suggestion", "complaint", "support", "other"]);
+
+export const feedbackSubmissions = pgTable(
+  "feedback_submissions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    code: text().notNull().unique(),
+    fullName: text().notNull(),
+    contact: text().notNull(),
+    title: text().notNull(),
+    category: feedbackCategory().notNull().default("other"),
+    content: text().notNull(),
+    attachmentId: uuid().references(() => files.id, { onDelete: "set null" }),
+    status: feedbackStatus().notNull().default("new"),
+    adminNote: text().notNull().default(""),
+    handledBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    handledAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("feedback_submissions_status_created_idx").on(t.status, t.createdAt),
+    index("feedback_submissions_category_idx").on(t.category),
+    index("feedback_submissions_handled_by_idx").on(t.handledBy),
+    index("feedback_submissions_attachment_idx").on(t.attachmentId),
+  ],
+);
+
 /* ---------- Notifications & settings (Sprint 6) ---------- */
 
 export const notifications = pgTable(
@@ -455,3 +687,12 @@ export const settings = pgTable("settings", {
 export type UserRole = (typeof userRole.enumValues)[number];
 export type UserStatus = (typeof userStatus.enumValues)[number];
 export type VideoTaskStatus = (typeof videoTaskStatus.enumValues)[number];
+export type ContentStatus = (typeof contentStatus.enumValues)[number];
+export type GuideVideoKind = (typeof guideVideoKind.enumValues)[number];
+export type MaterialFitMode = (typeof materialFitMode.enumValues)[number];
+export type ArticleCategory = (typeof articleCategory.enumValues)[number];
+export type ReportTargetType = (typeof reportTargetType.enumValues)[number];
+export type ReportStatus = (typeof reportStatus.enumValues)[number];
+export type MemberApplicationStatus = (typeof memberApplicationStatus.enumValues)[number];
+export type FeedbackStatus = (typeof feedbackStatus.enumValues)[number];
+export type FeedbackCategory = (typeof feedbackCategory.enumValues)[number];

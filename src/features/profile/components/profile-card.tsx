@@ -59,9 +59,9 @@ export function ProfileCard({
 
   return (
     <Card className="overflow-hidden p-0">
-      <div className="relative h-28 overflow-hidden bg-linear-to-br from-brand-tint via-violet-tint to-pink-tint">
-        <div aria-hidden className="absolute -top-10 -right-8 size-32 rounded-full bg-card/50 blur-2xl" />
-        <div aria-hidden className="absolute -bottom-12 left-8 size-28 rounded-full bg-accent-cyan/30 blur-2xl" />
+      <div className="relative h-24 overflow-hidden border-b border-line bg-brand-tint">
+        <div aria-hidden className="absolute -top-10 -right-8 size-32 rounded-full bg-brand/10" />
+        <div aria-hidden className="absolute -bottom-12 left-8 size-28 rounded-full bg-brand/10" />
         {roleLabel ? (
           <div className="absolute top-3 right-3">
             <Badge variant="brand">{roleLabel}</Badge>
@@ -80,7 +80,7 @@ export function ProfileCard({
           <Badge>Thành viên từ {formatDate(joinedAt)}</Badge>
         </div>
 
-        <dl className="mt-4 flex flex-col divide-y divide-line-soft rounded-md border border-line-soft bg-surface/40 px-3">
+        <dl className="mt-4 flex flex-col divide-y divide-line rounded-md border border-line bg-surface px-3">
           <InfoRow icon={Phone} label="Số điện thoại">
             {phone ?? <EmptyValue />}
           </InfoRow>
@@ -149,7 +149,7 @@ export function ProfileCard({
       </div>
 
       <Sheet open={open} onOpenChange={setOpen} title="Sửa hồ sơ" description="Cập nhật thông tin để team liên hệ bạn.">
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-surface/60 px-3 py-2.5">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-md bg-surface px-3 py-2.5">
           <span className="text-sm text-muted">Tên đăng nhập</span>
           <span className="text-sm font-semibold text-ink">@{username}</span>
         </div>

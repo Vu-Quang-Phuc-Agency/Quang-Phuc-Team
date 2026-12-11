@@ -18,18 +18,18 @@ import { formatCompact, formatDateTime, formatNumber, formatRelative } from "@/l
 
 const SWATCHES = [
   ["brand", "bg-brand"],
+  ["brand-strong", "bg-brand-strong"],
   ["brand-ink", "bg-brand-ink"],
   ["brand-tint", "bg-brand-tint"],
-  ["violet-tint", "bg-violet-tint"],
-  ["pink-tint", "bg-pink-tint"],
+  ["brand-tint-strong", "bg-brand-tint-strong"],
+  ["bg", "bg-bg"],
   ["ink", "bg-ink"],
   ["body", "bg-body"],
   ["muted", "bg-muted"],
   ["line", "bg-line"],
   ["surface", "bg-surface"],
-  ["accent-cyan", "bg-accent-cyan"],
-  ["accent-violet", "bg-accent-violet"],
-  ["accent-pink", "bg-accent-pink"],
+  ["surface-2", "bg-surface-2"],
+  ["night", "bg-night"],
   ["success", "bg-success"],
   ["warning", "bg-warning"],
   ["danger", "bg-danger"],
@@ -116,8 +116,8 @@ export function KitchenSink() {
           <Badge variant="success">Đã học</Badge>
           <Badge variant="warning">Chờ duyệt</Badge>
           <Badge variant="danger">Đã khóa</Badge>
-          <Badge variant="violet">CapCut</Badge>
-          <Badge variant="pink">Nhạc</Badge>
+          <Badge variant="brand">CapCut</Badge>
+          <Badge variant="solid">Nhạc</Badge>
         </div>
       </Section>
 
@@ -143,9 +143,9 @@ export function KitchenSink() {
           </Chip>
         </div>
         <div className="flex items-center gap-3">
-          <IconTile icon={Download} tone="cyan" />
-          <IconTile icon={Flame} tone="pink" />
-          <IconTile icon={Sparkles} tone="violet" />
+          <IconTile icon={Download} tone="brand" />
+          <IconTile icon={Flame} tone="deep" />
+          <IconTile icon={Sparkles} tone="soft" />
           <IconTile icon={Save} tone="ink" />
         </div>
         <div className="flex items-center gap-4">
@@ -178,9 +178,9 @@ export function KitchenSink() {
       </Section>
 
       <Section title="Kính mờ">
-        <div className="relative overflow-hidden rounded-lg bg-linear-to-br from-accent-cyan/40 via-violet-tint to-pink-tint p-4">
+        <div className="relative overflow-hidden rounded-lg bg-linear-to-br from-brand/40 via-brand-tint to-brand-tint-strong p-4">
           <div aria-hidden className="absolute -top-6 -right-4 size-24 rounded-full bg-card/60 blur-2xl" />
-          <div className="relative rounded-lg border border-glass-line glass p-4 shadow-card">
+          <div className="relative rounded-lg border border-line glass p-4 shadow-card">
             <p className="text-sm font-semibold text-ink">Liquid Glass</p>
             <p className="text-caption text-body">Nền mờ, viền sáng, đổ bóng mềm. Chỉ dùng cho lớp nổi.</p>
           </div>

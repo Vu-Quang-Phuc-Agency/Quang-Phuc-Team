@@ -83,7 +83,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
       return;
     }
     toast.success("Đã lưu bài.");
-    if (!initial) router.replace(`/quan-tri/bai-hoc/${result.data.id}`);
+    if (!initial) router.replace(`/admin/lessons/${result.data.id}`);
     else router.refresh();
   });
 
@@ -145,7 +145,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
             const result = await deleteSkillAction({ id: initial.id });
             if (result.ok) {
               toast.success("Đã xóa bài học.");
-              router.push("/quan-tri/bai-hoc");
+              router.push("/admin/lessons");
               return { ok: true };
             }
             return { ok: false, message: result.error.message };
@@ -293,7 +293,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
               className={`flex h-11 cursor-pointer items-center justify-center rounded-full border text-sm font-semibold transition-colors ${
                 videoKind === value
                   ? "border-brand bg-brand-tint text-brand-ink shadow-soft"
-                  : "border-glass-line bg-card-soft text-body backdrop-blur-xl"
+                  : "border-line bg-card-soft text-body backdrop-blur-xl"
               }`}
             >
               <input type="radio" value={value} className="sr-only" {...register("videoKind")} />
@@ -363,7 +363,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
         {steps.fields.map((field, index) => {
           const mediaId = getValues(`steps.${index}.mediaFileId`);
           return (
-            <div key={field.id} className="flex flex-col gap-3 rounded-md border border-line-soft bg-surface/40 p-3">
+            <div key={field.id} className="flex flex-col gap-3 rounded-md border border-line bg-surface/40 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-ink">Bước {index + 1}</span>
                 <div className="flex gap-1">

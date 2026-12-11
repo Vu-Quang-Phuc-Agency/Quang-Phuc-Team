@@ -10,7 +10,7 @@ export function Toaster() {
       toastOptions={{
         classNames: {
           toast:
-            "!rounded-2xl !border !border-glass-line !bg-card !text-ink !shadow-float !font-sans !text-sm !gap-3 !backdrop-blur-xl",
+            "!rounded-2xl !border !border-line !bg-card !text-ink !shadow-float !font-sans !text-sm !gap-3 !backdrop-blur-xl",
           description: "!text-body",
           success: "[&_[data-icon]]:!text-success",
           error: "[&_[data-icon]]:!text-danger",

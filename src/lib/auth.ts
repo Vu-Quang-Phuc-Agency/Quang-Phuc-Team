@@ -6,7 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin, username } from "better-auth/plugins";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { db } from "@/db";
-import { accounts, sessions, users, verifications } from "@/db/schema";
+import { accounts, memberApplications, sessions, users, verifications } from "@/db/schema";
 import { env } from "@/lib/env";
 
 export const SYNTHETIC_EMAIL_DOMAIN = "qpteam.local";
@@ -42,6 +42,12 @@ export const auth = betterAuth({
             columns: { status: true, deletedAt: true },
           });
           if (!user || user.deletedAt || user.status !== "active") return false;
+          const application = await db.query.memberApplications.findFirst({
+            where: eq(memberApplications.userId, session.userId),
+            columns: { status: true },
+          });
+          // Accounts created from /thongtin stay locked until an admin approves the profile.
+          if (application && application.status !== "APPROVED") return false;
         },
       },
     },

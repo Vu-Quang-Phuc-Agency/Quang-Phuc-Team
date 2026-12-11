@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
@@ -30,18 +31,16 @@ export function LevelsManager() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-h1 font-bold">Lộ trình</h1>
-          <p className="mt-1 text-sm text-body">
-            Chia bài học thành các level. Bài bắt buộc quyết định khi nào mở level mới.
-          </p>
-        </div>
-        <Button onClick={() => setEditing("new")}>
-          <Plus aria-hidden />
-          Thêm level
-        </Button>
-      </div>
+      <PageHeader
+        title="Lộ trình"
+        description="Chia bài học thành các level. Bài bắt buộc quyết định khi nào mở level mới."
+        action={
+          <Button onClick={() => setEditing("new")}>
+            <Plus aria-hidden />
+            Thêm level
+          </Button>
+        }
+      />
 
       {query.isPending ? (
         <Skeleton className="h-40 w-full rounded-lg" />
@@ -60,7 +59,7 @@ export function LevelsManager() {
           {query.data.map((l) => (
             <li key={l.id}>
               <Card className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-linear-to-br from-accent-cyan to-brand text-sm font-bold text-night shadow-soft">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand text-sm font-bold text-night">
                   {l.number}
                 </span>
                 <div className="min-w-0 flex-1 self-center">

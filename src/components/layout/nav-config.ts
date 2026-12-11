@@ -1,43 +1,45 @@
 import {
+  BookMarked,
   BookOpen,
-  ClipboardList,
+  Clapperboard,
   Download,
   House,
-  Layers,
+  Images,
   LayoutDashboard,
-  ListChecks,
-  Settings,
   TrendingUp,
-  User,
-  Users,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 
 import type { Route } from "next";
 
-export type NavItem = { href: Route; label: string; icon: LucideIcon; ownerOnly?: boolean };
+export type NavItem = {
+  href: Route;
+  label: string;
+  /** Mobile tab bar keeps labels short; sidebar uses the full label. */
+  shortLabel?: string;
+  icon: LucideIcon;
+};
 
 /** 🔒 Bottom nav — exactly 5 tabs (docs/02-design-system.md §5). */
 export const MAIN_NAV: NavItem[] = [
-  { href: "/", label: "Trang chủ", icon: House },
-  { href: "/hoc", label: "Học", icon: BookOpen },
-  { href: "/trend", label: "Trend", icon: TrendingUp },
-  { href: "/tai", label: "Tải", icon: Download },
-  { href: "/toi", label: "Tôi", icon: User },
+  { href: "/overview", label: "Trang chủ", icon: House },
+  { href: "/learn", label: "Học tập", shortLabel: "Học", icon: BookOpen },
+  { href: "/trends", label: "Xu hướng", shortLabel: "Trend", icon: TrendingUp },
+  { href: "/download", label: "Tải xuống", shortLabel: "Tải", icon: Download },
+  { href: "/profile", label: "Hồ sơ của tôi", shortLabel: "Tôi", icon: UserRound },
 ];
 
-export const ADMIN_NAV: NavItem[] = [
-  { href: "/quan-tri", label: "Tổng quan", icon: LayoutDashboard },
-  { href: "/quan-tri/thanh-vien", label: "Thành viên", icon: Users },
-  { href: "/quan-tri/bai-hoc", label: "Bài học", icon: BookOpen },
-  { href: "/quan-tri/lo-trinh", label: "Lộ trình", icon: Layers },
-  { href: "/quan-tri/tien-do", label: "Tiến độ học", icon: ListChecks },
-  { href: "/quan-tri/trend", label: "Duyệt trend", icon: TrendingUp },
-  { href: "/quan-tri/giao-viec", label: "Giao việc", icon: ClipboardList },
-  { href: "/quan-tri/cai-dat", label: "Cài đặt", icon: Settings, ownerOnly: true },
-  { href: "/quan-tri/tai-xuong", label: "Nhật ký tải", icon: Download },
+/** Shared library modules — desktop sidebar group + home shortcuts + global search. */
+export const LIBRARY_NAV: NavItem[] = [
+  { href: "/guides", label: "Hướng dẫn Edit", icon: Clapperboard },
+  { href: "/materials", label: "Kho tư liệu 9:16", icon: Images },
+  { href: "/articles", label: "Chính sách & Kiến thức", icon: BookMarked },
 ];
+
+/** Extra desktop sidebar entry for accounts that can reach the management area. */
+export const ADMIN_NAV: NavItem[] = [{ href: "/admin", label: "Trang quản trị", icon: LayoutDashboard }];
 
 export function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  return pathname === href || pathname.startsWith(`${href}/`);
 }

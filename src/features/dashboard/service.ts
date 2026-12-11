@@ -1,7 +1,21 @@
 import "server-only";
 import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { auditLogs, downloads, learningProgress, skills, trendItems, users, videoTasks } from "@/db/schema";
+import {
+  articles,
+  auditLogs,
+  contentReports,
+  downloads,
+  feedbackSubmissions,
+  guides,
+  learningProgress,
+  materials,
+  memberApplications,
+  skills,
+  trendItems,
+  users,
+  videoTasks,
+} from "@/db/schema";
 import { AUDIT_LABELS } from "@/lib/audit-labels";
 import { startOfTodayInVietnam } from "@/lib/format";
 
@@ -20,6 +34,12 @@ export async function getDashboard() {
     [completionsToday],
     [newMembers],
     activity,
+    [publishedGuides],
+    [publishedMaterials],
+    [publishedArticles],
+    [openReports],
+    [applicationQueue],
+    [feedbackQueue],
   ] = await Promise.all([
     db
       .select({
@@ -28,8 +48,14 @@ export async function getDashboard() {
       })
       .from(users)
       .where(and(isNull(users.deletedAt), eq(users.status, "active"), eq(users.banned, false))),
-    db.select({ value: sql<number>`count(*)::int` }).from(trendItems).where(eq(trendItems.status, "pending")),
-    db.select({ value: sql<number>`count(*)::int` }).from(videoTasks).where(eq(videoTasks.status, "submitted")),
+    db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(trendItems)
+      .where(eq(trendItems.status, "pending")),
+    db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(videoTasks)
+      .where(eq(videoTasks.status, "submitted")),
     db
       .select({ value: sql<number>`count(*)::int` })
       .from(skills)
@@ -55,6 +81,36 @@ export async function getDashboard() {
       .leftJoin(users, eq(users.id, auditLogs.actorId))
       .orderBy(desc(auditLogs.createdAt))
       .limit(8),
+    db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(guides)
+      .where(and(eq(guides.status, "published"), isNull(guides.deletedAt))),
+    db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(materials)
+      .where(and(eq(materials.status, "published"), isNull(materials.deletedAt))),
+    db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(articles)
+      .where(and(eq(articles.status, "published"), isNull(articles.deletedAt))),
+    db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(contentReports)
+      .where(eq(contentReports.status, "open")),
+    db
+      .select({
+        pending: sql<number>`count(*) filter (where ${memberApplications.status} = 'PENDING_APPROVAL')::int`,
+        underReview: sql<number>`count(*) filter (where ${memberApplications.status} = 'UNDER_REVIEW')::int`,
+        needMoreInfo: sql<number>`count(*) filter (where ${memberApplications.status} = 'NEED_MORE_INFO')::int`,
+        approved: sql<number>`count(*) filter (where ${memberApplications.status} = 'APPROVED')::int`,
+      })
+      .from(memberApplications),
+    db
+      .select({
+        fresh: sql<number>`count(*) filter (where ${feedbackSubmissions.status} = 'new')::int`,
+        inProgress: sql<number>`count(*) filter (where ${feedbackSubmissions.status} in ('received', 'in_progress'))::int`,
+      })
+      .from(feedbackSubmissions),
   ]);
 
   return {
@@ -67,6 +123,16 @@ export async function getDashboard() {
     failedDownloadsToday: downloadsToday?.failed ?? 0,
     completionsToday: completionsToday?.value ?? 0,
     newMembers: newMembers?.value ?? 0,
+    publishedGuides: publishedGuides?.value ?? 0,
+    publishedMaterials: publishedMaterials?.value ?? 0,
+    publishedArticles: publishedArticles?.value ?? 0,
+    openReports: openReports?.value ?? 0,
+    pendingApplications:
+      (applicationQueue?.pending ?? 0) + (applicationQueue?.underReview ?? 0) + (applicationQueue?.needMoreInfo ?? 0),
+    applicationsNeedInfo: applicationQueue?.needMoreInfo ?? 0,
+    approvedApplications: applicationQueue?.approved ?? 0,
+    newFeedback: feedbackQueue?.fresh ?? 0,
+    feedbackInProgress: feedbackQueue?.inProgress ?? 0,
     activity: activity.map((a) => ({ ...a, label: AUDIT_LABELS[a.action] ?? a.action.replace(/[._]/g, " ") })),
   };
 }

@@ -37,7 +37,7 @@ export function SessionList({ sessions }: { sessions: MySession[] }) {
           <Badge variant="brand">{sessions.length}</Badge>
         </div>
 
-        <ul className="divide-y divide-line-soft border-t border-line-soft">
+        <ul className="divide-y divide-line border-t border-line">
           {sessions.map((session) => {
             const Icon = DEVICE_ICONS[session.deviceKind];
             return (
@@ -89,11 +89,11 @@ export function SessionList({ sessions }: { sessions: MySession[] }) {
         </ul>
 
         {otherCount === 0 ? (
-          <p className="border-t border-line-soft px-4 py-3 text-caption text-muted">
+          <p className="border-t border-line px-4 py-3 text-caption text-muted">
             Chỉ có thiết bị này đang đăng nhập. Bạn đang an toàn.
           </p>
         ) : (
-          <div className="border-t border-line-soft px-4 py-4">
+          <div className="border-t border-line px-4 py-4">
             <Button variant="secondary" className="w-full" onClick={() => setConfirmOpen(true)}>
               <LogOut aria-hidden />
               Đăng xuất {otherCount} thiết bị khác

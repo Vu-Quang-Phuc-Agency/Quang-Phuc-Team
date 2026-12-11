@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -58,10 +59,7 @@ export function MyTasks() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-h1 font-bold">Việc của tôi</h1>
-        <p className="mt-1 text-sm text-body">Việc được giao, video đã gửi và phản hồi từ quản trị.</p>
-      </div>
+      <PageHeader title="Việc của tôi" description="Việc được giao, video đã gửi và phản hồi từ quản trị." />
 
       <div
         role="group"
@@ -72,7 +70,7 @@ export function MyTasks() {
           <Chip key={value} active={filter === value} onClick={() => setFilter(value)}>
             {TASK_FILTER_LABEL[value]}
             {counts ? (
-              <span className={filter === value ? "ml-1.5 text-bg/70" : "ml-1.5 text-muted"}>{counts[value]}</span>
+              <span className={filter === value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>{counts[value]}</span>
             ) : null}
           </Chip>
         ))}
@@ -155,7 +153,7 @@ export function MyTasks() {
                     ) : null}
                     {task.skillSlug ? (
                       <Link
-                        href={`/hoc/${task.skillSlug}` as Route}
+                        href={`/learn/${task.skillSlug}` as Route}
                         className="inline-flex items-center gap-1 font-semibold text-brand-ink"
                       >
                         <BookOpen className="size-3.5" aria-hidden />

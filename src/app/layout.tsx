@@ -55,7 +55,6 @@ export const metadata: Metadata = {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { url: "/icon.svg", type: "image/svg+xml" },
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
@@ -68,7 +67,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F3F6FA",
+  themeColor: "#F7F7F2",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -78,7 +77,7 @@ const themeScript = `(function(){try{var k="qp-theme";var s=localStorage.getItem
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={beVietnam.variable} suppressHydrationWarning>
+    <html lang="vi" data-scroll-behavior="smooth" className={beVietnam.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

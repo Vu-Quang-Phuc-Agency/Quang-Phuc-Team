@@ -33,3 +33,6 @@ Thumbs.db
 
 # local scratch
 .tmp-*
+
+# deploy templates
+!deploy/.env.production.example

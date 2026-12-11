@@ -35,7 +35,7 @@ export function ChangePasswordForm() {
       return;
     }
     toast.success("Đã đổi mật khẩu.");
-    router.replace("/");
+    router.replace("/overview");
     router.refresh();
   });
 

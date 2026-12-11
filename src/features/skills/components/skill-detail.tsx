@@ -51,8 +51,8 @@ export function SkillDetail({ slug }: { slug: string }) {
           {query.error.message}
         </p>
         <Link
-          href="/hoc"
-          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
+          href="/learn"
+          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
         >
           <ArrowLeft className="size-4" aria-hidden /> Về thư viện
         </Link>
@@ -67,11 +67,32 @@ export function SkillDetail({ slug }: { slug: string }) {
   return (
     <div className="flex flex-col gap-5">
       <Link
-        href="/hoc"
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
+        href="/learn"
+        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold text-brand-ink transition-colors hover:border-brand/30 focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
       >
         <ArrowLeft className="size-4" aria-hidden /> Thư viện
       </Link>
+
+      <div>
+        <h1 className="text-h1 font-bold">{skill.title}</h1>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <Badge>{DIFFICULTY_LABEL[skill.difficulty]}</Badge>
+          {skill.durationMin ? <Badge>{skill.durationMin} phút</Badge> : null}
+          {completed ? (
+            <Badge variant="success">
+              <CheckCircle2 aria-hidden /> Đã học
+            </Badge>
+          ) : saved ? (
+            <Badge variant="brand">Đã lưu</Badge>
+          ) : null}
+          {skill.tags.map((tag) => (
+            <Badge key={tag} variant="brand">
+              #{tag}
+            </Badge>
+          ))}
+        </div>
+        {skill.summary ? <p className="mt-3 max-w-3xl text-sm text-body">{skill.summary}</p> : null}
+      </div>
 
       {skill.videoKind === "upload" && skill.videoFileId ? (
         <video
@@ -79,10 +100,10 @@ export function SkillDetail({ slug }: { slug: string }) {
           playsInline
           preload="metadata"
           src={`/api/files/${skill.videoFileId}`}
-          className="aspect-video w-full overflow-hidden rounded-lg border border-glass-line bg-night shadow-card"
+          className="aspect-video w-full overflow-hidden rounded-lg border border-line bg-night shadow-card"
         />
       ) : skill.videoKind === "embed" && skill.youtubeId ? (
-        <div className="aspect-video w-full overflow-hidden rounded-lg border border-glass-line bg-night shadow-card">
+        <div className="aspect-video w-full overflow-hidden rounded-lg border border-line bg-night shadow-card">
           <iframe
             title={skill.title}
             src={`https://www.youtube-nocookie.com/embed/${skill.youtubeId}`}
@@ -105,28 +126,14 @@ export function SkillDetail({ slug }: { slug: string }) {
         <img
           src={`/api/files/${skill.coverFileId}`}
           alt=""
-          className="aspect-video w-full rounded-lg border border-glass-line object-cover shadow-card"
+          className="aspect-video w-full rounded-lg border border-line object-cover shadow-card"
         />
       ) : null}
-
-      <div>
-        <h1 className="text-h1 font-bold">{skill.title}</h1>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <Badge>{DIFFICULTY_LABEL[skill.difficulty]}</Badge>
-          {skill.durationMin ? <Badge>{skill.durationMin} phút</Badge> : null}
-          {skill.tags.map((tag) => (
-            <Badge key={tag} variant="violet">
-              #{tag}
-            </Badge>
-          ))}
-        </div>
-        {skill.summary ? <p className="mt-3 text-base text-body">{skill.summary}</p> : null}
-      </div>
 
       <div className={completed ? "grid grid-cols-1 gap-2" : "grid grid-cols-1 gap-2 sm:grid-cols-2"}>
         {!completed ? (
           <Button
-            variant={saved ? "secondary" : "primary"}
+            variant="secondary"
             size="lg"
             onClick={async () => {
               const result = await toggleSavedAction({ skillId: skill.id });
@@ -180,7 +187,7 @@ export function SkillDetail({ slug }: { slug: string }) {
               <li key={step.id}>
                 <Card className="flex flex-col gap-3">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-accent-cyan to-brand text-sm font-bold text-night shadow-soft">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-night">
                       {index + 1}
                     </span>
                     <div className="min-w-0">
@@ -194,7 +201,7 @@ export function SkillDetail({ slug }: { slug: string }) {
                       src={`/api/files/${step.mediaFileId}`}
                       alt={`Minh họa bước ${index + 1}`}
                       loading="lazy"
-                      className="w-full rounded-md border border-glass-line object-cover shadow-soft"
+                      className="w-full rounded-md border border-line object-cover shadow-soft"
                     />
                   ) : null}
                 </Card>
@@ -221,8 +228,8 @@ export function SkillDetail({ slug }: { slug: string }) {
 
       {next ? (
         <Link
-          href={`/hoc/${next.slug}` as Route}
-          className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
+          href={`/learn/${next.slug}` as Route}
+          className="group flex items-center gap-3 rounded-lg border border-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint text-brand-ink">
             <Play className="size-4" aria-hidden />

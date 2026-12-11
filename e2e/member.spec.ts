@@ -3,10 +3,10 @@
 test.use({ storageState: "e2e/.auth/e2emember.json" });
 
 const MEMBER_PAGES = [
-  { path: "/hoc", heading: "Học" },
-  { path: "/trend", heading: "Trend" },
-  { path: "/tai", heading: "Tải TikTok" },
-  { path: "/toi", heading: "Tôi" },
+  { path: "/learn", heading: "Học" },
+  { path: "/trends", heading: "Trend" },
+  { path: "/download", heading: "Tải TikTok" },
+  { path: "/profile", heading: "Tôi" },
 ] as const;
 
 test.describe("Khu thành viên", () => {
@@ -18,7 +18,7 @@ test.describe("Khu thành viên", () => {
   }
 
   test("Cập nhật ID CapCut trong hồ sơ", async ({ page }) => {
-    await page.goto("/toi");
+    await page.goto("/profile");
     await page.getByRole("button", { name: "Sửa hồ sơ" }).click();
     await page.getByLabel("ID CapCut").fill("member-capcut-01");
     await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
@@ -26,7 +26,7 @@ test.describe("Khu thành viên", () => {
   });
 
   test("xem được thiết bị đang đăng nhập", async ({ page }) => {
-    await page.goto("/toi/bao-mat");
+    await page.goto("/profile/security");
     await expect(page.getByRole("heading", { name: "Thiết bị & phiên đăng nhập", level: 1 })).toBeVisible();
     await expect(page.getByText("Thiết bị này", { exact: true })).toBeVisible();
   });

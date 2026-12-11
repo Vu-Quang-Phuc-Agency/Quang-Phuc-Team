@@ -8,23 +8,11 @@ import { AppError } from "@/lib/errors";
 import { assertSkillUnlocked, computeLevelStatus } from "@/lib/levels";
 import { notifyActiveMembers } from "@/lib/notify";
 import { emit } from "@/lib/realtime";
+import { slugify } from "@/lib/slug";
 import { youtubeId, type SkillInput } from "./schemas";
 
-export function slugify(input: string): string {
-  const base = input
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-  return base || "bai-hoc";
-}
-
 async function uniqueSlug(title: string, exceptId?: string): Promise<string> {
-  const base = slugify(title);
+  const base = slugify(title, "bai-hoc");
   for (let n = 1; n < 1000; n += 1) {
     const candidate = n === 1 ? base : `${base}-${n}`;
     const [row] = await db.select({ id: skills.id }).from(skills).where(eq(skills.slug, candidate)).limit(1);
@@ -141,7 +129,7 @@ export async function setSkillPublished(actor: SessionUser, id: string, publish:
       type: "skill.published",
       title: `Bài học mới: ${row.title}`,
       body: row.summary,
-      link: `/hoc/${row.slug}`,
+      link: `/learn/${row.slug}`,
       exceptUserId: actor.id,
     });
   }

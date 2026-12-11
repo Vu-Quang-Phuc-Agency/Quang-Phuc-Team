@@ -9,6 +9,12 @@ describe("permissions (docs/01-scope.md §3)", () => {
     expect(can(member, "task:manage")).toBe(false);
     expect(can(member, "skill:write")).toBe(false);
     expect(can(member, "member:manage")).toBe(false);
+    expect(can(member, "guide:read")).toBe(true);
+    expect(can(member, "material:read")).toBe(true);
+    expect(can(member, "article:read")).toBe(true);
+    expect(can(member, "report:create")).toBe(true);
+    expect(can(member, "guide:write")).toBe(false);
+    expect(can(member, "report:manage")).toBe(false);
   });
 
   it("admins manage content and members but not other admins", () => {
@@ -17,6 +23,10 @@ describe("permissions (docs/01-scope.md §3)", () => {
     expect(can(admin, "member:manage")).toBe(true);
     expect(can(admin, "task:manage")).toBe(true);
     expect(can(admin, "task:review")).toBe(true);
+    expect(can(admin, "guide:write")).toBe(true);
+    expect(can(admin, "material:write")).toBe(true);
+    expect(can(admin, "article:write")).toBe(true);
+    expect(can(admin, "report:manage")).toBe(true);
     expect(can(admin, "admin:manage")).toBe(false);
     expect(can(admin, "system:settings")).toBe(false);
   });

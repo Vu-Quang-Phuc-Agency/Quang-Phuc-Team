@@ -1,6 +1,17 @@
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { files, skillAttachments, skills, skillSteps, users } from "@/db/schema";
+import {
+  articleAttachments,
+  articles,
+  feedbackSubmissions,
+  files,
+  guides,
+  materials,
+  skillAttachments,
+  skills,
+  skillSteps,
+  users,
+} from "@/db/schema";
 import { isAccountActive } from "@/lib/account";
 import { AppError, ERROR_CODES } from "@/lib/errors";
 import { computeLevelStatus } from "@/lib/levels";
@@ -44,7 +55,49 @@ async function memberCanRead(fileId: string, userId: string): Promise<boolean> {
       ),
     )
     .limit(1);
-  return Boolean(match);
+  if (match) return true;
+
+  const [guideMatch] = await db
+    .select({ id: guides.id })
+    .from(guides)
+    .where(
+      and(
+        eq(guides.status, "published"),
+        isNull(guides.deletedAt),
+        or(eq(guides.thumbnailFileId, fileId), eq(guides.videoFileId, fileId)),
+      ),
+    )
+    .limit(1);
+  if (guideMatch) return true;
+
+  const [materialMatch] = await db
+    .select({ id: materials.id })
+    .from(materials)
+    .where(and(eq(materials.status, "published"), isNull(materials.deletedAt), eq(materials.processedFileId, fileId)))
+    .limit(1);
+  if (materialMatch) return true;
+
+  const [articleMatch] = await db
+    .select({ id: articles.id })
+    .from(articles)
+    .where(
+      and(
+        eq(articles.status, "published"),
+        isNull(articles.deletedAt),
+        or(
+          eq(articles.coverFileId, fileId),
+          sql`exists (select 1 from ${articleAttachments} where ${articleAttachments.articleId} = ${articles.id} and ${articleAttachments.fileId} = ${fileId})`,
+        ),
+      ),
+    )
+    .limit(1);
+  return Boolean(articleMatch);
+}
+
+function isContentEditor(user: Parameters<typeof can>[0]): boolean {
+  return (
+    can(user, "skill:write") || can(user, "guide:write") || can(user, "material:write") || can(user, "article:write")
+  );
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -60,7 +113,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const [file] = await db.select().from(files).where(eq(files.id, id)).limit(1);
     if (!file) return Response.json({ ok: false, error: { code: "NOT_FOUND" } }, { status: 404 });
 
-    const allowed = can(session.user, "skill:write") || (await memberCanRead(id, session.user.id));
+    const [feedbackAttachment] = await db
+      .select({ id: feedbackSubmissions.id })
+      .from(feedbackSubmissions)
+      .where(eq(feedbackSubmissions.attachmentId, id))
+      .limit(1);
+    const allowed =
+      isContentEditor(session.user) ||
+      can(session.user, "feedback:manage") ||
+      Boolean(feedbackAttachment) ||
+      (await memberCanRead(id, session.user.id));
     if (!allowed) return Response.json({ ok: false, error: { code: "NOT_FOUND" } }, { status: 404 });
 
     const etag = `"${file.id}"`;
@@ -71,6 +133,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const range = request.headers.get("range");
     const result = await openStored(file.storageKey, range);
+    const wantsDownload = new URL(request.url).searchParams.has("download");
     const headers: Record<string, string> = {
       "Content-Type": file.mime,
       "Accept-Ranges": "bytes",
@@ -78,7 +141,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       ETag: etag,
       "X-Content-Type-Options": "nosniff",
       "Content-Disposition":
-        file.kind === "document" ? `attachment; filename*=UTF-8''${encodeURIComponent(file.originalName)}` : "inline",
+        file.kind === "document" || wantsDownload
+          ? `attachment; filename*=UTF-8''${encodeURIComponent(file.originalName)}`
+          : "inline",
     };
     if (result.status === 416) {
       return new Response(null, {

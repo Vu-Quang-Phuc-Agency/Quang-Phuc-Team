@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
@@ -91,38 +92,39 @@ export function TaskBoard() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-h1 font-bold">Giao việc</h1>
-          <p className="mt-1 text-sm text-body">Giao việc, theo dõi tiến độ và duyệt video.</p>
+      <PageHeader
+        title="Giao việc"
+        description="Giao việc, theo dõi tiến độ và duyệt video."
+        action={
+          <Button
+            onClick={() => {
+              setEditingTask(null);
+              setFormOpen(true);
+            }}
+          >
+            <Plus aria-hidden />
+            Giao việc
+          </Button>
+        }
+      />
+
+      <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3.5 shadow-card">
+        <SegmentedControl options={TABS} value={filter} onChange={setFilter} label="Lọc việc" />
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            value={q}
+            maxLength={60}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Tìm theo tiêu đề, mô tả hoặc người nhận"
+            aria-label="Tìm việc"
+            className="rounded-full pl-11"
+          />
         </div>
-        <Button
-          onClick={() => {
-            setEditingTask(null);
-            setFormOpen(true);
-          }}
-        >
-          <Plus aria-hidden />
-          Giao việc
-        </Button>
-      </div>
-
-      <SegmentedControl options={TABS} value={filter} onChange={setFilter} label="Lọc việc" />
-
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={q}
-          maxLength={60}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm theo tiêu đề, mô tả hoặc người nhận"
-          aria-label="Tìm việc"
-          className="rounded-full pl-11"
-        />
       </div>
 
       {counts ? (
@@ -200,7 +202,7 @@ export function TaskBoard() {
                   ) : null}
                   {task.skillSlug ? (
                     <Link
-                      href={`/hoc/${task.skillSlug}` as Route}
+                      href={`/learn/${task.skillSlug}` as Route}
                       target="_blank"
                       className="font-semibold text-brand-ink"
                     >

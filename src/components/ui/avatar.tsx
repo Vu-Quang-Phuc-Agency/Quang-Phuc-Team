@@ -35,7 +35,7 @@ export function Avatar({
       )}
     >
       {src ? <AvatarPrimitive.Image src={src} alt={name} className="size-full object-cover" /> : null}
-      <AvatarPrimitive.Fallback className="flex size-full items-center justify-center bg-linear-to-br from-brand-tint to-violet-tint font-semibold text-brand-ink">
+      <AvatarPrimitive.Fallback className="flex size-full items-center justify-center bg-linear-to-br from-brand-tint to-brand-tint-strong font-semibold text-brand-ink">
         {initials(name)}
       </AvatarPrimitive.Fallback>
     </AvatarPrimitive.Root>

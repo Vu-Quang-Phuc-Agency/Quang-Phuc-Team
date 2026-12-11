@@ -49,11 +49,11 @@ web-quang-phuc-team/
 │  │  ├─ (auth)/login/
 │  │  ├─ (app)/               # Cần đăng nhập, có bottom nav
 │  │  │  ├─ page.tsx          # Trang chủ
-│  │  │  ├─ hoc/              # Thư viện skill + lộ trình
-│  │  │  ├─ trend/
-│  │  │  ├─ tai/              # Tải TikTok
-│  │  │  └─ toi/              # Hồ sơ cá nhân
-│  │  ├─ (admin)/quan-tri/    # Chỉ owner/admin
+│  │  │  ├─ learn/            # Thư viện skill + lộ trình
+│  │  │  ├─ trends/
+│  │  │  ├─ download/         # Tải TikTok
+│  │  │  └─ profile/          # Hồ sơ cá nhân
+│  │  ├─ (admin)/admin/       # Chỉ owner/admin
 │  │  └─ api/                 # Route handler (SSE, upload, webhook)
 │  ├─ features/               # MỖI TÍNH NĂNG 1 THƯ MỤC
 │  │  ├─ members/
@@ -105,7 +105,7 @@ web-quang-phuc-team/
 | Cột DB            | `snake_case`                                 | `created_at`, `tiktok_username`               |
 | Field trong TS    | `camelCase` (Drizzle tự map)                 | `createdAt`                                   |
 | Enum DB           | `snake_case`, giá trị `snake_case` tiếng Anh | `trend_type: capcut_edit \| sound`            |
-| URL trang         | **tiếng Việt không dấu**, `kebab-case`       | `/hoc/bai/chuyen-canh-zoom`                   |
+| URL trang         | **tiếng Anh**, `kebab-case`                  | `/learn/chuyen-canh-zoom`                     |
 | API route         | tiếng Anh, `kebab-case`, số nhiều            | `/api/trends`, `/api/downloads`               |
 | Server Action     | động từ + danh từ                            | `createSkill`, `approveTrend`                 |
 | Sự kiện realtime  | `danh-tu.dong-tu`                            | `member.updated`, `trend.approved`            |
@@ -185,9 +185,10 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 
 ## 7. Phân quyền
 
-- Quyền đặt tên `tai-nguyen:hanh-dong`: `skill:read`, `skill:write`, `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `admin:manage`, `system:settings`, `task:use`, `task:manage`, `task:review`.
+- Quyền đặt tên `tai-nguyen:hanh-dong`: `skill:read`, `skill:write`, `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `admin:manage`, `system:settings`, `task:use`, `task:manage`, `task:review`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
 - `src/lib/permissions.ts` là bảng `role → permissions[]` theo đúng ma trận ở `01-scope.md` mục 3.
 - Giao diện ẩn/hiện theo `can(user, "skill:write")`; server **luôn** kiểm tra lại.
+- Route công khai `/thongtin` dùng `publicAction` (`lib/public-action.ts`) + `consumeRateLimit` theo IP; không đọc/ghi session, mọi input đi qua Zod và trả cùng hình dạng `Result<T>`.
 
 ## 8. Realtime
 
@@ -216,8 +217,11 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 - Tài khoản `paused`/`left` hoặc bị khóa: xóa phiên ngay khi đổi trạng thái, từ chối tạo phiên mới khi đăng nhập (`databaseHooks.session.create.before`); mọi Server Action và API kiểm tra lại trạng thái, không chỉ ẩn giao diện.
 - Chưa đổi mật khẩu / chưa hoàn thiện hồ sơ: chỉ được gọi action đổi mật khẩu và hoàn thiện hồ sơ; các action khác trả `FORBIDDEN`.
 - Tệp học liệu: chỉ phát khi bài đã đăng **và** level chứa bài đó đã mở; file đính kèm cũng theo luật này.
+- Tệp của Hướng dẫn/Tư liệu/Kiến thức: member chỉ đọc tệp của mục **đã đăng và chưa xóa**; ảnh gốc trong Kho tư liệu chỉ admin đọc. Người có quyền ghi nội dung đọc được mọi tệp.
 - SSE `/api/events`: giới hạn số kết nối mỗi người và toàn tiến trình; vượt giới hạn trả `RATE_LIMITED` (429).
 - Ghi log hành động admin: ai, làm gì, lúc nào (bảng `audit_logs`).
+- Hồ sơ đăng ký công khai: mật khẩu chỉ lưu dạng hash; không tạo tài khoản trước khi admin duyệt. Tra cứu sai mã hoặc mật khẩu trả thông báo chung, không tiết lộ hồ sơ có tồn tại hay không.
+- Tệp đính kèm góp ý: upload công khai có rate limit, giới hạn loại/kích thước; chỉ `feedback:manage` đọc lại qua `/api/files/[id]`.
 
 ## 11. Git & quy trình
 

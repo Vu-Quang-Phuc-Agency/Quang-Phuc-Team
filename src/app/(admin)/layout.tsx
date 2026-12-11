@@ -1,5 +1,5 @@
-import { SignedInShell } from "@/components/layout/signed-in-shell";
+import { SignedInAdminShell } from "@/components/layout/signed-in-admin-shell";
 
 export default function AdminLayout({ children }: LayoutProps<"/">) {
-  return <SignedInShell permission="member:manage">{children}</SignedInShell>;
+  return <SignedInAdminShell>{children}</SignedInAdminShell>;
 }

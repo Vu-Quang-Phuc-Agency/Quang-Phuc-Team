@@ -145,7 +145,7 @@ export async function createTaskRecord(actor: SessionUser, input: TaskOutput) {
     type: "task.assigned",
     title: `Việc mới: ${input.title}`,
     body: dueAt ? `Hạn hoàn thành: ${formatDate(dueAt)}.` : "Mở Việc của tôi để xem chi tiết.",
-    link: "/viec",
+    link: "/tasks",
     exceptUserId: actor.id,
   });
   return { id: row.id };
@@ -188,7 +188,7 @@ export async function updateTaskRecord(actor: SessionUser, input: TaskOutput & {
       type: "task.assigned",
       title: `Việc mới: ${input.title}`,
       body: dueAt ? `Hạn hoàn thành: ${formatDate(dueAt)}.` : "Mở Việc của tôi để xem chi tiết.",
-      link: "/viec",
+      link: "/tasks",
       exceptUserId: actor.id,
     });
   }
@@ -249,7 +249,7 @@ export async function submitTaskRecord(
     type: "task.submitted",
     title: `Video chờ duyệt: ${task.title}`,
     body: `${actor.name} đã gửi video.`,
-    link: "/quan-tri/giao-viec",
+    link: "/admin/tasks",
     exceptUserId: actor.id,
   });
   return { id: input.id, status: "submitted" as const };
@@ -286,7 +286,7 @@ export async function reviewTaskRecord(
     type: input.decision === "approved" ? "task.approved" : "task.rejected",
     title: input.decision === "approved" ? `Video đã được duyệt: ${task.title}` : `Cần sửa video: ${task.title}`,
     body: input.note || (input.decision === "approved" ? "Video đã được duyệt." : ""),
-    link: "/viec",
+    link: "/tasks",
     exceptUserId: actor.id,
   });
   return { id: input.id, status: input.decision };
@@ -320,7 +320,7 @@ export async function cancelTaskRecord(actor: SessionUser, input: { id: string; 
     type: "task.cancelled",
     title: `Việc đã hủy: ${task.title}`,
     body: input.note || `Việc đã được hủy bởi ${actor.name}.`,
-    link: "/viec",
+    link: "/tasks",
     exceptUserId: actor.id,
   });
   return { id: input.id, status: "cancelled" as const };
@@ -329,12 +329,13 @@ export async function cancelTaskRecord(actor: SessionUser, input: { id: string; 
 export async function listMyTasks(
   userId: string,
   filter: TaskFilter,
+  limit = 200,
 ): Promise<{ items: TaskItem[]; counts: TaskCounts }> {
   const [items, counts] = await Promise.all([
     taskQuery()
       .where(and(eq(videoTasks.assigneeId, userId), filterCondition(filter)))
       .orderBy(asc(videoTasks.dueAt), desc(videoTasks.createdAt))
-      .limit(200),
+      .limit(limit),
     taskCounts(eq(videoTasks.assigneeId, userId)),
   ]);
   return { items, counts };

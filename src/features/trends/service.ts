@@ -5,9 +5,8 @@ import { savedTrends, skills, trendItems, trendRuns, trendSnapshots, users } fro
 import { writeAudit } from "@/lib/audit";
 import { AppError } from "@/lib/errors";
 import { startOfTodayInVietnam } from "@/lib/format";
-import { emit } from "@/lib/realtime";
 import { notifyActiveMembers } from "@/lib/notify";
-import { getBooleanSetting, SETTING_KEYS } from "@/lib/settings";
+import { emit } from "@/lib/realtime";
 import { normalizeTikTokUrl } from "@/lib/tiktok-link";
 import { heatScore } from "./heat";
 import { fetchOembed } from "./oembed";
@@ -73,7 +72,7 @@ export async function setTrendStatus(actor: { id: string }, id: string, status: 
       type: "trend.published",
       title: "Trend mới hôm nay",
       body: before.title || "Có trend mới được đội ngũ chọn",
-      link: "/trend",
+      link: "/trends",
       exceptUserId: actor.id,
     });
   }
@@ -95,6 +94,26 @@ export async function setTrendPinned(actor: { id: string }, id: string, pinned: 
   });
   await emit("trend.updated", { id });
   return { id, pinned };
+}
+
+export async function deleteTrend(actor: { id: string }, id: string) {
+  const [before] = await db
+    .select({ title: trendItems.title, status: trendItems.status })
+    .from(trendItems)
+    .where(eq(trendItems.id, id))
+    .limit(1);
+  if (!before) throw new AppError("NOT_FOUND");
+
+  await db.delete(trendItems).where(eq(trendItems.id, id));
+  await writeAudit({
+    actorId: actor.id,
+    action: "trend.deleted",
+    targetType: "trend",
+    targetId: id,
+    meta: { title: before.title, status: before.status },
+  });
+  await emit("trend.updated", { id });
+  return { id };
 }
 
 /** Members see published trends. `saved` shows the viewer's saved items. */
@@ -217,17 +236,14 @@ export async function toggleSavedTrend(userId: string, trendId: string) {
 /**
  * Admin-triggered scan. For each enabled source: record a run, upsert items by URL,
  * store a snapshot, and recompute heat from the previous snapshot.
- * Items from automatic sources start as pending for admin review.
+ * Items from automatic sources always start as pending for admin review.
  */
 export async function runScan(now: Date = new Date()) {
-  const autoPublish = await getBooleanSetting(SETTING_KEYS.trendAutoPublish);
-
   const scanSource = async (source: TrendSource) => {
     const [run] = await db
       .insert(trendRuns)
       .values({ source: source.name, startedAt: now })
       .returning({ id: trendRuns.id });
-    const publishedTitles: string[] = [];
     try {
       const items = await source.fetch();
       const urls = items.map((item) => item.url);
@@ -251,8 +267,8 @@ export async function runScan(now: Date = new Date()) {
                 viewCount: item.viewCount,
                 useCount: item.useCount,
                 firstSeenAt: now,
-                status: autoPublish ? ("published" as const) : ("pending" as const),
-                publishedAt: autoPublish ? now : null,
+                status: "pending" as const,
+                publishedAt: null,
               })),
             )
             .onConflictDoNothing()
@@ -330,15 +346,11 @@ export async function runScan(now: Date = new Date()) {
       });
 
       const created = inserted.length;
-      const insertedUrls = new Set(inserted.map((row) => row.url));
-      for (const item of items) {
-        if (autoPublish && insertedUrls.has(item.url)) publishedTitles.push(item.title);
-      }
       await db
         .update(trendRuns)
         .set({ ok: true, finishedAt: new Date(), foundCount: items.length, newCount: created })
         .where(eq(trendRuns.id, run.id));
-      return { result: { source: source.name, ok: true, found: items.length, created }, publishedTitles };
+      return { result: { source: source.name, ok: true, found: items.length, created } };
     } catch (error) {
       await db
         .update(trendRuns)
@@ -348,26 +360,14 @@ export async function runScan(now: Date = new Date()) {
           error: error instanceof Error ? error.message.slice(0, 500) : "unknown",
         })
         .where(eq(trendRuns.id, run.id));
-      return { result: { source: source.name, ok: false, found: 0, created: 0 }, publishedTitles };
+      return { result: { source: source.name, ok: false, found: 0, created: 0 } };
     }
   };
 
   const outcomes = await Promise.all(TREND_SOURCES.map(scanSource));
   const results = outcomes.map((outcome) => outcome.result);
-  const autoPublishedTitles = outcomes.flatMap((outcome) => outcome.publishedTitles);
 
   if (results.length > 0) await emit("trend.updated", {});
-  if (autoPublishedTitles.length > 0) {
-    await notifyActiveMembers({
-      type: "trend.published",
-      title: "Trend mới hôm nay",
-      body:
-        autoPublishedTitles.length === 1
-          ? autoPublishedTitles[0] || "Có trend mới được cập nhật"
-          : `${autoPublishedTitles.length} trend mới vừa được cập nhật`,
-      link: "/trend",
-    });
-  }
   return results;
 }
 

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,7 @@ import { unwrap } from "@/lib/result";
 import { uploadFile } from "@/lib/upload";
 import {
   addMemberChannel,
+  deleteMember,
   getMember,
   removeMemberChannel,
   resetMemberPassword,
@@ -56,8 +58,10 @@ export function MemberDetail({
   viewerIsOwner: boolean;
 }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [banOpen, setBanOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetResult, setResetResult] = useState<{ username: string; tempPassword: string } | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -120,15 +124,15 @@ export function MemberDetail({
   return (
     <div className="flex flex-col gap-4">
       <Link
-        href="/quan-tri/thanh-vien"
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl"
+        href="/admin/members"
+        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold text-brand-ink transition-colors hover:border-brand/30"
       >
         <ArrowLeft className="size-4" aria-hidden /> Danh sách
       </Link>
 
       <Card className="overflow-hidden p-0">
-        <div className="relative h-24 bg-linear-to-br from-brand-tint via-violet-tint to-pink-tint">
-          <div aria-hidden className="absolute -top-8 -right-6 size-28 rounded-full bg-card/50 blur-2xl" />
+        <div className="relative h-24 border-b border-line bg-brand-tint">
+          <div aria-hidden className="absolute -top-8 -right-6 size-28 rounded-full bg-brand/10" />
           <div className="absolute top-3 right-3 flex flex-wrap justify-end gap-1.5">
             {member.banned ? (
               <Badge variant="danger">Đã khóa</Badge>
@@ -150,7 +154,7 @@ export function MemberDetail({
               ) : null}
             </div>
             <div className="min-w-0 flex-1 pb-1">
-              <p className="truncate text-h3 font-bold text-ink">{member.name}</p>
+              <h1 className="truncate text-h3 font-bold text-ink">{member.name}</h1>
               <p className="truncate text-sm text-muted">@{member.username}</p>
             </div>
           </div>
@@ -232,7 +236,7 @@ export function MemberDetail({
 
       <Card className="flex flex-col gap-3">
         <h2 className="text-h3 font-semibold text-ink">Thông tin</h2>
-        <dl className="flex flex-col divide-y divide-line-soft">
+        <dl className="flex flex-col divide-y divide-line">
           <div className="flex items-center justify-between gap-4 py-2 text-sm">
             <dt className="text-muted">Số điện thoại</dt>
             <dd className="font-medium text-ink">{member.phone ?? "Chưa có"}</dd>
@@ -336,11 +340,11 @@ export function MemberDetail({
           {learning.recentCompleted.length === 0 ? (
             <p className="text-sm text-muted">Chưa hoàn thành bài học nào.</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-line-soft">
+            <ul className="flex flex-col divide-y divide-line">
               {learning.recentCompleted.map((skill) => (
                 <li key={skill.id}>
                   <Link
-                    href={`/hoc/${skill.slug}` as Route}
+                    href={`/learn/${skill.slug}` as Route}
                     className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
                   >
                     <span className="min-w-0 truncate font-medium text-ink">{skill.title}</span>
@@ -361,7 +365,7 @@ export function MemberDetail({
         {channels.length === 0 ? (
           <p className="text-sm text-muted">Chưa có kênh nào.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-line-soft">
+          <ul className="flex flex-col divide-y divide-line">
             {channels.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-2">
                 <a
@@ -458,7 +462,7 @@ export function MemberDetail({
       <Card className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-h3 font-semibold text-ink">Lịch sử tải</h2>
-          <Link href="/quan-tri/tai-xuong" className="text-sm font-semibold text-brand-ink">
+          <Link href="/admin/downloads" className="text-sm font-semibold text-brand-ink">
             Xem tất cả
           </Link>
         </div>
@@ -468,7 +472,7 @@ export function MemberDetail({
         {downloads.recent.length === 0 ? (
           <p className="text-sm text-muted">Chưa có lượt tải nào.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-line-soft">
+          <ul className="flex flex-col divide-y divide-line">
             {downloads.recent.map((row) => (
               <li key={row.id} className="flex items-start gap-3 py-2">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xs bg-surface text-ink">
@@ -514,6 +518,19 @@ export function MemberDetail({
 
       {canManage ? (
         <>
+          <Card className="flex flex-col gap-3 border-danger/30">
+            <div>
+              <h2 className="text-h3 font-semibold text-danger-ink">Xóa tài khoản</h2>
+              <p className="mt-1 text-sm text-body">
+                Tài khoản sẽ bị xóa khỏi danh sách, đăng xuất mọi thiết bị và không thể đăng nhập lại.
+              </p>
+            </div>
+            <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+              <Trash2 aria-hidden />
+              Xóa tài khoản
+            </Button>
+          </Card>
+
           <Sheet open={editing} onOpenChange={setEditing} title="Sửa thông tin">
             <EditMemberForm
               member={{ ...member, role: member.role }}
@@ -538,6 +555,23 @@ export function MemberDetail({
               const result = await setMemberBanned({ id, banned: !member.banned });
               if (result.ok) refresh();
               return result.ok ? { ok: true } : { ok: false, message: result.error.message };
+            }}
+          />
+
+          <ConfirmSheet
+            open={deleteOpen}
+            onOpenChange={setDeleteOpen}
+            title="Xóa tài khoản?"
+            description={`${member.name} sẽ bị xóa khỏi danh sách, đăng xuất mọi thiết bị và không thể đăng nhập lại.`}
+            confirmLabel="Xóa tài khoản"
+            danger
+            onConfirm={async () => {
+              const result = await deleteMember({ id });
+              if (!result.ok) return { ok: false, message: result.error.message };
+              toast.success("Đã xóa tài khoản.");
+              void queryClient.invalidateQueries({ queryKey: ["members"] });
+              router.push("/admin/members");
+              return { ok: true };
             }}
           />
 

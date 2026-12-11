@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { DIFFICULTIES } from "@/lib/difficulty";
+import { isAllowedEmbedUrl, youtubeId } from "@/lib/video";
 
 export { DIFFICULTIES, DIFFICULTY_LABEL } from "@/lib/difficulty";
+export { youtubeId };
 
 const optionalUrl = z
   .string()
@@ -12,28 +14,10 @@ const optionalUrl = z
   .transform((v) => (v ? v : undefined))
   .refine((v) => v === undefined || /^https:\/\//.test(v), "Link phải bắt đầu bằng https://");
 
-/** YouTube videos are embedded; TikTok is linked (its embed needs an id we do not store). */
-export function youtubeId(url: string): string | null {
-  try {
-    const u = new URL(url);
-    const host = u.hostname.replace(/^www\./, "");
-    if (host === "youtu.be") return u.pathname.slice(1) || null;
-    if (host === "youtube.com" || host === "m.youtube.com") return u.searchParams.get("v");
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-const embedUrl = optionalUrl.refine((v) => {
-  if (v === undefined) return true;
-  try {
-    const host = new URL(v).hostname.replace(/^www\./, "");
-    return host === "youtu.be" || host.endsWith("youtube.com") || host.endsWith("tiktok.com");
-  } catch {
-    return false;
-  }
-}, "Chỉ nhận link YouTube hoặc TikTok.");
+const embedUrl = optionalUrl.refine(
+  (v) => v === undefined || isAllowedEmbedUrl(v),
+  "Chỉ nhận link YouTube hoặc TikTok.",
+);
 
 export const skillStepSchema = z.object({
   title: z.string().trim().min(1, "Hãy nhập tên bước.").max(120, "Tên bước tối đa 120 ký tự."),

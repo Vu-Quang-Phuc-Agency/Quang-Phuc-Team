@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** 🔒 v2 Progress bar: brand gradient on surface. `value` is 0–100. */
+/** 🔒 v3 Progress bar: solid brand on surface. `value` is 0–100. */
 export function Progress({ value, className, label }: { value: number; className?: string; label?: string }) {
   const clamped = Math.max(0, Math.min(100, value));
   return (
@@ -11,10 +11,10 @@ export function Progress({ value, className, label }: { value: number; className
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={cn("h-2.5 w-full overflow-hidden rounded-full bg-surface", className)}
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-surface-2", className)}
     >
       <div
-        className="h-full rounded-full bg-linear-to-r from-brand to-accent-cyan shadow-glow transition-[width] duration-300 ease-out"
+        className="h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
         style={{ width: `${clamped}%` }}
       />
     </div>

@@ -9,12 +9,12 @@
 
 ## 2. Người dùng
 
-| Chỉ số         | Giá trị                                                                          |
-| -------------- | -------------------------------------------------------------------------------- |
-| Hiện tại       | 20 người                                                                         |
-| 6–12 tháng     | ~100 người                                                                       |
-| Thiết bị chính | **Điện thoại** → thiết kế mobile-first, desktop là phụ (admin hay dùng máy tính) |
-| Truy cập       | **Chỉ nội bộ.** Không có trang công khai, không tự đăng ký. Admin tạo tài khoản. |
+| Chỉ số         | Giá trị                                                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hiện tại       | 20 người                                                                                                                                      |
+| 6–12 tháng     | ~100 người                                                                                                                                    |
+| Thiết bị chính | **Điện thoại** → thiết kế mobile-first, desktop là phụ (admin hay dùng máy tính)                                                              |
+| Truy cập       | Nội bộ + **một cổng công khai `/thongtin`** để gửi hồ sơ/góp ý. Tài khoản chỉ được tạo sau khi admin duyệt hồ sơ; không có đăng ký dùng ngay. |
 
 ## 3. Vai trò & quyền (khóa)
 
@@ -25,11 +25,12 @@
 | Sửa hồ sơ cá nhân của mình                      |   ✅    |   ✅    |    ✅    |
 | Đăng / sửa / xóa bài Skill, upload tài liệu     |   ✅    |   ✅    |    ❌    |
 | Duyệt / ẩn / ghim Trend                         |   ✅    |   ✅    |    ❌    |
-| Tạo / khóa / reset mật khẩu tài khoản member    |   ✅    |   ✅    |    ❌    |
+| Tạo / khóa / xóa mềm / reset mật khẩu member    |   ✅    |   ✅    |    ❌    |
 | Xem tiến độ học + log tải của mọi người         |   ✅    |   ✅    |    ❌    |
 | Nhận việc được giao, bắt đầu làm, gửi video     |   ✅    |   ✅    |    ✅    |
 | Giao việc, duyệt / yêu cầu sửa video            |   ✅    |   ✅    |    ❌    |
 | Tạo / xóa admin, cài đặt hệ thống               |   ✅    |   ❌    |    ❌    |
+| Duyệt hồ sơ, xử lý góp ý, cấu hình `/thongtin`  |   ✅    |   ✅    |    ❌    |
 
 > Chỉ 3 vai trò. Không thêm vai trò mới khi chưa sửa tài liệu này.
 
@@ -38,7 +39,7 @@
 ### M1. Nền tảng (Auth + Admin panel)
 
 - Đăng nhập bằng **tên đăng nhập + mật khẩu** (admin cấp). Lần đầu đăng nhập bắt buộc đổi mật khẩu và **hoàn thiện hồ sơ** (họ tên, số điện thoại, ID CapCut, link TikTok; ảnh đại diện không bắt buộc) trước khi dùng app.
-- Admin: tạo tài khoản, khóa/mở khóa, reset mật khẩu, đổi vai trò.
+- Admin: tạo tài khoản (một hoặc nhiều tài khoản từ danh sách), khóa/mở khóa, reset mật khẩu, đổi vai trò.
 - Thành viên tự xem các phiên/thiết bị đang đăng nhập, đăng xuất từng thiết bị hoặc tất cả thiết bị khác.
 - Thông báo trong app (chuông): có bài skill mới, trend mới nổi bật.
 - Cài được lên màn hình điện thoại như app (PWA).
@@ -51,6 +52,7 @@ Hồ sơ **cơ bản**:
 - **Kênh TikTok: 0 → nhiều kênh** (link + @username) — vì chưa biết mỗi người có bao nhiêu kênh. Khi thêm kênh, tự động lấy hồ sơ công khai TikTok: tên hiển thị, avatar, bio, follower/following, lượt thích và số video.
 - Level hiện tại (tự tính theo lộ trình học), số bài đã học
 - Ghi chú nội bộ (chỉ admin thấy)
+- **Xóa tài khoản**: xóa mềm — ẩn khỏi danh sách, khóa đăng nhập, xóa phiên, giữ dữ liệu học tập; owner có thể xóa admin. Không thể tự xóa mình hoặc xóa owner.
 
 **Realtime:** danh sách thành viên, trạng thái online, tiến độ học cập nhật ngay không cần F5.
 
@@ -74,11 +76,11 @@ Chỉ 2 loại trend:
 
 Cách hoạt động:
 
-- **Bộ quét** chạy khi admin bấm **Quét ngay** (worker/cron vẫn có sẵn nếu bật), lấy video TikTok gắn hashtag CapCut của Việt Nam (`capcutvietnam`, `capcutxuhuong`, `nhaccapcut`…), lọc `region = VN` và video trong 30 ngày gần nhất → chấm điểm "độ nóng" theo lượt xem → lưu vào hàng chờ.
-- 🟡 **Admin duyệt nhanh** trước khi hiện cho member (bấm ✅/❌) — tránh rác. Có thể bật chế độ "tự đăng không cần duyệt".
+- **Bộ quét** chạy khi admin bấm **Quét ngay**, lấy video TikTok VN thuộc chiến dịch Pioneer Template; bắt buộc có đủ `#pioneertemplate`, `#capcut`, `#capcutpioneer`, lọc `region = VN` và video trong 30 ngày gần nhất → chấm điểm "độ nóng" theo lượt xem → lưu vào hàng chờ.
+- 🟡 **Admin duyệt nhanh** trước khi hiện cho member (bấm ✅/❌) — tránh rác. Mọi trend quét tự động luôn vào hàng chờ, không tự đăng.
 - Mỗi trend: video/sound, thumbnail, lượt xem hoặc lượt dùng, tốc độ tăng, ngày phát hiện, tag; admin có thể **gắn bài Skill "cách làm"**.
 - Member: xem feed trend hôm nay / tuần này, lọc theo loại, lưu trend; mở video TikTok hoặc tải video bằng M5.
-- Admin vẫn có nút **"Thêm trend thủ công"** bằng link — dự phòng khi nguồn tự động lỗi.
+- Admin vẫn có nút **"Thêm trend thủ công"** bằng link — dự phòng khi nguồn tự động lỗi; có thể xóa hẳn trend khỏi hệ thống.
 
 ### M5. Tải TikTok không logo
 
@@ -97,8 +99,8 @@ Cách hoạt động:
 
 ## 5. KHÔNG làm trong MVP (để tránh phình)
 
-- ❌ Trang công khai / giới thiệu agency / nhận khách
-- ❌ Tự đăng ký tài khoản, đăng nhập Google/Facebook
+- ❌ Trang công khai ngoài cổng `/thongtin` (giới thiệu agency, nhận khách)
+- ❌ Tự đăng ký tài khoản dùng ngay, đăng nhập Google/Facebook
 - ❌ Đồng bộ lịch sử video, view từng video hoặc số liệu phân tích kênh TikTok — để giai đoạn 2 (chỉ lấy hồ sơ công khai cơ bản)
 - ❌ Quản lý công việc nâng cao: KPI, lương, thu nhập (chỉ giao việc & duyệt video cơ bản — xem M6)
 - ❌ Chat nội bộ
@@ -123,3 +125,109 @@ Cách hoạt động:
 3. Mỗi sáng có ≥ 5 trend mới trong hàng chờ mà không ai phải đi tìm.
 4. Tải 1 video TikTok không logo trong < 10 giây.
 5. Admin nhìn 1 màn hình là biết ai đang học tới đâu.
+
+## 8. Bổ sung 2026-12-11 — Cổng tài nguyên Creator CapCut (Agency Quang Phúc)
+
+> Trạng thái: **Đã chốt** với chủ dự án. Các module cũ (M1–M6) được **giữ nguyên**; đặc tả này bổ sung 3 phân hệ nội dung cốt lõi, báo lỗi và các điểm dùng chung.
+
+### 8.1 Người dùng & vai trò
+
+- Giữ nguyên 3 vai trò `owner`, `admin`, `member`. Không thêm Moderator.
+- Member: xem nội dung đã đăng, tìm kiếm, tải tư liệu, gửi báo lỗi.
+- Admin: quản lý toàn bộ nội dung của 3 phân hệ mới, xử lý báo lỗi. Owner giữ toàn quyền.
+
+### 8.2 MVP mới — 3 phân hệ cốt lõi
+
+**M7. Hướng dẫn Edit**
+
+- Member: danh sách video, xem ảnh đại diện/tiêu đề/mô tả, phát video trực tiếp, toàn màn hình, mở link ngoài khi video nhúng.
+- Admin: thêm video bằng upload **hoặc** dán link YouTube/TikTok (chốt: hỗ trợ cả hai), nhập tiêu đề/mô tả, thumbnail, xem trước, lưu nháp, đăng công khai, ẩn, xóa mềm, ghim, sửa, tìm kiếm.
+
+**M8. Kho tư liệu**
+
+- Admin: upload một/nhiều ảnh cùng lúc; xử lý về 9:16 (1080×1920) **theo từng ảnh** với hai chế độ **Crop** (cắt lấp đầy) và **Fit** (giữ toàn bộ ảnh + nền), chỉnh vị trí cắt, xem trước; lưu **ảnh gốc + ảnh đã xử lý**; sửa thông tin, đăng, ẩn, xóa mềm, ghim.
+- Admin: cấu hình một board Pinterest công khai và đồng bộ hàng loạt ảnh vào kho (tối đa 200 ảnh mới mỗi lượt, tự bỏ qua ảnh đã có); tải nhanh từng ảnh 9:16 hoặc tải tất cả ảnh đang lọc dưới dạng ZIP.
+- Member: xem danh sách/preview ảnh đã đăng, tải ảnh 9:16 về thiết bị (điện thoại + máy tính), tìm kiếm, gửi báo lỗi.
+- Ảnh gốc chỉ admin đọc được; member chỉ đọc ảnh đã xử lý của mục đã đăng.
+
+**M9. Chính sách & Kiến thức**
+
+- Admin: soạn bài viết có định dạng cơ bản, ảnh bìa, thêm ảnh/video minh họa, đính kèm tài liệu (PDF…), nguồn tham khảo, ngày cập nhật, lưu nháp, đăng, ẩn, xóa mềm, ghim.
+- Member: danh sách + tìm kiếm, đọc chi tiết, xem media, tải tài liệu, xem ngày cập nhật + nguồn, gửi báo lỗi.
+
+**M10. Báo lỗi (trong MVP)**
+
+- Member gửi báo lỗi từ trang chi tiết video/tư liệu/bài viết (nội dung lỗi, link hỏng, tài liệu không tải được).
+- Admin xem danh sách, đánh dấu đã xử lý kèm ghi chú.
+- Thông báo cho thành viên khi có nội dung mới: **để giai đoạn sau** (hạ tầng chuông đã có, chưa bật cho 3 phân hệ mới).
+
+### 8.3 Dùng chung trong MVP mới
+
+Lưu nháp · Ghim nội dung · Ẩn nội dung (trạng thái riêng, không cần xóa) · Ngày cập nhật · Tìm kiếm toàn cục + tìm trong từng danh sách · Báo lỗi.
+
+### 8.4 Chưa làm trong giai đoạn này
+
+- Trend Beat / Trend AI và quản lý trend thủ công (giai đoạn 2).
+- Sự kiện CapCut (giai đoạn 3).
+- Thông báo nội dung mới, yêu thích, lên lịch đăng, thống kê view/tải chi tiết, sao lưu (giai đoạn sau).
+
+### 8.5 Tiêu chí xong của MVP mới
+
+1. Admin đăng 1 video hướng dẫn, 1 ảnh 9:16 và 1 bài kiến thức trong < 5 phút.
+2. Member xem video toàn màn hình, tải ảnh 9:16 và tải tài liệu PDF trên điện thoại.
+3. Tìm kiếm từ khóa trả về đúng cả 3 loại nội dung.
+4. Báo lỗi gửi được từ trang chi tiết và admin xử lý được.
+
+---
+
+## 9. Bổ sung 2026-12-11 — Cổng thông tin `/thongtin`
+
+> Trạng thái: **Đã chốt**. Đây là ngoại lệ công khai duy nhất của hệ thống; mọi module M1–M10 giữ nguyên.
+
+### 9.1 Mục tiêu
+
+Một trang công khai cố định tại `/thongtin` để người ngoài gửi **hồ sơ tham gia team** hoặc **góp ý**, đồng thời cho ứng viên tra cứu tiến độ hồ sơ. Hồ sơ đăng ký **không tạo tài khoản ngay**: admin duyệt xong mới tạo tài khoản thành viên.
+
+### 9.2 Hai chế độ
+
+- `registration`: form đăng ký thành viên.
+- `feedback`: form góp ý/báo lỗi.
+- Admin chọn chế độ đang mở, bật/tắt từng chế độ, sửa lời giới thiệu/thông báo thành công, danh sách nhóm/bộ phận và các trường không bắt buộc tại `/admin/forms`.
+- Khi cả hai bị tắt, `/thongtin` hiển thị trạng thái tạm đóng; tra cứu hồ sơ vẫn hoạt động.
+
+### 9.3 Đăng ký thành viên
+
+- Trường bắt buộc: tên đăng nhập, mật khẩu, nhập lại mật khẩu, họ tên, số điện thoại, số Zalo, tên Zalo, nhóm/bộ phận, kỹ năng, kinh nghiệm CapCut, thời gian tham gia, lý do tham gia, xác nhận thông tin và đồng ý xử lý hồ sơ.
+- Trường không bắt buộc (admin cấu hình): email liên hệ, kỹ năng khác, giới thiệu bản thân. Có honeypot chống spam.
+- Hệ thống sinh **mã hồ sơ** dạng `HS-YYMMDD-XXXXXX`; mật khẩu được hash, không lưu plaintext.
+- Trạng thái: `PENDING_APPROVAL → UNDER_REVIEW → NEED_MORE_INFO → APPROVED | REJECTED`.
+- Khi admin duyệt: tạo tài khoản Better Auth với role `member`, dùng đúng mật khẩu ứng viên đã đặt; gửi thông báo trong app cho admin và ghi audit.
+- Session hook chặn đăng nhập nếu người dùng có hồ sơ chưa `APPROVED`.
+
+### 9.4 Tra cứu hồ sơ
+
+- Ứng viên nhập **mã hồ sơ + mật khẩu** đã đặt; không lộ thông tin nếu sai một trong hai.
+- Xem trạng thái, lời nhắn của admin, các mốc xử lý và thông tin đã gửi (không hiển thị mật khẩu).
+- Khi `NEED_MORE_INFO`, chỉ các trường được admin yêu cầu mới mở để cập nhật; gửi bổ sung chuyển hồ sơ về `UNDER_REVIEW`.
+
+### 9.5 Góp ý
+
+- Trường: họ tên, email/số điện thoại, tiêu đề, loại góp ý, nội dung; đính kèm tùy chọn (ảnh JPG/PNG/WebP, PDF, ZIP ≤ 10 MB).
+- Hệ thống sinh **mã góp ý** `PB-YYMMDD-XXXXXX` để đối chiếu.
+- Admin xem danh sách, lọc trạng thái/tìm kiếm, xem chi tiết và tệp đính kèm, cập nhật trạng thái `new → received → in_progress → resolved` kèm ghi chú nội bộ.
+
+### 9.6 Quyền & bảo mật
+
+- Quyền mới: `application:manage`, `feedback:manage`, `form:manage` — chỉ `owner`/`admin`.
+- Public action đi qua wrapper riêng, rate limit in-memory theo IP; upload công khai giới hạn tần suất và loại/kích thước tệp.
+- Tệp góp ý chỉ người có `feedback:manage` được đọc qua `/api/files/[id]`.
+- Cấu hình biểu mẫu lưu trong `settings` key `thongtin_forms`; mọi thay đổi của admin ghi audit và phát realtime.
+- Không có route công khai nào khác ngoài `/thongtin` và API upload/đọc tệp cần thiết.
+
+### 9.7 Tiêu chí xong
+
+1. Người ngoài gửi được hồ sơ, nhận mã và tra cứu lại bằng mã + mật khẩu trên điện thoại.
+2. Admin yêu cầu bổ sung, ứng viên cập nhật đúng trường, admin duyệt và ứng viên đăng nhập được.
+3. Admin đổi chế độ đang mở, bật/tắt form, sửa nội dung và danh sách nhóm tại `/admin/forms`.
+4. Người ngoài gửi được góp ý kèm tệp; admin xem và xử lý được.
+5. Không có mật khẩu plaintext, không lộ hồ sơ khi tra cứu sai, không tự tạo tài khoản trước khi duyệt.

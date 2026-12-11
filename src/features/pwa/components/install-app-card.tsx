@@ -81,7 +81,7 @@ export function InstallAppCard() {
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <IconTile icon={Smartphone} tone="cyan" />
+        <IconTile icon={Smartphone} tone="brand" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink">Cài app lên điện thoại</p>
           <p className="text-caption text-muted">Mở nhanh như app, không cần gõ địa chỉ web.</p>

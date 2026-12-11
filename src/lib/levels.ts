@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { learningProgress, levels, skills } from "@/db/schema";
 import { AppError } from "@/lib/errors";
@@ -23,30 +23,48 @@ export type LevelStatus = {
 export async function computeLevelStatus(
   userId: string,
 ): Promise<{ levels: LevelStatus[]; currentLevelId: string | null }> {
-  const levelRows = await db.select().from(levels).orderBy(asc(levels.sortOrder), asc(levels.number));
-  const required = await db
-    .select({ id: skills.id, levelId: skills.levelId })
-    .from(skills)
-    .where(and(eq(skills.status, "published"), isNull(skills.deletedAt), eq(skills.isRequired, true)));
-  const done = await db
-    .select({ skillId: learningProgress.skillId })
-    .from(learningProgress)
-    .where(and(eq(learningProgress.userId, userId), eq(learningProgress.status, "completed")));
-  const doneIds = new Set(done.map((d) => d.skillId));
+  // One roundtrip: count required skills and this user's completions per level.
+  const levelRows = await db
+    .select({
+      id: levels.id,
+      number: levels.number,
+      name: levels.name,
+      description: levels.description,
+      requiredTotal: sql<number>`count(${skills.id})::int`,
+      requiredDone: sql<number>`count(${skills.id}) filter (where ${learningProgress.status} = 'completed')::int`,
+    })
+    .from(levels)
+    .leftJoin(
+      skills,
+      and(
+        eq(skills.levelId, levels.id),
+        eq(skills.status, "published"),
+        isNull(skills.deletedAt),
+        eq(skills.isRequired, true),
+      ),
+    )
+    .leftJoin(
+      learningProgress,
+      and(
+        eq(learningProgress.skillId, skills.id),
+        eq(learningProgress.userId, userId),
+        eq(learningProgress.status, "completed"),
+      ),
+    )
+    .groupBy(levels.id)
+    .orderBy(asc(levels.sortOrder), asc(levels.number));
 
   const result: LevelStatus[] = [];
   let previousComplete = true;
   for (const level of levelRows) {
-    const inLevel = required.filter((s) => s.levelId === level.id);
-    const requiredDone = inLevel.filter((s) => doneIds.has(s.id)).length;
-    const complete = requiredDone === inLevel.length;
+    const complete = level.requiredDone === level.requiredTotal;
     result.push({
       id: level.id,
       number: level.number,
       name: level.name,
       description: level.description,
-      requiredTotal: inLevel.length,
-      requiredDone,
+      requiredTotal: level.requiredTotal,
+      requiredDone: level.requiredDone,
       unlocked: previousComplete,
       complete,
     });

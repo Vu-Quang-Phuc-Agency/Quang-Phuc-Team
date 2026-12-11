@@ -8,6 +8,13 @@ export const EVENT_TYPES = [
   "learning.updated",
   "trend.updated",
   "task.updated",
+  "guide.updated",
+  "material.updated",
+  "article.updated",
+  "report.updated",
+  "application.updated",
+  "feedback.updated",
+  "form.updated",
   "notification.created",
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];

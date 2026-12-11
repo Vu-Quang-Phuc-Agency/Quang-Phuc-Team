@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addMemberChannelSchema,
+  bulkCreateMembersSchema,
+  BULK_MEMBER_LIMIT,
   createMemberSchema,
   listMembersSchema,
   removeMemberChannelSchema,
@@ -54,6 +56,26 @@ describe("createMemberSchema", () => {
     expect(createMemberSchema.safeParse({ username: "ab", name: "A" }).success).toBe(false);
     expect(createMemberSchema.safeParse({ username: "abc" }).success).toBe(true);
     expect(createMemberSchema.safeParse({ username: "abc", name: "   " }).success).toBe(true);
+  });
+});
+
+describe("bulkCreateMembersSchema", () => {
+  it("accepts one to 50 rows", () => {
+    expect(bulkCreateMembersSchema.safeParse({ rows: [{ username: "minhanh" }] }).success).toBe(true);
+    expect(
+      bulkCreateMembersSchema.safeParse({
+        rows: Array.from({ length: BULK_MEMBER_LIMIT }, (_, index) => ({ username: `member${index}` })),
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects an empty list or more than 50 rows", () => {
+    expect(bulkCreateMembersSchema.safeParse({ rows: [] }).success).toBe(false);
+    expect(
+      bulkCreateMembersSchema.safeParse({
+        rows: Array.from({ length: BULK_MEMBER_LIMIT + 1 }, (_, index) => ({ username: `member${index}` })),
+      }).success,
+    ).toBe(false);
   });
 });
 

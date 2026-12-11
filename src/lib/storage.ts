@@ -1,6 +1,6 @@
 import "server-only";
 import { createReadStream } from "node:fs";
-import { access, constants, mkdir, stat, writeFile } from "node:fs/promises";
+import { access, constants, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
@@ -101,6 +101,16 @@ function resolveKey(storageKey: string): string {
  * Streams a stored file. Supports HTTP Range so phones can seek inside videos.
  * Returns 206 for a valid range, 416 for an unsatisfiable one.
  */
+/** Reads a stored file fully. Used for building archives; prefer openStored for responses. */
+export async function readStored(storageKey: string): Promise<Uint8Array> {
+  const full = resolveKey(storageKey);
+  try {
+    return new Uint8Array(await readFile(full));
+  } catch {
+    throw new AppError("NOT_FOUND");
+  }
+}
+
 export async function openStored(storageKey: string, rangeHeader: string | null) {
   const full = resolveKey(storageKey);
   let size: number;

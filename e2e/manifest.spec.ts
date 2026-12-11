@@ -12,6 +12,7 @@ test("manifest có icon, shortcut và splash", async ({ request }) => {
       expect.objectContaining({ src: "/icons/maskable-512.png", purpose: "maskable" }),
     ]),
   );
+  expect(manifest.start_url).toBe("/overview");
   expect(manifest.shortcuts).toHaveLength(3);
 
   const login = await request.get("/login");

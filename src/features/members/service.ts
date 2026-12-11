@@ -23,7 +23,7 @@ import { generateTempPassword, hashPassword } from "@/lib/password";
 import { emit } from "@/lib/realtime";
 import { channelProfileValues, fetchTikTokProfile } from "@/lib/tiktok-profile";
 import type { UserRole, UserStatus } from "@/db/schema";
-import type { LIST_FILTERS, MEMBER_SORTS } from "./schemas";
+import { createMemberSchema, type LIST_FILTERS, type MEMBER_SORTS } from "./schemas";
 
 const channelColumns = {
   id: tiktokChannels.id,
@@ -142,6 +142,61 @@ export async function createMemberRecord(input: {
   });
   await emit("member.created", { id: created.id });
   return { id: created.id, username: input.username, tempPassword };
+}
+
+export type BulkCreatedMember = {
+  id: string;
+  username: string;
+  name: string;
+  tempPassword: string;
+};
+
+export type BulkCreateFailure = { username: string; message: string };
+
+/** Creates members one by one so a bad line never blocks the rest of the list. */
+export async function createMembersFromList(input: {
+  rows: { username: string; name?: string; phone?: string }[];
+  actorId: string;
+}) {
+  const created: BulkCreatedMember[] = [];
+  const failed: BulkCreateFailure[] = [];
+
+  for (const row of input.rows) {
+    const parsed = createMemberSchema.safeParse({
+      username: row.username,
+      name: row.name || undefined,
+      phone: row.phone || undefined,
+      role: "member",
+    });
+    if (!parsed.success) {
+      failed.push({
+        username: row.username,
+        message: parsed.error.issues[0]?.message ?? "Thông tin không hợp lệ.",
+      });
+      continue;
+    }
+
+    try {
+      const result = await createMemberRecord({ ...parsed.data, actorId: input.actorId });
+      created.push({
+        id: result.id,
+        username: result.username,
+        name: parsed.data.name?.trim() || result.username,
+        tempPassword: result.tempPassword,
+      });
+    } catch (error) {
+      if (error instanceof AppError) {
+        failed.push({ username: parsed.data.username, message: error.message });
+      } else if (typeof error === "object" && error !== null && (error as { code?: string }).code === "23505") {
+        failed.push({ username: parsed.data.username, message: "Tên đăng nhập này đã tồn tại." });
+      } else {
+        console.error("[members] bulk create failed", error);
+        failed.push({ username: parsed.data.username, message: "Không tạo được tài khoản." });
+      }
+    }
+  }
+
+  return { created, failed };
 }
 
 export type MemberListCounts = {
@@ -424,6 +479,42 @@ export async function setMemberBannedRecord(actor: SessionUser, id: string, bann
   });
   await emit("member.updated", { id });
   return { id, banned };
+}
+
+export async function deleteMemberRecord(actor: SessionUser, id: string) {
+  if (id === actor.id) throw new AppError("FORBIDDEN", "Không thể tự xóa tài khoản của bạn.");
+  const target = await loadMember(id);
+  assertCanManage(actor, target);
+
+  await db
+    .update(users)
+    .set({
+      deletedAt: new Date(),
+      status: "left",
+      banned: true,
+      banReason: "Tài khoản đã bị xóa",
+      banExpires: null,
+      username: null,
+      displayUsername: null,
+      email: `deleted-${id}@qpteam.local`,
+      phone: null,
+      contactEmail: null,
+      facebookUrl: null,
+      capcutId: null,
+      adminNote: null,
+    })
+    .where(eq(users.id, id));
+  await db.delete(sessions).where(eq(sessions.userId, id));
+
+  await writeAudit({
+    actorId: actor.id,
+    action: "member.deleted",
+    targetType: "user",
+    targetId: id,
+    meta: { username: target.username, name: target.name },
+  });
+  await emit("member.updated", { id });
+  return { id };
 }
 
 export async function resetMemberPasswordRecord(actor: SessionUser, id: string) {

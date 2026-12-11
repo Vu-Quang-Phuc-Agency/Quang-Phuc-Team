@@ -6,7 +6,7 @@ test("quản trị giao việc, thành viên gửi video, quản trị duyệt",
 
   const ownerContext = await browser.newContext({ storageState: "e2e/.auth/e2eowner.json" });
   const owner = await ownerContext.newPage();
-  await owner.goto("/quan-tri/giao-viec");
+  await owner.goto("/admin/tasks");
   // The board is client-rendered; wait for its first query before interacting.
   await expect(owner.getByText(/việc đang làm ·/)).toBeVisible();
   await owner.getByRole("button", { name: "Giao việc" }).first().click();
@@ -20,7 +20,7 @@ test("quản trị giao việc, thành viên gửi video, quản trị duyệt",
 
   const memberContext = await browser.newContext({ storageState: "e2e/.auth/e2emember.json" });
   const member = await memberContext.newPage();
-  await member.goto("/viec");
+  await member.goto("/tasks");
   const memberCard = member.locator("li").filter({ hasText: title });
   await expect(memberCard).toBeVisible();
   await memberCard.getByRole("button", { name: "Bắt đầu" }).click();
@@ -34,7 +34,7 @@ test("quản trị giao việc, thành viên gửi video, quản trị duyệt",
 
   const reviewContext = await browser.newContext({ storageState: "e2e/.auth/e2eowner.json" });
   const reviewer = await reviewContext.newPage();
-  await reviewer.goto("/quan-tri/giao-viec");
+  await reviewer.goto("/admin/tasks");
   const adminCard = reviewer.locator("li").filter({ hasText: title });
   await expect(adminCard).toBeVisible();
   await adminCard.getByRole("button", { name: "Duyệt" }).click();

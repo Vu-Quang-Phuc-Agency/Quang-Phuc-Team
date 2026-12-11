@@ -93,7 +93,7 @@ export function CompleteProfileForm({ defaults }: Props) {
       return;
     }
     toast.success("Hồ sơ đã hoàn tất. Chào mừng bạn!");
-    router.replace("/");
+    router.replace("/overview");
     router.refresh();
   });
 
@@ -267,7 +267,7 @@ export function CompleteProfileForm({ defaults }: Props) {
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-md border border-line-soft bg-surface/40 p-3">
+          <div className="flex flex-col gap-3 rounded-md border border-line bg-surface/40 p-3">
             <div>
               <p className="text-sm font-semibold text-ink">Liên hệ thêm</p>
               <p className="mt-0.5 text-caption text-muted">Không bắt buộc — có thể điền sau ở trang Tôi.</p>

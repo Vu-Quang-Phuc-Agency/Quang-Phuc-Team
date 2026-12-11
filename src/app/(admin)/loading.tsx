@@ -1,8 +1,10 @@
+import { LoadingBar } from "@/components/ui/loading-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminLoading() {
   return (
-    <div aria-busy="true" aria-live="polite" className="flex flex-col gap-4">
+    <div aria-busy="true" aria-live="polite" className="flex page-enter flex-col gap-5">
+      <LoadingBar />
       <span className="sr-only">Đang tải…</span>
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-2">

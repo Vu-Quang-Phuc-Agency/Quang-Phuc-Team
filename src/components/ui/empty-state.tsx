@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 export function EmptyState({ icon: Icon, text, action }: { icon: LucideIcon; text: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-4 px-4 py-10 text-center">
-      <span className="flex size-14 items-center justify-center rounded-2xl border border-glass-line bg-linear-to-br from-card to-surface text-muted shadow-soft">
+      <span className="flex size-14 items-center justify-center rounded-lg bg-surface text-muted">
         <Icon className="size-7" strokeWidth={1.75} aria-hidden />
       </span>
       <p className="max-w-xs text-sm text-body">{text}</p>

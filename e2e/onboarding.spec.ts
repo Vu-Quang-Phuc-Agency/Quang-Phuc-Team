@@ -11,8 +11,8 @@ test.describe("khi tải ảnh đại diện", () => {
   test.use({ storageState: "e2e/.auth/e2eonboard.json" });
 
   test("thành viên mới phải hoàn thiện hồ sơ trước khi dùng app", async ({ page }) => {
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/hoan-thien-ho-so$/);
+    await page.goto("/overview");
+    await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByRole("heading", { name: "Hoàn thiện hồ sơ" })).toBeVisible();
 
     await page.locator("#complete-name").fill("Người Kiểm Thử");
@@ -31,7 +31,7 @@ test.describe("khi tải ảnh đại diện", () => {
     await page.locator("#complete-tiktok").fill("https://www.tiktok.com/@e2e_onboard");
     await page.getByRole("button", { name: "Hoàn tất hồ sơ" }).click();
 
-    await expect(page).toHaveURL(/\/$/, { timeout: 60_000 });
+    await expect(page).toHaveURL(/\/overview$/, { timeout: 60_000 });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Người Kiểm Thử");
   });
 });
@@ -40,8 +40,8 @@ test.describe("khi không tải ảnh đại diện", () => {
   test.use({ storageState: "e2e/.auth/e2eonboard2.json" });
 
   test("thành viên mới hoàn thiện hồ sơ mà không cần ảnh đại diện", async ({ page }) => {
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/hoan-thien-ho-so$/);
+    await page.goto("/overview");
+    await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByRole("heading", { name: "Hoàn thiện hồ sơ" })).toBeVisible();
 
     await page.locator("#complete-name").fill("Người Không Ảnh");
@@ -57,7 +57,7 @@ test.describe("khi không tải ảnh đại diện", () => {
     await page.locator("#complete-tiktok").fill("https://www.tiktok.com/@e2e_onboard2");
     await page.getByRole("button", { name: "Hoàn tất hồ sơ" }).click();
 
-    await expect(page).toHaveURL(/\/$/, { timeout: 60_000 });
+    await expect(page).toHaveURL(/\/overview$/, { timeout: 60_000 });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Người Không Ảnh");
   });
 });

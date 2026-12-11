@@ -7,6 +7,10 @@ type E2eAccount = {
   mustCompleteProfile: boolean;
 };
 
+export const E2E_APPLICATION_USERNAMES = ["e2eapplicant"] as const;
+
+export const E2E_FEEDBACK_PREFIX = "E2E Feedback";
+
 export const E2E_ACCOUNTS: readonly E2eAccount[] = [
   { username: "e2eowner", name: "E2E Owner", role: "owner", mustCompleteProfile: false },
   { username: "e2emember", name: "E2E Member", role: "member", mustCompleteProfile: false },

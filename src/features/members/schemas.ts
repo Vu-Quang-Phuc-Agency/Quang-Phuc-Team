@@ -54,6 +54,22 @@ export const createMemberSchema = z.object({
 });
 export type CreateMemberInput = z.input<typeof createMemberSchema>;
 
+export const BULK_MEMBER_LIMIT = 50;
+
+export const bulkCreateMembersSchema = z.object({
+  rows: z
+    .array(
+      z.object({
+        username: z.string().trim().min(1, "Thiếu tên đăng nhập.").max(64),
+        name: z.string().trim().max(80).optional(),
+        phone: z.string().trim().max(20).optional(),
+      }),
+    )
+    .min(1, "Dán ít nhất một tài khoản.")
+    .max(BULK_MEMBER_LIMIT, `Mỗi lần tạo tối đa ${BULK_MEMBER_LIMIT} tài khoản.`),
+});
+export type BulkCreateMembersInput = z.input<typeof bulkCreateMembersSchema>;
+
 export const listMembersSchema = z.object({
   q: z.string().trim().max(60).optional(),
   filter: z.enum(LIST_FILTERS).default("all"),

@@ -4,6 +4,7 @@ import { Search, Users } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -35,12 +36,10 @@ export function ProgressMatrix() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-h1 font-bold">Tiến độ học</h1>
-        <p className="mt-1 text-sm text-body">
-          {query.data ? `${rows.length} thành viên · ` : ""}Số bài bắt buộc đã học xong trên tổng số bài của từng level.
-        </p>
-      </div>
+      <PageHeader
+        title="Tiến độ học"
+        description={`${query.data ? `${rows.length} thành viên · ` : ""}Số bài bắt buộc đã học xong trên tổng số bài của từng level.`}
+      />
 
       {query.data && query.data.levels.length > 0 ? (
         <>
@@ -108,10 +107,10 @@ export function ProgressMatrix() {
               </thead>
               <tbody>
                 {filtered.map((row) => (
-                  <tr key={row.id} className="border-t border-line-soft">
+                  <tr key={row.id} className="border-t border-line">
                     <td className="sticky left-0 z-10 bg-card-hover px-3 py-2.5">
                       <Link
-                        href={`/quan-tri/thanh-vien/${row.id}` as Route}
+                        href={`/admin/members/${row.id}` as Route}
                         className="flex items-center gap-2 transition-opacity active:opacity-70"
                       >
                         <Avatar name={row.name} src={row.image} size={32} />

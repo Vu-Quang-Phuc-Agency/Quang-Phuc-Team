@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { challengeVideoToRawTrend, selectRecentVnTrends, type TikwmChallengeVideo } from "./tiktok-challenge";
+import {
+  challengeVideoToRawTrend,
+  hasRequiredTrendHashtags,
+  selectRecentVnTrends,
+  type TikwmChallengeVideo,
+} from "./tiktok-challenge";
 
 const NOW = 1_800_000_000;
 const DAY = 86_400;
@@ -8,7 +13,7 @@ function video(overrides: Partial<TikwmChallengeVideo> = {}): TikwmChallengeVide
   return {
     region: "VN",
     video_id: "123",
-    title: "Một trend CapCut",
+    title: "Một trend CapCut #pioneertemplate #capcut #capcutpioneer",
     create_time: NOW - 2 * DAY,
     play_count: 1_000,
     cover: "https://cdn.example/cover.jpg",
@@ -23,7 +28,7 @@ describe("challengeVideoToRawTrend", () => {
     expect(challengeVideoToRawTrend(video())).toEqual({
       type: "capcut_edit",
       url: "https://www.tiktok.com/@creator/video/123",
-      title: "Một trend CapCut",
+      title: "Một trend CapCut #pioneertemplate #capcut #capcutpioneer",
       author: "creator",
       coverUrl: "https://cdn.example/cover.jpg",
       soundName: "Nhạc nền",
@@ -32,18 +37,27 @@ describe("challengeVideoToRawTrend", () => {
     });
   });
 
-  it("falls back to the sound title and origin cover", () => {
-    const trend = challengeVideoToRawTrend(
-      video({ title: "", cover: "", origin_cover: "https://cdn.example/origin.jpg", music_info: { title: "Sound" } }),
-    );
-    expect(trend?.title).toBe("Sound");
+  it("uses the origin cover and keeps the caption", () => {
+    const trend = challengeVideoToRawTrend(video({ cover: "", origin_cover: "https://cdn.example/origin.jpg" }));
+    expect(trend?.title).toBe("Một trend CapCut #pioneertemplate #capcut #capcutpioneer");
     expect(trend?.coverUrl).toBe("https://cdn.example/origin.jpg");
   });
 
-  it("rejects videos that cannot be linked or are not from Vietnam", () => {
+  it("rejects videos that cannot be linked, are not from Vietnam, or miss campaign hashtags", () => {
     expect(challengeVideoToRawTrend(video({ region: "US" }))).toBeNull();
     expect(challengeVideoToRawTrend(video({ author: {} }))).toBeNull();
     expect(challengeVideoToRawTrend(video({ video_id: undefined }))).toBeNull();
+    expect(challengeVideoToRawTrend(video({ title: "#pioneertemplate #capcutpioneer" }))).toBeNull();
+    expect(challengeVideoToRawTrend(video({ title: "" }))).toBeNull();
+  });
+});
+
+describe("hasRequiredTrendHashtags", () => {
+  it("requires all three campaign hashtags, case-insensitively", () => {
+    expect(hasRequiredTrendHashtags("#PioneerTemplate #CapCut #CapCutPioneer")).toBe(true);
+    expect(hasRequiredTrendHashtags("#pioneertemplate #capcutpioneer")).toBe(false);
+    expect(hasRequiredTrendHashtags("#pioneertemplate #capcutpioneer #capcutvietnam")).toBe(false);
+    expect(hasRequiredTrendHashtags(undefined)).toBe(false);
   });
 });
 

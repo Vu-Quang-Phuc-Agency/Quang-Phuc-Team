@@ -51,6 +51,19 @@ export function formatCompact(n: number): string {
   return thousands.format(n);
 }
 
+/** 0 B · 512 KB · 1,2 MB — binary units, Vietnamese decimal comma. */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"] as const;
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ${units[unit]}`;
+}
+
 /** Start of "today" in Vietnam time, as a UTC instant. Used for "hôm nay" filters. */
 export function startOfTodayInVietnam(now: Date = new Date()): Date {
   return fromZonedTime(startOfDay(toZonedTime(now, APP_TIME_ZONE)), APP_TIME_ZONE);

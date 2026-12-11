@@ -7,8 +7,8 @@ function request(path: string, init?: ConstructorParameters<typeof NextRequest>[
 }
 
 describe("proxy auth gate", () => {
-  it("redirects unauthenticated page requests to login", () => {
-    const response = proxy(request("/"));
+  it("redirects unauthenticated app requests to login", () => {
+    const response = proxy(request("/overview"));
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe("http://localhost:3001/login");
   });
@@ -20,8 +20,10 @@ describe("proxy auth gate", () => {
   });
 
   it("allows public routes without a session", () => {
-    const response = proxy(request("/login"));
-    expect(response.status).toBe(200);
-    expect(response.headers.get("x-middleware-next")).toBe("1");
+    for (const path of ["/", "/login"]) {
+      const response = proxy(request(path));
+      expect(response.status).toBe(200);
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+    }
   });
 });

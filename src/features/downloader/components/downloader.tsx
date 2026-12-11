@@ -1,7 +1,8 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, Clock, Download, FileArchive, ImageOff, Music, Sparkles, Video } from "lucide-react";
+import { ClipboardPaste, Clock, Download, FileArchive, ImageOff, Music, Video } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -56,23 +57,26 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-h1 font-bold">Tải TikTok</h1>
-          <Badge variant="brand">
-            <Sparkles aria-hidden /> Không giới hạn
-          </Badge>
-        </div>
-        <p className="mt-1 text-sm text-body">Dán link video hoặc bài ảnh TikTok để tải về không logo.</p>
+      <PageHeader
+        title="Tải TikTok"
+        description="Dán link video hoặc bài ảnh TikTok để tải về không logo."
+        action={<Badge variant="brand">Không logo</Badge>}
+      />
+
+      <div className="grid gap-2 text-caption text-muted sm:grid-cols-3">
+        {["Dán link TikTok", "Xem trước nội dung", "Chọn tệp cần tải"].map((step, index) => (
+          <div key={step} className="flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-caption font-bold text-brand-ink">
+              {index + 1}
+            </span>
+            <span className="font-medium text-body">{step}</span>
+          </div>
+        ))}
       </div>
 
-      <Card className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-16 -right-10 size-40 rounded-full bg-accent-cyan/25 blur-2xl"
-        />
+      <Card>
         <form
-          className="relative flex flex-col gap-2 sm:flex-row"
+          className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(e) => {
             e.preventDefault();
             if (value.trim()) previewMutation.mutate(value.trim());
@@ -117,7 +121,10 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
       {preview ? <PreviewCard preview={preview} onDownloaded={refreshAfterDownload} /> : null}
 
       <Card className="flex flex-col gap-1 p-0">
-        <h2 className="px-4 pt-4 text-h3 font-semibold text-ink">Lịch sử của tôi</h2>
+        <div className="flex items-center justify-between gap-3 px-4 pt-4">
+          <h2 className="text-h3 font-semibold text-ink">Lịch sử của tôi</h2>
+          <Clock className="size-4 text-muted" aria-hidden />
+        </div>
         {history.isPending ? (
           <div className="p-4">
             <Skeleton className="h-12 w-full rounded-md" />
@@ -129,12 +136,12 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
         ) : history.data.length === 0 ? (
           <p className="px-4 pt-1 pb-4 text-sm text-muted">Bạn chưa tải gì. Thử dán một link ở trên nhé.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-line-soft px-4 pb-1">
+          <ul className="flex flex-col divide-y divide-line px-4 pb-1">
             {history.data.map((item) => {
               const kind = item.kind as DownloadKindLabel;
               return (
                 <li key={item.id} className="flex items-center gap-3 py-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-surface text-ink">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface text-ink">
                     {kind === "video" ? (
                       <Video className="size-4" aria-hidden />
                     ) : kind === "audio" ? (
@@ -170,6 +177,10 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
 
   return (
     <Card className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-h3 font-semibold text-ink">Sẵn sàng tải</h2>
+        <p className="text-caption text-muted">Chọn định dạng bên dưới. Tệp sẽ tải trực tiếp về máy.</p>
+      </div>
       <div className="flex gap-3">
         <div className="flex aspect-[9/16] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface">
           {preview.cover && !coverFailed ? (
@@ -194,7 +205,7 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
                 <Clock aria-hidden /> {duration}
               </Badge>
             ) : null}
-            {imageCount > 0 ? <Badge variant="violet">{imageCount} ảnh</Badge> : null}
+            {imageCount > 0 ? <Badge variant="brand">{imageCount} ảnh</Badge> : null}
           </div>
         </div>
       </div>

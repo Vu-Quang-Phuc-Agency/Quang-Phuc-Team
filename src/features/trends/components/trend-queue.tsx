@@ -1,12 +1,26 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ExternalLink, History, Pin, PinOff, Plus, RefreshCw, Search, TrendingUp, X } from "lucide-react";
+import {
+  Check,
+  ExternalLink,
+  History,
+  Pin,
+  PinOff,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  TrendingUp,
+  X,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
@@ -18,6 +32,7 @@ import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import {
   addTrendAction,
+  deleteTrendAction,
   getTrendScanStatusAction,
   listTrendQueueAction,
   listTrendSkillOptionsAction,
@@ -52,6 +67,7 @@ export function TrendQueue() {
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
 
   const query = useQuery({
     queryKey: ["trend-queue", status],
@@ -81,72 +97,73 @@ export function TrendQueue() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-h1 font-bold">Trend</h1>
-          <p className="mt-1 text-sm text-body">Duyệt trend trước khi thành viên thấy.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            loading={scanning}
-            onClick={async () => {
-              setScanning(true);
-              try {
-                const result = await runTrendScanAction({});
-                if (!result.ok) {
-                  toast.error(result.error.message);
-                  return;
+      <PageHeader
+        title="Duyệt xu hướng"
+        description="Duyệt trend trước khi thành viên thấy."
+        action={
+          <>
+            <Button
+              variant="secondary"
+              loading={scanning}
+              onClick={async () => {
+                setScanning(true);
+                try {
+                  const result = await runTrendScanAction({});
+                  if (!result.ok) {
+                    toast.error(result.error.message);
+                    return;
+                  }
+                  if (result.data.length === 0) {
+                    toast.info("Chưa có nguồn tự động nào được bật.");
+                    return;
+                  }
+                  const created = result.data.reduce((total, item) => total + item.created, 0);
+                  toast.success(`Đã quét ${result.data.length} nguồn, thêm ${created} trend mới.`);
+                  refresh();
+                  void queryClient.invalidateQueries({ queryKey: ["trend-scan-status"] });
+                } catch {
+                  toast.error("Không quét được. Vui lòng thử lại.");
+                } finally {
+                  setScanning(false);
                 }
-                if (result.data.length === 0) {
-                  toast.info("Chưa có nguồn tự động nào được bật.");
-                  return;
-                }
-                const created = result.data.reduce((total, item) => total + item.created, 0);
-                toast.success(`Đã quét ${result.data.length} nguồn, thêm ${created} trend mới.`);
-                refresh();
-                void queryClient.invalidateQueries({ queryKey: ["trend-scan-status"] });
-              } catch {
-                toast.error("Không quét được. Vui lòng thử lại.");
-              } finally {
-                setScanning(false);
-              }
-            }}
-          >
-            <RefreshCw aria-hidden />
-            Quét ngay
-          </Button>
-          <Button onClick={() => setAdding(true)}>
-            <Plus aria-hidden />
-            Thêm trend
-          </Button>
-        </div>
-      </div>
-
-      <SegmentedControl options={TABS} value={status} onChange={setStatus} label="Trạng thái trend" />
+              }}
+            >
+              <RefreshCw aria-hidden />
+              Quét ngay
+            </Button>
+            <Button onClick={() => setAdding(true)}>
+              <Plus aria-hidden />
+              Thêm trend
+            </Button>
+          </>
+        }
+      />
 
       {!query.isPending && !query.isError && rows.length > 0 ? (
         <>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Tìm theo tiêu đề hoặc tác giả"
-              aria-label="Tìm trend"
-              className="rounded-full pl-11"
-            />
-          </div>
-          <div role="group" aria-label="Lọc theo loại trend" className="flex gap-2">
-            {TYPE_FILTERS.map((f) => (
-              <Chip key={f.value} active={type === f.value} onClick={() => setType(f.value)}>
-                {f.label}
-              </Chip>
-            ))}
+          <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3.5 shadow-card">
+            <SegmentedControl options={TABS} value={status} onChange={setStatus} label="Trạng thái trend" />
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Tìm theo tiêu đề hoặc tác giả"
+                aria-label="Tìm trend"
+                className="rounded-full pl-11"
+              />
+            </div>
+            <div role="group" aria-label="Lọc theo loại trend" className="flex gap-2">
+              {TYPE_FILTERS.map((f) => (
+                <Chip key={f.value} active={type === f.value} onClick={() => setType(f.value)}>
+                  {f.label}
+                </Chip>
+              ))}
+            </div>
           </div>
         </>
       ) : null}
@@ -172,7 +189,7 @@ export function TrendQueue() {
           {filtered.map((t) => (
             <li key={t.id}>
               <Card className="flex gap-3">
-                <div className="flex aspect-[9/16] w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-glass-line bg-surface">
+                <div className="flex aspect-[9/16] w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-surface">
                   {t.coverUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail
                     <img src={t.coverUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
@@ -268,6 +285,14 @@ export function TrendQueue() {
                         {t.isPinned ? "Bỏ ghim" : "Ghim"}
                       </Button>
                     ) : null}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-danger-ink hover:bg-danger-tint"
+                      onClick={() => setDeleteTarget({ id: t.id, title: t.title })}
+                    >
+                      <Trash2 aria-hidden /> Xóa
+                    </Button>
                   </div>
                 </div>
               </Card>
@@ -294,7 +319,7 @@ export function TrendQueue() {
         ) : scanStatus.data.runs.length === 0 ? (
           <p className="text-sm text-muted">Chưa có lần quét nào. Bấm &quot;Quét ngay&quot; để chạy thử.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-line-soft">
+          <ul className="flex flex-col divide-y divide-line">
             {scanStatus.data.runs.map((run) => (
               <li key={run.id} className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
@@ -310,6 +335,29 @@ export function TrendQueue() {
           </ul>
         )}
       </Card>
+
+      <ConfirmSheet
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Xóa trend"
+        description={
+          deleteTarget
+            ? `Xóa vĩnh viễn “${deleteTarget.title || "trend này"}” khỏi hàng chờ, feed và danh sách đã lưu?`
+            : ""
+        }
+        confirmLabel="Xóa trend"
+        danger
+        onConfirm={async () => {
+          if (!deleteTarget) return { ok: true };
+          const result = await deleteTrendAction({ id: deleteTarget.id });
+          if (!result.ok) return { ok: false, message: result.error.message };
+          toast.success("Đã xóa trend.");
+          refresh();
+          return { ok: true };
+        }}
+      />
 
       <Sheet
         open={adding}

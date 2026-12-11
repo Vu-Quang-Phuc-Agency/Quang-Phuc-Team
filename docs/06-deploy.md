@@ -21,6 +21,8 @@
   ```
 - [ ] Không bao giờ commit file `.env` (đã nằm trong `.gitignore` cùng `.env.*`, `storage/`, `.next/`, `e2e/.auth/`).
 - [ ] Chạy E2E trên database local. `e2e:seed`/`e2e:clean` từ chối database không phải localhost trừ khi đặt `E2E_ALLOW_REMOTE=1` (chỉ dùng khi thật sự muốn xóa tài khoản test trên DB remote).
+  - Đặt biến `DB_URL` khi chạy lệnh để ghi đè `.env` (biến môi trường luôn thắng file). Ví dụ PowerShell: `$env:DB_URL="postgresql://postgres:postgres@localhost:5432/qpteam"; pnpm e2e`.
+  - Mỗi lượt chạy, seed đưa `/thongtin` về chế độ đăng ký và dọn góp ý E2E cũ; teardown dọn tài khoản, hồ sơ và tệp test.
 
 ## 3. Tạo database
 
@@ -64,9 +66,9 @@
 
 ## 6. Quét trend
 
-Không chạy worker nền và không dùng cron. Admin vào `/quan-tri/trend`, bấm **Quét ngay**.
+Không chạy worker nền và không dùng cron. Admin vào `/admin/trends`, bấm **Quét ngay**.
 
-Đã bật 4 nguồn quét miễn phí (`src/features/trends/sources.ts`): TikTok VN hashtag CapCut (`capcutvietnam`, `capcutxuhuong`, `capcutxuhuongtiktok`, `nhaccapcut`), lọc `region = VN` và video trong 30 ngày gần nhất.
+Đã bật 4 nguồn quét miễn phí (`src/features/trends/sources.ts`): TikTok VN hashtag chiến dịch Pioneer Template (`pioneertemplate`, `capcutpioneer`, `capcutvietnam`, `capcut`). Mỗi video phải có đủ `#pioneertemplate #capcut #capcutpioneer`, `region = VN`, trong 30 ngày gần nhất và luôn vào hàng chờ duyệt.
 
 ## 7. Tên miền riêng (sau này)
 

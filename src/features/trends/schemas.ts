@@ -16,6 +16,8 @@ export const trendStatusSchema = z.object({
 
 export const trendPinSchema = z.object({ id: z.uuid(), pinned: z.boolean() });
 
+export const deleteTrendSchema = z.object({ id: z.uuid() });
+
 export const trendSkillSchema = z.object({ id: z.uuid(), skillId: z.uuid().nullable() });
 export const trendSkillListSchema = z.object({});
 

@@ -20,6 +20,17 @@ export const PERMISSIONS = [
   "task:use",
   "task:manage",
   "task:review",
+  "guide:read",
+  "guide:write",
+  "material:read",
+  "material:write",
+  "article:read",
+  "article:write",
+  "report:create",
+  "report:manage",
+  "application:manage",
+  "feedback:manage",
+  "form:manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -31,6 +42,10 @@ const MEMBER: Permission[] = [
   "learning:use",
   "profile:edit_own",
   "task:use",
+  "guide:read",
+  "material:read",
+  "article:read",
+  "report:create",
 ];
 
 const ADMIN: Permission[] = [
@@ -42,6 +57,13 @@ const ADMIN: Permission[] = [
   "member:manage",
   "task:manage",
   "task:review",
+  "guide:write",
+  "material:write",
+  "article:write",
+  "report:manage",
+  "application:manage",
+  "feedback:manage",
+  "form:manage",
 ];
 
 const OWNER: Permission[] = [...ADMIN, "admin:manage", "system:settings"];

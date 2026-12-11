@@ -2,7 +2,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Routes reachable without a session. */
-const PUBLIC_PATHS = ["/login"];
+const PUBLIC_PATHS = ["/", "/login", "/thongtin"];
 const DEV_PUBLIC_PATHS = ["/kitchen-sink"];
 
 /**
