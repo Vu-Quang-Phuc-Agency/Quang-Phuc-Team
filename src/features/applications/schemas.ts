@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseTikTokHandle } from "@/lib/tiktok-link";
 
 export const APPLICATION_STATUS_LABEL = {
   PENDING_APPROVAL: "Chờ duyệt",
@@ -16,47 +17,14 @@ export const APPLICATION_STATUS_VARIANT = {
   REJECTED: "danger",
 } as const;
 
-export const CAPCUT_EXPERIENCE_OPTIONS = [
-  "Chưa từng sử dụng",
-  "Mới bắt đầu (dưới 3 tháng)",
-  "Đã quen cơ bản (3–12 tháng)",
-  "Thành thạo (trên 1 năm)",
-] as const;
-
-export const AVAILABILITY_OPTIONS = [
-  "Linh hoạt theo lịch",
-  "Buổi sáng",
-  "Buổi chiều",
-  "Buổi tối",
-  "Cuối tuần",
-  "Khác",
-] as const;
-
-export const SKILL_OPTIONS = [
-  "Cắt ghép cơ bản",
-  "Hiệu ứng & chuyển cảnh",
-  "Phụ đề & text",
-  "Chỉnh màu",
-  "Kịch bản & nội dung",
-  "Quay dựng",
-  "Âm thanh",
-  "Thiết kế ảnh",
-  "Khác",
-] as const;
-
 export const APPLICATION_UPDATE_FIELDS = [
   "fullName",
   "phone",
   "zaloPhone",
   "zaloName",
   "contactEmail",
-  "department",
-  "skills",
-  "otherSkills",
-  "capcutExperience",
-  "availability",
-  "reason",
-  "introduction",
+  "capcutId",
+  "tiktok",
 ] as const;
 
 export type ApplicationUpdateField = (typeof APPLICATION_UPDATE_FIELDS)[number];
@@ -67,13 +35,8 @@ export const APPLICATION_FIELD_LABEL: Record<ApplicationUpdateField, string> = {
   zaloPhone: "Số Zalo",
   zaloName: "Tên Zalo",
   contactEmail: "Email liên hệ",
-  department: "Nhóm / bộ phận",
-  skills: "Kỹ năng",
-  otherSkills: "Kỹ năng khác",
-  capcutExperience: "Kinh nghiệm CapCut",
-  availability: "Thời gian tham gia",
-  reason: "Lý do tham gia",
-  introduction: "Giới thiệu bản thân",
+  capcutId: "CapCut ID",
+  tiktok: "TikTok",
 };
 
 const email = z
@@ -105,10 +68,22 @@ const username = z
   .max(32, "Tên đăng nhập tối đa 32 ký tự.")
   .regex(/^[a-z0-9._]+$/, "Tên đăng nhập chỉ gồm chữ thường, số, dấu chấm và gạch dưới.");
 
-const skills = z.array(z.string().trim().max(80)).max(20).default([]);
-const department = z.string().trim().min(1, "Hãy chọn nhóm hoặc bộ phận.").max(80);
-const capcutExperience = z.string().trim().min(1, "Hãy chọn mức kinh nghiệm CapCut.").max(80);
-const availability = z.string().trim().min(1, "Hãy chọn thời gian bạn có thể tham gia.").max(80);
+const capcutId = z
+  .string()
+  .trim()
+  .min(1, "Hãy nhập CapCut ID.")
+  .max(50, "CapCut ID tối đa 50 ký tự.")
+  .regex(/^[A-Za-z0-9@._-]*$/, "CapCut ID chỉ gồm chữ, số, @, dấu chấm, gạch dưới hoặc gạch ngang.");
+
+const tiktok = z
+  .string()
+  .trim()
+  .min(1, "Hãy nhập link TikTok.")
+  .max(300, "Link TikTok quá dài.")
+  .refine(
+    (value) => parseTikTokHandle(value) !== null,
+    "Link TikTok không hợp lệ (vd: https://www.tiktok.com/@tenkenh).",
+  );
 
 export const createApplicationSchema = z
   .object({
@@ -120,13 +95,8 @@ export const createApplicationSchema = z
     zaloPhone: phone,
     zaloName: z.string().trim().min(2, "Hãy nhập tên Zalo.").max(80, "Tên Zalo tối đa 80 ký tự."),
     contactEmail: email,
-    department,
-    skills,
-    otherSkills: z.string().trim().max(1_000, "Kỹ năng khác tối đa 1000 ký tự.").default(""),
-    capcutExperience,
-    availability,
-    reason: z.string().trim().min(20, "Hãy chia sẻ lý do ít nhất 20 ký tự.").max(2_000, "Lý do tối đa 2000 ký tự."),
-    introduction: z.string().trim().max(2_000, "Phần giới thiệu tối đa 2000 ký tự.").default(""),
+    capcutId,
+    tiktok,
     confirmed: z.boolean().refine((value) => value, "Bạn cần xác nhận thông tin là chính xác."),
     agreed: z.boolean().refine((value) => value, "Bạn cần đồng ý cho ban quản trị xử lý hồ sơ."),
     website: z.string().max(200).optional().default(""),
@@ -152,13 +122,8 @@ export const updateApplicationSchema = z.object({
   zaloPhone: phone.optional(),
   zaloName: z.string().trim().min(2, "Hãy nhập tên Zalo.").max(80).optional(),
   contactEmail: email.optional(),
-  department: department.optional(),
-  skills: skills.optional(),
-  otherSkills: z.string().trim().max(1_000).optional(),
-  capcutExperience: capcutExperience.optional(),
-  availability: availability.optional(),
-  reason: z.string().trim().min(20, "Hãy chia sẻ lý do ít nhất 20 ký tự.").max(2_000).optional(),
-  introduction: z.string().trim().max(2_000).optional(),
+  capcutId: capcutId.optional(),
+  tiktok: tiktok.optional(),
 });
 
 export type LookupApplicationInput = z.input<typeof lookupApplicationSchema>;

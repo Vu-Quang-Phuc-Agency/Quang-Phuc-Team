@@ -16,6 +16,7 @@ const LIMITS: Record<UploadKind, number> = {
 };
 
 const STORAGE_ROOT = path.resolve(process.cwd(), "storage");
+const DB_STORAGE_PREFIX = "db/";
 
 type Detected = { kind: UploadKind; mime: string; ext: string };
 
@@ -60,6 +61,13 @@ export async function saveUpload(buf: Uint8Array, expectedKind?: UploadKind): Pr
     throw new AppError("VALIDATION_ERROR", `Tệp quá lớn. Tối đa ${mb} MB cho loại này.`);
   }
 
+  if (detected.kind === "image") {
+    const storageKey = `${DB_STORAGE_PREFIX}${randomUUID()}`;
+    const { putFileBlob } = await import("@/lib/blob-store");
+    await putFileBlob(storageKey, buf);
+    return { storageKey, kind: detected.kind, mime: detected.mime, sizeBytes: buf.byteLength, ext: detected.ext };
+  }
+
   const now = new Date();
   const dir = path.join(
     STORAGE_ROOT,
@@ -97,12 +105,42 @@ function resolveKey(storageKey: string): string {
   return full;
 }
 
-/**
- * Streams a stored file. Supports HTTP Range so phones can seek inside videos.
- * Returns 206 for a valid range, 416 for an unsatisfiable one.
- */
+async function readDbBlob(storageKey: string): Promise<Uint8Array> {
+  const { getFileBlob } = await import("@/lib/blob-store");
+  const data = await getFileBlob(storageKey);
+  if (!data) throw new AppError("NOT_FOUND");
+  return data;
+}
+
+function parseRange(rangeHeader: string | null, size: number): { start: number; end: number } | "unsatisfiable" | null {
+  const match = rangeHeader?.match(/^bytes=(\d*)-(\d*)$/);
+  if (!match || (match[1] === "" && match[2] === "")) return null;
+  let start: number;
+  let end: number;
+  if (match[1] === "") {
+    const suffix = Number(match[2]);
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
+  }
+  if (start >= size || start > end) return "unsatisfiable";
+  return { start, end };
+}
+
+function bufferStream(data: Uint8Array): ReadableStream<Uint8Array> {
+  return new ReadableStream({
+    start(controller) {
+      controller.enqueue(data);
+      controller.close();
+    },
+  });
+}
+
 /** Reads a stored file fully. Used for building archives; prefer openStored for responses. */
 export async function readStored(storageKey: string): Promise<Uint8Array> {
+  if (storageKey.startsWith(DB_STORAGE_PREFIX)) return readDbBlob(storageKey);
   const full = resolveKey(storageKey);
   try {
     return new Uint8Array(await readFile(full));
@@ -111,7 +149,28 @@ export async function readStored(storageKey: string): Promise<Uint8Array> {
   }
 }
 
+/**
+ * Streams a stored file. Supports HTTP Range so phones can seek inside videos.
+ * Returns 206 for a valid range, 416 for an unsatisfiable one.
+ */
 export async function openStored(storageKey: string, rangeHeader: string | null) {
+  if (storageKey.startsWith(DB_STORAGE_PREFIX)) {
+    const data = await readDbBlob(storageKey);
+    const size = data.byteLength;
+    const range = parseRange(rangeHeader, size);
+    if (range === "unsatisfiable") return { status: 416 as const, size };
+    if (range) {
+      return {
+        status: 206 as const,
+        size,
+        start: range.start,
+        end: range.end,
+        stream: bufferStream(data.subarray(range.start, range.end + 1)),
+      };
+    }
+    return { status: 200 as const, size, start: 0, end: size - 1, stream: bufferStream(data) };
+  }
+
   const full = resolveKey(storageKey);
   let size: number;
   try {
@@ -120,21 +179,13 @@ export async function openStored(storageKey: string, rangeHeader: string | null)
     throw new AppError("NOT_FOUND");
   }
 
-  const match = rangeHeader?.match(/^bytes=(\d*)-(\d*)$/);
-  if (match && (match[1] !== "" || match[2] !== "")) {
-    let start: number;
-    let end: number;
-    if (match[1] === "") {
-      const suffix = Number(match[2]);
-      start = Math.max(0, size - suffix);
-      end = size - 1;
-    } else {
-      start = Number(match[1]);
-      end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
-    }
-    if (start >= size || start > end) return { status: 416 as const, size };
-    const stream = Readable.toWeb(createReadStream(full, { start, end })) as ReadableStream<Uint8Array>;
-    return { status: 206 as const, size, start, end, stream };
+  const range = parseRange(rangeHeader, size);
+  if (range === "unsatisfiable") return { status: 416 as const, size };
+  if (range) {
+    const stream = Readable.toWeb(
+      createReadStream(full, { start: range.start, end: range.end }),
+    ) as ReadableStream<Uint8Array>;
+    return { status: 206 as const, size, start: range.start, end: range.end, stream };
   }
 
   const stream = Readable.toWeb(createReadStream(full)) as ReadableStream<Uint8Array>;

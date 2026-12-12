@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { Toaster } from "@/components/ui/toaster";
-import { APP_NAME } from "@/lib/copy";
+import { env } from "@/lib/env";
+import { DEFAULT_SEO_SETTINGS, getSeoSettings } from "@/lib/settings";
 import { Providers } from "./providers";
 import "@/styles/tokens.css";
 
@@ -47,24 +48,40 @@ const startupImages = [
   },
 ];
 
-export const metadata: Metadata = {
-  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: "Cổng nội bộ của team edit CapCut Quang Phúc",
-  robots: { index: false, follow: false },
-  icons: {
-    icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-  },
-  appleWebApp: {
-    capable: true,
-    title: "QP Team",
-    statusBarStyle: "default",
-    startupImage: startupImages,
-  },
-};
+function toBaseUrl(value: string): URL | undefined {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSeoSettings().catch(() => DEFAULT_SEO_SETTINGS);
+
+  return {
+    metadataBase: toBaseUrl(seo.siteUrl || env.BETTER_AUTH_URL),
+    applicationName: seo.siteName,
+    title: { default: seo.siteName, template: `%s · ${seo.siteName}` },
+    description: "Cổng nội bộ của team edit CapCut Quang Phúc",
+    robots: { index: false, follow: false },
+    verification: seo.googleVerification ? { google: seo.googleVerification } : undefined,
+    icons: {
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+    appleWebApp: {
+      capable: true,
+      title: "QP Team",
+      statusBarStyle: "default",
+      startupImage: startupImages,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#F7F7F2",

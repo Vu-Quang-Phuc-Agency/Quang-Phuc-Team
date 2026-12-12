@@ -300,7 +300,6 @@ html.dark {
     opacity 700ms var(--ease-out),
     transform 700ms var(--ease-out);
   transition-delay: var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
 }
 
 .reveal[data-armed="true"][data-visible="false"] {
@@ -362,5 +361,128 @@ html.dark {
     transform: none;
     filter: none;
     transition: none;
+  }
+}
+
+/* Landing interactive effects (JS-gated; inert without JS or reduced motion). */
+[data-parallax] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+}
+
+[data-tilt] {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  transform: perspective(1100px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform-style: preserve-3d;
+  transition: transform 700ms var(--ease-out);
+}
+
+[data-tilt][data-tilt-active="true"] {
+  transition-duration: 90ms;
+  will-change: transform;
+}
+
+[data-spotlight] {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-spotlight]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      260px circle at var(--spot-x, 50%) var(--spot-y, 0%),
+      color-mix(in srgb, var(--color-brand) 12%, transparent),
+      transparent 72%
+    );
+    transition: opacity 300ms var(--ease-out);
+  }
+
+  [data-spotlight]:hover::after {
+    opacity: 1;
+  }
+}
+
+.landing-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    440px circle at var(--glow-x, 50%) var(--glow-y, 30%),
+    color-mix(in srgb, var(--color-brand) 12%, transparent),
+    transparent 68%
+  );
+  transition: opacity 600ms var(--ease-out);
+}
+
+.landing-glow[data-active="true"] {
+  opacity: 1;
+}
+
+.landing-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+}
+
+.landing-progress-bar {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-brand-strong), var(--color-brand));
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0.8;
+}
+
+[data-ripple] {
+  position: relative;
+  overflow: hidden;
+}
+
+.landing-ripple {
+  position: absolute;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background-color: var(--color-brand);
+  opacity: 0.3;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  animation: landing-ripple 560ms var(--ease-out) forwards;
+}
+
+@keyframes landing-ripple {
+  to {
+    transform: translate(-50%, -50%) scale(18);
+    opacity: 0;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .landing-glow {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-parallax],
+  [data-tilt] {
+    transform: none;
+    transition: none;
+  }
+
+  .landing-ripple {
+    display: none;
   }
 }

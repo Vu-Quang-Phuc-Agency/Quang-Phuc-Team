@@ -26,8 +26,8 @@ export function MaterialLibrary({ initialQuery = "" }: { initialQuery?: string }
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-h1 font-bold">Kho tư liệu 9:16</h1>
-        <p className="mt-1 text-sm text-body">Ảnh đã được chuẩn hoá 1080×1920, sẵn sàng dùng cho video dọc.</p>
+        <h1 className="text-h1 font-bold">Kho tư liệu</h1>
+        <p className="mt-1 text-sm text-body">Ảnh sưu tầm giữ nguyên tỉ lệ gốc, sẵn sàng cho công việc sáng tạo.</p>
       </div>
 
       <div className="relative">
@@ -46,8 +46,8 @@ export function MaterialLibrary({ initialQuery = "" }: { initialQuery?: string }
       </div>
 
       {query.isPending ? (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
+          {Array.from({ length: 10 }).map((_, index) => (
             <Skeleton key={index} className="aspect-[9/16] w-full rounded-lg" />
           ))}
         </div>
@@ -65,7 +65,7 @@ export function MaterialLibrary({ initialQuery = "" }: { initialQuery?: string }
           />
         </Card>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
           {rows.map((row) => (
             <li key={row.id}>
               <Link
@@ -80,7 +80,7 @@ export function MaterialLibrary({ initialQuery = "" }: { initialQuery?: string }
                       alt=""
                       loading="lazy"
                       decoding="async"
-                      className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      className="size-full object-cover"
                     />
                   ) : (
                     <ImageIcon className="size-8 text-muted" aria-hidden />

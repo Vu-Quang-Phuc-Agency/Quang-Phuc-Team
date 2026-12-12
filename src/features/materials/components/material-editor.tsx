@@ -155,13 +155,13 @@ export function MaterialEditor({
       />
 
       <Card className="flex flex-col gap-4 sm:flex-row">
-        <div className="mx-auto w-full max-w-44 shrink-0 overflow-hidden rounded-md border border-line bg-night sm:mx-0">
+        <div className="mx-auto w-fit max-w-44 shrink-0 overflow-hidden rounded-md border border-line bg-surface sm:mx-0">
           {material.processedFileId ? (
             // eslint-disable-next-line @next/next/no-img-element -- our own file route
             <img
               src={`/api/files/${material.processedFileId}`}
               alt={title || "Ảnh tư liệu"}
-              className="aspect-[9/16] w-full object-contain"
+              className="block max-h-56 w-auto max-w-full object-contain"
             />
           ) : null}
         </div>
@@ -190,7 +190,7 @@ export function MaterialEditor({
           <p className="text-caption text-muted">
             Nguồn {material.originalWidth}×{material.originalHeight} · Xử lý{" "}
             {material.fitMode === "fit" ? "Fit" : `Crop tại ${material.cropPosition}%`} ·{" "}
-            {material.processedName ?? "ảnh 9:16"}
+            {material.processedName ?? "ảnh tư liệu"}
           </p>
           {status === "published" ? (
             <Button asChild variant="ghost" size="sm" className="w-fit">

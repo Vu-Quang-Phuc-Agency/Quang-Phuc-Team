@@ -2,7 +2,7 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 import { eq, inArray, like } from "drizzle-orm";
 import { db } from "@/db";
-import { feedbackSubmissions, files, settings } from "@/db/schema";
+import { feedbackSubmissions, fileBlobs, files, settings } from "@/db/schema";
 import { SETTING_KEYS } from "@/lib/settings";
 import { DEFAULT_FORM_SETTINGS, normalizeThongtinSettings } from "@/lib/thongtin-config";
 import { E2E_FEEDBACK_PREFIX } from "./credentials";
@@ -23,6 +23,8 @@ export async function removeE2eFeedback() {
       .delete(files)
       .where(inArray(files.id, attachmentIds))
       .returning({ storageKey: files.storageKey });
+    const dbKeys = removed.filter((file) => file.storageKey.startsWith("db/")).map((file) => file.storageKey);
+    if (dbKeys.length > 0) await db.delete(fileBlobs).where(inArray(fileBlobs.key, dbKeys));
     for (const file of removed) {
       await rm(path.join(process.cwd(), "storage", file.storageKey), { force: true });
     }

@@ -99,7 +99,7 @@ export async function searchContent(q: string): Promise<SearchGroups> {
       title: row.title,
       subtitle: row.description,
       href: `/materials/${row.id}`,
-      meta: `Tư liệu 9:16 · cập nhật ${formatDate(row.updatedAt)}`,
+      meta: `Tư liệu · cập nhật ${formatDate(row.updatedAt)}`,
     })),
     articles: articleRows.map((row) => ({
       id: row.id,

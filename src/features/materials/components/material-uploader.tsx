@@ -73,7 +73,7 @@ export function MaterialUploader() {
           previewUrl,
           width: size.width,
           height: size.height,
-          mode: "crop",
+          mode: "fit",
           position: 50,
           title: titleFromFile(file),
         });
@@ -110,28 +110,31 @@ export function MaterialUploader() {
     try {
       for (const [index, item] of items.entries()) {
         setBusy(`Đang xử lý ảnh ${index + 1}/${items.length}...`);
-        const blob = await processImageToJpeg(item.file, item.mode, item.position);
-        const processed = new File([blob], `${titleFromFile(item.file)}-916.jpg`, { type: "image/jpeg" });
-        const [original, converted] = await Promise.all([
-          uploadFile(item.file, "image"),
-          uploadFile(processed, "image"),
-        ]);
+        const original = await uploadFile(item.file, "image");
+        let processedFileId = original.id;
+        if (item.mode === "crop") {
+          const blob = await processImageToJpeg(item.file, item.mode, item.position);
+          const processed = new File([blob], `${titleFromFile(item.file)}-916.jpg`, { type: "image/jpeg" });
+          processedFileId = (await uploadFile(processed, "image")).id;
+        }
         payload.push({
           title: item.title.trim(),
           description: "",
           originalFileId: original.id,
-          processedFileId: converted.id,
+          processedFileId,
           fitMode: item.mode,
           cropPosition: item.position,
           originalWidth: item.width,
           originalHeight: item.height,
+          processedWidth: item.mode === "crop" ? TARGET_WIDTH : item.width,
+          processedHeight: item.mode === "crop" ? TARGET_HEIGHT : item.height,
         });
       }
       setBusy("Đang lưu...");
       const result = await createMaterialsAction({ items: payload, publishNow });
       if (!result.ok) throw new Error(result.error.message);
       toast.success(
-        publishNow ? `Đã đăng ${result.data.count} ảnh 9:16.` : `Đã lưu ${result.data.count} ảnh vào nháp.`,
+        publishNow ? `Đã đăng ${result.data.count} ảnh tư liệu.` : `Đã lưu ${result.data.count} ảnh vào nháp.`,
       );
       router.push("/admin/materials");
     } catch (error) {
@@ -145,8 +148,8 @@ export function MaterialUploader() {
       <Card className="flex flex-col gap-3">
         <h2 className="text-h3 font-semibold text-ink">Chọn ảnh nguồn</h2>
         <p className="text-sm text-body">
-          Mỗi ảnh được xuất thành JPEG 1080×{TARGET_HEIGHT} ({TARGET_WIDTH}px ngang). Bạn chọn Crop hoặc Fit và căn vị
-          trí cho từng ảnh bên dưới.
+          Ảnh Crop được xuất thành JPEG 1080×{TARGET_HEIGHT}; ảnh Fit giữ nguyên tỉ lệ gốc, không thêm viền đen. Chọn
+          cách xử lý cho từng ảnh bên dưới.
         </p>
         <Button asChild variant="secondary" loading={busy === "pick"}>
           <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
@@ -177,12 +180,17 @@ export function MaterialUploader() {
           {items.map((item, index) => (
             <li key={item.key}>
               <Card className="flex gap-3">
-                <div className="w-24 shrink-0 self-start overflow-hidden rounded-md border border-line bg-night">
+                <div
+                  className={cn(
+                    "w-24 shrink-0 self-start overflow-hidden rounded-md border border-line bg-surface",
+                    item.mode === "crop" && "aspect-[9/16]",
+                  )}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
                   <img
                     src={item.previewUrl}
                     alt=""
-                    className={cn("aspect-[9/16] w-full", item.mode === "crop" ? "object-cover" : "object-contain")}
+                    className={cn("w-full", item.mode === "crop" ? "size-full object-cover" : "block h-auto")}
                     style={item.mode === "crop" ? { objectPosition: `50% ${item.position}%` } : undefined}
                   />
                 </div>
@@ -235,7 +243,7 @@ export function MaterialUploader() {
                       />
                     </div>
                   ) : (
-                    <p className="text-caption text-muted">Ảnh được giữ trọn vẹn trên nền tối.</p>
+                    <p className="text-caption text-muted">Ảnh giữ nguyên tỉ lệ gốc, không thêm viền.</p>
                   )}
                 </div>
               </Card>
@@ -262,7 +270,7 @@ export function MaterialUploader() {
         loading={busy !== null}
         onClick={submit}
       >
-        {busy ?? `Tải lên ${items.length || ""} ảnh 9:16`}
+        {busy ?? `Tải lên ${items.length || ""} ảnh`}
       </Button>
     </div>
   );

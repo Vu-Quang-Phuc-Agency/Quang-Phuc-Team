@@ -5,6 +5,7 @@
  */
 import {
   boolean,
+  customType,
   index,
   integer,
   jsonb,
@@ -16,6 +17,12 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => "bytea",
+  toDriver: (value) => Buffer.from(value),
+  fromDriver: (value) => new Uint8Array(value),
+});
 
 const timestamps = {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -210,6 +217,12 @@ export const files = pgTable(
   },
   (t) => [index("files_uploaded_by_idx").on(t.uploadedBy)],
 );
+
+export const fileBlobs = pgTable("file_blobs", {
+  key: text().primaryKey(),
+  data: bytea().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
 
 export const levels = pgTable("levels", {
   id: uuid().primaryKey().defaultRandom(),
@@ -591,12 +604,14 @@ export const memberApplications = pgTable(
     zaloPhone: text().notNull(),
     zaloName: text().notNull(),
     contactEmail: text().notNull().default(""),
-    department: text().notNull(),
+    capcutId: text().notNull().default(""),
+    tiktok: text().notNull().default(""),
+    department: text().notNull().default(""),
     skills: jsonb().$type<string[]>().notNull().default([]),
     otherSkills: text().notNull().default(""),
-    capcutExperience: text().notNull(),
-    availability: text().notNull(),
-    reason: text().notNull(),
+    capcutExperience: text().notNull().default(""),
+    availability: text().notNull().default(""),
+    reason: text().notNull().default(""),
     introduction: text().notNull().default(""),
     status: memberApplicationStatus().notNull().default("PENDING_APPROVAL"),
     adminMessage: text().notNull().default(""),

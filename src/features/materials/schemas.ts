@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const MATERIAL_FIT_LABEL = {
   crop: "Crop — cắt lấp đầy khung",
-  fit: "Fit — giữ toàn bộ ảnh, thêm nền",
+  fit: "Fit — giữ toàn bộ ảnh, không thêm nền",
 } as const;
 
 export const MATERIAL_STATUS_LABEL = {
@@ -20,6 +20,8 @@ export const materialUploadItemSchema = z.object({
   cropPosition: z.coerce.number().int().min(0).max(100).default(50),
   originalWidth: z.coerce.number().int().min(0).max(20000).default(0),
   originalHeight: z.coerce.number().int().min(0).max(20000).default(0),
+  processedWidth: z.coerce.number().int().min(0).max(20000).default(1080),
+  processedHeight: z.coerce.number().int().min(0).max(20000).default(1920),
   sourceKey: z.string().trim().max(120).optional(),
 });
 export type MaterialUploadItem = z.output<typeof materialUploadItemSchema>;

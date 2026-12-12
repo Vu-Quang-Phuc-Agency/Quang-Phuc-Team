@@ -5,7 +5,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { BrandMark } from "@/features/auth/components/brand-mark";
 import { APP_NAME } from "@/lib/copy";
 import { cn } from "@/lib/utils";
-import { ADMIN_NAV, isActive, LIBRARY_NAV, MAIN_NAV, type NavItem } from "./nav-config";
+import { ADMIN_NAV, isActive, LIBRARY_NAV, SIDEBAR_MAIN_NAV, type NavItem } from "./nav-config";
 import type { ShellUser } from "./app-shell";
 
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
@@ -42,7 +42,7 @@ export function Sidebar({ user }: { user: ShellUser }) {
       <nav aria-label="Điều hướng chính" className="flex flex-1 flex-col overflow-y-auto px-3 py-3">
         <p className="mb-1.5 px-3 text-caption font-semibold text-muted">Cá nhân</p>
         <div className="flex flex-col gap-0.5">
-          {MAIN_NAV.map((item) => (
+          {SIDEBAR_MAIN_NAV.map((item) => (
             <NavLink key={item.href} item={item} pathname={pathname} />
           ))}
         </div>

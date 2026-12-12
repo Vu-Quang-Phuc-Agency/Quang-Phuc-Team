@@ -237,7 +237,7 @@ export function DashboardView() {
             <Clapperboard className="size-3.5" aria-hidden /> {d.publishedGuides} video hướng dẫn
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Images className="size-3.5" aria-hidden /> {d.publishedMaterials} ảnh 9:16
+            <Images className="size-3.5" aria-hidden /> {d.publishedMaterials} ảnh tư liệu
           </span>
           <span className="inline-flex items-center gap-1.5">
             <BookMarked className="size-3.5" aria-hidden /> {d.publishedArticles} bài viết

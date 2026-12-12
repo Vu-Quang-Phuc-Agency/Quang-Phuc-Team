@@ -3,22 +3,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Eye, EyeOff, Send, ShieldCheck, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
-import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
+import { FieldError, Input, Label } from "@/components/ui/input";
 import type { ThongtinFormSettings } from "@/lib/thongtin-config";
 import { submitApplicationAction } from "../actions";
-import {
-  APPLICATION_STATUS_LABEL,
-  AVAILABILITY_OPTIONS,
-  CAPCUT_EXPERIENCE_OPTIONS,
-  SKILL_OPTIONS,
-  createApplicationSchema,
-  type CreateApplicationInput,
-} from "../schemas";
+import { APPLICATION_STATUS_LABEL, createApplicationSchema, type CreateApplicationInput } from "../schemas";
 
 type Submitted = { code: string };
 
@@ -42,7 +35,6 @@ export function PublicRegistrationForm({ settings }: { settings: ThongtinFormSet
   const successRef = useRef<HTMLDivElement>(null);
   const {
     register,
-    control,
     handleSubmit,
     setError,
     setValue,
@@ -58,13 +50,8 @@ export function PublicRegistrationForm({ settings }: { settings: ThongtinFormSet
       zaloPhone: "",
       zaloName: "",
       contactEmail: "",
-      department: settings.departments[0] ?? "",
-      skills: [],
-      otherSkills: "",
-      capcutExperience: "",
-      availability: "",
-      reason: "",
-      introduction: "",
+      capcutId: "",
+      tiktok: "",
       confirmed: false,
       agreed: false,
       website: "",
@@ -267,6 +254,34 @@ export function PublicRegistrationForm({ settings }: { settings: ThongtinFormSet
               />
               <FieldError id="reg-zalo-name-error">{errors.zaloName?.message}</FieldError>
             </div>
+            <div>
+              <Label htmlFor="reg-capcut-id">CapCut ID</Label>
+              <Input
+                id="reg-capcut-id"
+                autoCapitalize="none"
+                autoCorrect="off"
+                placeholder="vd: quangphuc.capcut"
+                aria-invalid={Boolean(errors.capcutId)}
+                aria-describedby="reg-capcut-id-error"
+                {...register("capcutId")}
+              />
+              <FieldError id="reg-capcut-id-error">{errors.capcutId?.message}</FieldError>
+            </div>
+            <div>
+              <Label htmlFor="reg-tiktok">TikTok</Label>
+              <Input
+                id="reg-tiktok"
+                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                placeholder="https://www.tiktok.com/@tenkenh"
+                aria-invalid={Boolean(errors.tiktok)}
+                aria-describedby="reg-tiktok-error"
+                {...register("tiktok")}
+              />
+              <FieldError id="reg-tiktok-error">{errors.tiktok?.message}</FieldError>
+            </div>
             {settings.optionalFields.email ? (
               <div className="sm:col-span-2">
                 <Label htmlFor="reg-email">Email liên hệ (không bắt buộc)</Label>
@@ -284,142 +299,6 @@ export function PublicRegistrationForm({ settings }: { settings: ThongtinFormSet
               </div>
             ) : null}
           </div>
-        </Section>
-
-        <Section
-          title="Thông tin tham gia"
-          description="Chọn nhóm phù hợp và cho ban quản trị biết bạn có thể hỗ trợ gì."
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="reg-department">Nhóm / bộ phận mong muốn</Label>
-              <Select
-                id="reg-department"
-                aria-invalid={Boolean(errors.department)}
-                aria-describedby="reg-department-error"
-                {...register("department")}
-              >
-                {settings.departments.map((department) => (
-                  <option key={department} value={department}>
-                    {department}
-                  </option>
-                ))}
-              </Select>
-              <FieldError id="reg-department-error">{errors.department?.message}</FieldError>
-            </div>
-            <div>
-              <Label htmlFor="reg-experience">Kinh nghiệm CapCut</Label>
-              <Select
-                id="reg-experience"
-                aria-invalid={Boolean(errors.capcutExperience)}
-                aria-describedby="reg-experience-error"
-                {...register("capcutExperience")}
-              >
-                <option value="">Chọn mức kinh nghiệm</option>
-                {CAPCUT_EXPERIENCE_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </Select>
-              <FieldError id="reg-experience-error">{errors.capcutExperience?.message}</FieldError>
-            </div>
-            <div className="sm:col-span-2">
-              <Label htmlFor="reg-availability">Thời gian có thể tham gia</Label>
-              <Select
-                id="reg-availability"
-                aria-invalid={Boolean(errors.availability)}
-                aria-describedby="reg-availability-error"
-                {...register("availability")}
-              >
-                <option value="">Chọn thời gian</option>
-                {AVAILABILITY_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </Select>
-              <FieldError id="reg-availability-error">{errors.availability?.message}</FieldError>
-            </div>
-          </div>
-
-          <fieldset>
-            <legend className="mb-3 text-sm font-semibold text-ink">Kỹ năng hiện có (có thể chọn nhiều)</legend>
-            <Controller
-              control={control}
-              name="skills"
-              render={({ field }) => (
-                <div className="flex flex-wrap gap-2">
-                  {SKILL_OPTIONS.map((skill) => {
-                    const checked = (field.value ?? []).includes(skill);
-                    return (
-                      <label
-                        key={skill}
-                        className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
-                          checked ? "border-brand bg-brand-tint text-brand-ink" : "border-line bg-card text-body"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-[var(--color-brand-strong)]"
-                          checked={checked}
-                          onChange={() => {
-                            const next = checked
-                              ? (field.value ?? []).filter((item) => item !== skill)
-                              : [...(field.value ?? []), skill];
-                            field.onChange(next);
-                          }}
-                        />
-                        {skill}
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            />
-          </fieldset>
-
-          {settings.optionalFields.otherSkills ? (
-            <div>
-              <Label htmlFor="reg-other-skills">Kỹ năng khác (không bắt buộc)</Label>
-              <Input
-                id="reg-other-skills"
-                placeholder="vd: Motion graphic, chụp ảnh sản phẩm…"
-                aria-invalid={Boolean(errors.otherSkills)}
-                aria-describedby="reg-other-skills-error"
-                {...register("otherSkills")}
-              />
-              <FieldError id="reg-other-skills-error">{errors.otherSkills?.message}</FieldError>
-            </div>
-          ) : null}
-
-          <div>
-            <Label htmlFor="reg-reason">Vì sao bạn muốn tham gia?</Label>
-            <Textarea
-              id="reg-reason"
-              rows={4}
-              placeholder="Chia sẻ mục tiêu, điều bạn muốn học và cách bạn có thể đóng góp…"
-              aria-invalid={Boolean(errors.reason)}
-              aria-describedby="reg-reason-error"
-              {...register("reason")}
-            />
-            <FieldError id="reg-reason-error">{errors.reason?.message}</FieldError>
-          </div>
-
-          {settings.optionalFields.introduction ? (
-            <div>
-              <Label htmlFor="reg-introduction">Giới thiệu bản thân (không bắt buộc)</Label>
-              <Textarea
-                id="reg-introduction"
-                rows={3}
-                placeholder="Kinh nghiệm, sản phẩm đã làm hoặc link portfolio…"
-                aria-invalid={Boolean(errors.introduction)}
-                aria-describedby="reg-introduction-error"
-                {...register("introduction")}
-              />
-              <FieldError id="reg-introduction-error">{errors.introduction?.message}</FieldError>
-            </div>
-          ) : null}
         </Section>
 
         <div className="flex flex-col gap-3 border-t border-line-soft pt-5">

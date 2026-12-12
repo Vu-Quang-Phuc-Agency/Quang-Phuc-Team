@@ -255,7 +255,7 @@ export default async function ThongTinPage() {
 
       <section id="tra-cuu" className="scroll-mt-24 border-t border-line bg-card/40">
         <div className="mx-auto w-full max-w-[760px] px-4 py-12 sm:px-6 lg:px-8">
-          <ApplicationLookup settings={settings} />
+          <ApplicationLookup />
         </div>
       </section>
 

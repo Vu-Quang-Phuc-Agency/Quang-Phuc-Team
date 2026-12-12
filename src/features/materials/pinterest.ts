@@ -137,7 +137,7 @@ function toImage(pin: PinterestPin, fallbackSourceUrl: string): PinterestImage |
   return {
     sourceKey: `pinterest:${key}`,
     imageUrl,
-    title: plainText(pin.title || pin.grid_title || pin.seo_alt_text || pin.auto_alt_text, "Pinterest 9:16"),
+    title: plainText(pin.title || pin.grid_title || pin.seo_alt_text || pin.auto_alt_text, "Pinterest"),
     sourceUrl: sourcePath ? `https://www.pinterest.com${sourcePath}` : fallbackSourceUrl,
   };
 }
@@ -309,7 +309,7 @@ async function fetchBoardRss(boardPath: string): Promise<PinterestFeedResult | n
     images.push({
       sourceKey: `pinterest:${key}`,
       imageUrl: normalized,
-      title: plainText(decodeEntities(title), `Pinterest 9:16 ${index + 1}`),
+      title: plainText(decodeEntities(title), `Pinterest ${index + 1}`),
       sourceUrl: link || "https://www.pinterest.com",
     });
   }
@@ -338,7 +338,7 @@ function fallbackImagesFromHtml(html: string, sourceUrl: string): PinterestImage
     images.push({
       sourceKey: `pinterest:${key}`,
       imageUrl: `https://i.pinimg.com/1200x/${match[1]}/${match[2]}/${match[3]}/${key}.${match[5]}`,
-      title: `Pinterest 9:16 ${images.length + 1}`,
+      title: `Pinterest ${images.length + 1}`,
       sourceUrl,
     });
     if (images.length >= PINTEREST_SCAN_LIMIT) break;

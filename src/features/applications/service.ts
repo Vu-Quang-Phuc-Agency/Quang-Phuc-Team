@@ -2,7 +2,13 @@ import "server-only";
 import { and, asc, desc, eq, ilike, ne, or } from "drizzle-orm";
 import { auth, toSyntheticEmail, type SessionUser } from "@/lib/auth";
 import { db } from "@/db";
-import { memberApplicationEvents, memberApplications, users, type MemberApplicationStatus } from "@/db/schema";
+import {
+  memberApplicationEvents,
+  memberApplications,
+  tiktokChannels,
+  users,
+  type MemberApplicationStatus,
+} from "@/db/schema";
 import { writeAudit } from "@/lib/audit";
 import { AppError } from "@/lib/errors";
 import { getThongtinFormSettings } from "@/lib/form-settings";
@@ -10,6 +16,7 @@ import { notifyAdmins, notifyUsers } from "@/lib/notify";
 import { hashPassword } from "@/lib/password";
 import { generatePublicCode } from "@/lib/public-code";
 import { emit } from "@/lib/realtime";
+import { parseTikTokHandle } from "@/lib/tiktok-link";
 import {
   APPLICATION_UPDATE_FIELDS,
   type ApplicationUpdateField,
@@ -27,13 +34,8 @@ const SAFE_COLUMNS = {
   zaloPhone: memberApplications.zaloPhone,
   zaloName: memberApplications.zaloName,
   contactEmail: memberApplications.contactEmail,
-  department: memberApplications.department,
-  skills: memberApplications.skills,
-  otherSkills: memberApplications.otherSkills,
-  capcutExperience: memberApplications.capcutExperience,
-  availability: memberApplications.availability,
-  reason: memberApplications.reason,
-  introduction: memberApplications.introduction,
+  capcutId: memberApplications.capcutId,
+  tiktok: memberApplications.tiktok,
   status: memberApplications.status,
   adminMessage: memberApplications.adminMessage,
   requestedFields: memberApplications.requestedFields,
@@ -42,6 +44,11 @@ const SAFE_COLUMNS = {
   createdAt: memberApplications.createdAt,
   updatedAt: memberApplications.updatedAt,
 } as const;
+
+function normalizeTikTokProfile(value: string): string {
+  const handle = parseTikTokHandle(value);
+  return handle ? `https://www.tiktok.com/@${handle}` : value.trim();
+}
 
 function escapeLike(value: string): string {
   return value.replace(/[%_\\]/g, "\\$&");
@@ -111,13 +118,8 @@ export async function submitApplication(input: CreateApplicationInput) {
           zaloPhone: input.zaloPhone,
           zaloName: input.zaloName,
           contactEmail: input.contactEmail,
-          department: input.department,
-          skills: input.skills,
-          otherSkills: input.otherSkills,
-          capcutExperience: input.capcutExperience,
-          availability: input.availability,
-          reason: input.reason,
-          introduction: input.introduction,
+          capcutId: input.capcutId,
+          tiktok: normalizeTikTokProfile(input.tiktok),
         })
         .returning({
           id: memberApplications.id,
@@ -184,13 +186,8 @@ export async function lookupApplication(input: { code: string; password: string 
     zaloPhone: application.zaloPhone,
     zaloName: application.zaloName,
     contactEmail: application.contactEmail,
-    department: application.department,
-    skills: application.skills,
-    otherSkills: application.otherSkills,
-    capcutExperience: application.capcutExperience,
-    availability: application.availability,
-    reason: application.reason,
-    introduction: application.introduction,
+    capcutId: application.capcutId,
+    tiktok: application.tiktok,
     status: application.status,
     adminMessage: application.adminMessage,
     requestedFields: requestedFieldList(application.requestedFields),
@@ -214,12 +211,6 @@ export async function updateApplication(input: UpdateApplicationInput) {
   const value = (field: ApplicationUpdateField) => input[field];
 
   for (const field of requested) {
-    if (field === "skills") {
-      if (input.skills === undefined)
-        throw new AppError("VALIDATION_ERROR", undefined, { skills: "Hãy chọn kỹ năng." });
-      patch.skills = input.skills;
-      continue;
-    }
     const next = value(field);
     if (next === undefined) {
       throw new AppError("VALIDATION_ERROR", undefined, { [field]: "Thông tin này cần được bổ sung." });
@@ -227,7 +218,7 @@ export async function updateApplication(input: UpdateApplicationInput) {
     if (typeof next !== "string") {
       throw new AppError("VALIDATION_ERROR", undefined, { [field]: "Thông tin này chưa hợp lệ." });
     }
-    patch[field] = next;
+    patch[field] = field === "tiktok" ? normalizeTikTokProfile(next) : next;
   }
 
   const [updated] = await db
@@ -286,6 +277,7 @@ export async function listApplicationsForAdmin(input: { status: "all" | MemberAp
         ilike(memberApplications.username, pattern),
         ilike(memberApplications.phone, pattern),
         ilike(memberApplications.contactEmail, pattern),
+        ilike(memberApplications.capcutId, pattern),
       ),
     );
   }
@@ -297,7 +289,7 @@ export async function listApplicationsForAdmin(input: { status: "all" | MemberAp
       fullName: memberApplications.fullName,
       username: memberApplications.username,
       phone: memberApplications.phone,
-      department: memberApplications.department,
+      capcutId: memberApplications.capcutId,
       status: memberApplications.status,
       submittedAt: memberApplications.submittedAt,
       updatedAt: memberApplications.updatedAt,
@@ -414,6 +406,7 @@ export async function approveApplication(actor: SessionUser, id: string, message
         status: "active",
         phone: application.phone,
         contactEmail: application.contactEmail,
+        capcutId: application.capcutId,
         mustChangePassword: false,
         mustCompleteProfile: false,
       },
@@ -426,6 +419,18 @@ export async function approveApplication(actor: SessionUser, id: string, message
       accountId: created.id,
       password: application.passwordHash,
     });
+    const tiktokHandle = parseTikTokHandle(application.tiktok);
+    if (tiktokHandle) {
+      await db
+        .insert(tiktokChannels)
+        .values({
+          userId: created.id,
+          username: tiktokHandle,
+          url: `https://www.tiktok.com/@${tiktokHandle}`,
+          isPrimary: true,
+        })
+        .onConflictDoNothing();
+    }
   } catch (error) {
     if (createdUserId) {
       try {

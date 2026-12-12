@@ -227,7 +227,7 @@ Quy tắc mở khóa level: member mở được Level N+1 khi đã `completed` 
 | Chính sách & Kiến thức | `/articles` danh sách + tìm kiếm + lọc loại · `/articles/[slug]` đọc bài, media, tải tài liệu, báo lỗi |
 | Tìm kiếm toàn cục      | `/search` gộp kết quả bài học, hướng dẫn, tư liệu, bài viết · hộp thoại Ctrl K gợi ý nhanh             |
 
-> Sidebar desktop có thêm nhóm **Thư viện** (3 mục trên). Mobile vào qua khối lối tắt **Thư viện Creator** ở trang chủ, tìm kiếm toàn cục, hoặc liên kết từ nội dung.
+> Sidebar desktop có thêm nhóm **Thư viện** (3 mục trên, kèm **Trend TikTok** trỏ `/trends`). Mobile vào qua khối lối tắt **Thư viện Creator** ở trang chủ, tìm kiếm toàn cục, hoặc liên kết từ nội dung.
 
 **Admin — không gian quản trị tách riêng (`/admin/**`, desktop ưu tiên, vẫn dùng được trên mobile)**
 

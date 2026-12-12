@@ -64,9 +64,10 @@ const ADMIN: Permission[] = [
   "application:manage",
   "feedback:manage",
   "form:manage",
+  "system:settings",
 ];
 
-const OWNER: Permission[] = [...ADMIN, "admin:manage", "system:settings"];
+const OWNER: Permission[] = [...ADMIN, "admin:manage"];
 
 export const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
   owner: new Set(OWNER),

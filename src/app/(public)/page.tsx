@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Hero } from "@/features/landing/components/hero";
+import { LandingEffects } from "@/features/landing/components/landing-effects";
 import { QuickContact } from "@/features/landing/components/quick-contact";
 import { Reveal } from "@/features/landing/components/reveal";
 import {
@@ -14,24 +15,46 @@ import {
 import { SiteFooter } from "@/features/landing/components/site-footer";
 import { SiteHeader } from "@/features/landing/components/site-header";
 import { getSession } from "@/lib/session";
-import { DEFAULT_TEAM_SETTINGS, getContactUrl, getTeamSettings } from "@/lib/settings";
+import {
+  DEFAULT_SEO_SETTINGS,
+  DEFAULT_TEAM_SETTINGS,
+  getContactUrl,
+  getSeoSettings,
+  getTeamSettings,
+} from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: { absolute: "CapCut là gì? Cẩm nang dựng video ngắn & gia nhập team AGC · Quang Phúc" },
-  description:
-    "Phân tích CapCut từ A–Z và hướng dẫn gia nhập team AGC Quang Phúc: mã AGC, mã giới thiệu, quy trình đăng ký Creator, cùng những lưu ý khi dùng CapCut.",
-  robots: { index: true, follow: true },
-  openGraph: {
-    title: "CapCut là gì? Cẩm nang dựng video ngắn & team AGC",
-    description:
-      "Hiểu CapCut để dựng video nhanh và đúng chuẩn, đồng thời xem cách gia nhập team AGC Quang Phúc. Nội dung bởi Agency Quang Phúc.",
-    type: "website",
-    locale: "vi_VN",
-    images: [{ url: "/brand/logo-full.png", width: 512, height: 512, alt: "Agency Quang Phúc" }],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSeoSettings().catch(() => DEFAULT_SEO_SETTINGS);
+  const keywords = seo.keywords
+    .split(",")
+    .map((keyword) => keyword.trim())
+    .filter(Boolean);
+  const image = seo.image || "/brand/logo-full.png";
+
+  return {
+    title: { absolute: seo.title },
+    description: seo.description,
+    keywords,
+    alternates: { canonical: "/" },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: seo.title,
+      description: seo.description,
+      siteName: seo.siteName,
+      type: "website",
+      locale: "vi_VN",
+      images: [{ url: image, alt: seo.siteName }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: seo.title,
+      description: seo.description,
+      images: [image],
+    },
+  };
+}
 
 export default async function LandingPage() {
   const [session, contactUrl, team] = await Promise.all([
@@ -40,6 +63,7 @@ export default async function LandingPage() {
     getTeamSettings().catch(() => DEFAULT_TEAM_SETTINGS),
   ]);
   const signedIn = Boolean(session);
+  const heroContactUrl = contactUrl || team.zaloUrl || team.facebookUrl || "/thongtin";
 
   return (
     <main className="relative isolate min-h-dvh overflow-x-clip bg-bg">
@@ -50,7 +74,7 @@ export default async function LandingPage() {
       </div>
 
       <SiteHeader signedIn={signedIn} />
-      <Hero signedIn={signedIn} />
+      <Hero signedIn={signedIn} contactUrl={heroContactUrl} />
       <Reveal>
         <TeamJoinSection
           agcCode={team.agcCode}
@@ -82,6 +106,7 @@ export default async function LandingPage() {
       <Reveal>
         <SiteFooter signedIn={signedIn} contactUrl={contactUrl} />
       </Reveal>
+      <LandingEffects />
       <QuickContact
         contactUrl={contactUrl}
         facebookUrl={team.facebookUrl}

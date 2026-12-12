@@ -11,6 +11,14 @@ import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { getMaterialAction } from "../actions";
 
+function withoutSourceLine(description: string) {
+  return description
+    .split(/\r?\n/)
+    .filter((line) => !/^nguồn:\s*https?:\/\//i.test(line.trim()))
+    .join("\n")
+    .trim();
+}
+
 export function MaterialDetail({ id }: { id: string }) {
   const query = useQuery({
     queryKey: ["material", id],
@@ -20,7 +28,7 @@ export function MaterialDetail({ id }: { id: string }) {
   if (query.isPending) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-        <Skeleton className="aspect-[9/16] w-full rounded-lg" />
+        <Skeleton className="aspect-[3/4] w-full rounded-lg" />
         <Skeleton className="h-8 w-2/3" />
       </div>
     );
@@ -44,6 +52,7 @@ export function MaterialDetail({ id }: { id: string }) {
 
   const material = query.data;
   const fileUrl = `/api/files/${material.processedFileId}`;
+  const description = withoutSourceLine(material.description);
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
@@ -62,12 +71,12 @@ export function MaterialDetail({ id }: { id: string }) {
         />
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-line bg-night shadow-card">
+      <div className="mx-auto w-fit max-w-full overflow-hidden rounded-lg border border-line bg-surface shadow-card">
         {material.processedFileId ? (
           // eslint-disable-next-line @next/next/no-img-element -- our own file route
-          <img src={fileUrl} alt={material.title} className="aspect-[9/16] w-full object-contain" />
+          <img src={fileUrl} alt={material.title} className="block max-h-[72vh] w-auto max-w-full object-contain" />
         ) : (
-          <div className="flex aspect-[9/16] items-center justify-center text-white/60">
+          <div className="flex aspect-[3/4] w-72 items-center justify-center text-muted">
             <ImageIcon className="size-10" aria-hidden />
           </div>
         )}
@@ -88,15 +97,13 @@ export function MaterialDetail({ id }: { id: string }) {
         <p className="mt-1 text-caption text-muted">
           {material.processedWidth}×{material.processedHeight} · Cập nhật {formatRelative(material.updatedAt)}
         </p>
-        {material.description ? (
-          <p className="mt-2 text-sm whitespace-pre-line text-body">{material.description}</p>
-        ) : null}
+        {description ? <p className="mt-2 text-sm whitespace-pre-line text-body">{description}</p> : null}
       </div>
 
       <Button asChild size="lg" className="w-full">
         <a href={`${fileUrl}?download=1`} download>
           <Download aria-hidden />
-          Tải ảnh 9:16
+          Tải ảnh
         </a>
       </Button>
     </div>

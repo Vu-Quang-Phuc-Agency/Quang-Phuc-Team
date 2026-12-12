@@ -1,26 +1,24 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Images, RefreshCw } from "lucide-react";
+import { Images, RefreshCw, Settings } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input, Label } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toaster";
 import { uploadFile } from "@/lib/upload";
-import { createMaterialsAction, resolvePinterestImportAction, setPinterestBoardUrlAction } from "../actions";
-import { imageDimensions, processImageToJpeg, type FitMode } from "../process-image";
+import { createMaterialsAction, resolvePinterestImportAction } from "../actions";
+import { imageDimensions } from "../process-image";
 import type { MaterialUploadItem } from "../schemas";
 
-type Summary = { added: number; skipped: number; failed: number; remaining: number };
+type Summary = { added: number; skipped: number; failed: number; remaining: number; sourceErrors: number };
 
-export function PinterestImportSheet({ configuredUrl }: { configuredUrl: string }) {
+export function PinterestImportSheet({ sources }: { sources: string[] }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [boardUrl, setBoardUrl] = useState(configuredUrl);
-  const [mode, setMode] = useState<FitMode>("crop");
   const [publishNow, setPublishNow] = useState(true);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState("");
@@ -29,36 +27,33 @@ export function PinterestImportSheet({ configuredUrl }: { configuredUrl: string 
   const cancelRef = useRef(false);
 
   async function start() {
-    if (!boardUrl.trim()) {
-      toast.error("Hãy dán link Pinterest trước.");
+    if (sources.length === 0) {
+      toast.error("Chưa cấu hình nguồn Pinterest. Hãy thêm nguồn trong Cài đặt.");
       return;
     }
     cancelRef.current = false;
     setBusy(true);
     setSummary(null);
     setProgress({ done: 0, total: 0 });
-    setPhase("Đang lưu link Pinterest...");
+    setPhase(`Đang lấy ảnh từ ${sources.length} nguồn Pinterest...`);
 
-    const saved = await setPinterestBoardUrlAction({ value: boardUrl });
-    if (!saved.ok) {
-      toast.error(saved.error.message);
-      setBusy(false);
-      return;
-    }
-    setBoardUrl(saved.data.value);
-
-    setPhase("Đang lấy danh sách ảnh từ Pinterest...");
     const resolved = await resolvePinterestImportAction({});
     if (!resolved.ok) {
       toast.error(resolved.error.message);
       setBusy(false);
+      setPhase("");
       return;
     }
 
-    const { images, skipped: alreadyImported, remaining, truncated } = resolved.data;
+    const { images, skipped: alreadyImported, remaining, truncated, failedSources } = resolved.data;
+    if (failedSources.length > 0) {
+      toast.error(
+        `${failedSources.length}/${resolved.data.sourceCount} nguồn Pinterest bị lỗi. Hệ thống vẫn tiếp tục với các nguồn còn lại.`,
+      );
+    }
     if (images.length === 0) {
-      setSummary({ added: 0, skipped: alreadyImported, failed: 0, remaining });
-      toast.info(alreadyImported > 0 ? "Tất cả ảnh trong board đã có trong kho." : "Board chưa có ảnh nào.");
+      setSummary({ added: 0, skipped: alreadyImported, failed: 0, remaining, sourceErrors: failedSources.length });
+      toast.info(alreadyImported > 0 ? "Tất cả ảnh từ các nguồn đã có trong kho." : "Các nguồn chưa có ảnh mới.");
       setBusy(false);
       setPhase("");
       return;
@@ -93,21 +88,18 @@ export function PinterestImportSheet({ configuredUrl }: { configuredUrl: string 
           const key = image.sourceKey.replace(/[^a-z0-9]+/gi, "-").slice(-40);
           const originalFile = new File([blob], `pinterest-${key}.${ext}`, { type: blob.type });
           const dimensions = await imageDimensions(originalFile);
-          const processedBlob = await processImageToJpeg(originalFile, mode, 50);
-          const processedFile = new File([processedBlob], `pinterest-${key}-916.jpg`, { type: "image/jpeg" });
-          const [original, processed] = await Promise.all([
-            uploadFile(originalFile, "image"),
-            uploadFile(processedFile, "image"),
-          ]);
+          const uploaded = await uploadFile(originalFile, "image");
           payload.push({
             title: image.title,
             description: `Nguồn: ${image.sourceUrl}`.slice(0, 1000),
-            originalFileId: original.id,
-            processedFileId: processed.id,
-            fitMode: mode,
+            originalFileId: uploaded.id,
+            processedFileId: uploaded.id,
+            fitMode: "fit",
             cropPosition: 50,
             originalWidth: dimensions.width,
             originalHeight: dimensions.height,
+            processedWidth: dimensions.width,
+            processedHeight: dimensions.height,
             sourceKey: image.sourceKey,
           });
         } catch {
@@ -125,7 +117,7 @@ export function PinterestImportSheet({ configuredUrl }: { configuredUrl: string 
       return;
     }
 
-    const next: Summary = { added, skipped, failed, remaining };
+    const next: Summary = { added, skipped, failed, remaining, sourceErrors: failedSources.length };
     setSummary(next);
     setProgress({ done: 0, total: 0 });
     setBusy(false);
@@ -139,7 +131,7 @@ export function PinterestImportSheet({ configuredUrl }: { configuredUrl: string 
       toast.info("Không có ảnh mới để thêm.");
     }
     if (truncated) {
-      toast.info("Nguồn Pinterest có hơn 1.000 ảnh; hệ thống chỉ quét 1.000 ảnh gần nhất.");
+      toast.info("Có nguồn Pinterest hơn 1.000 ảnh; hệ thống chỉ quét 1.000 ảnh gần nhất mỗi nguồn.");
     }
   }
 
@@ -158,39 +150,34 @@ export function PinterestImportSheet({ configuredUrl }: { configuredUrl: string 
         </Button>
       }
       title="Đồng bộ ảnh Pinterest"
-      description="Dán link board hoặc trang cá nhân một lần, hệ thống tự lấy ảnh, chuẩn hoá 9:16 và bỏ qua ảnh đã có."
+      description="Lấy ảnh từ tất cả nguồn Pinterest đã cấu hình, giữ nguyên tỉ lệ gốc và bỏ qua ảnh đã có."
     >
       <div className="flex flex-col gap-4">
-        <div>
-          <Label htmlFor="pinterest-import-url">Link Pinterest</Label>
-          <Input
-            id="pinterest-import-url"
-            type="text"
-            inputMode="url"
-            autoComplete="url"
-            maxLength={500}
-            placeholder="https://pin.it/... hoặc https://www.pinterest.com/username/board/"
-            value={boardUrl}
-            disabled={busy}
-            onChange={(event) => setBoardUrl(event.target.value)}
-          />
-          <p className="mt-1.5 text-caption text-muted">
-            Nhận link board, trang cá nhân công khai hoặc link rút gọn pin.it. Ảnh gốc và ảnh 9:16 đều được lưu vào kho.
-          </p>
-        </div>
-
-        <div>
-          <p className="mb-1.5 text-caption font-medium text-body">Cách xử lý ảnh</p>
-          <SegmentedControl
-            label="Cách xử lý ảnh Pinterest"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: "crop", label: "Crop — phủ đầy" },
-              { value: "fit", label: "Fit — giữ trọn" },
-            ]}
-          />
-        </div>
+        {sources.length === 0 ? (
+          <Card className="flex flex-col items-start gap-3">
+            <p className="text-sm text-body">
+              Chưa cấu hình nguồn Pinterest. Thêm một hoặc nhiều board/trang cá nhân trong Cài đặt để bắt đầu đồng bộ.
+            </p>
+            <Button asChild variant="secondary" size="sm">
+              <Link href={"/admin/settings" as Route}>
+                <Settings aria-hidden />
+                Mở Cài đặt
+              </Link>
+            </Button>
+          </Card>
+        ) : (
+          <div>
+            <p className="text-caption font-semibold text-body">Nguồn đã cấu hình ({sources.length})</p>
+            <ul className="mt-1.5 flex flex-col gap-1 rounded-md bg-surface/60 px-3 py-2">
+              {sources.map((source) => (
+                <li key={source} className="truncate text-caption text-muted">
+                  {source}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1.5 text-caption text-muted">Thêm hoặc bớt nguồn trong Cài đặt → Nguồn Pinterest.</p>
+          </div>
+        )}
 
         <label className="flex min-h-11 items-center gap-3 rounded-md bg-surface/60 px-3 text-sm font-medium text-ink">
           <input
@@ -221,6 +208,7 @@ export function PinterestImportSheet({ configuredUrl }: { configuredUrl: string 
             <p className="text-body">
               Bỏ qua {summary.skipped} ảnh đã có
               {summary.failed > 0 ? ` · ${summary.failed} ảnh lỗi` : ""}
+              {summary.sourceErrors > 0 ? ` · ${summary.sourceErrors} nguồn lỗi` : ""}
               {summary.remaining > 0 ? ` · còn ${summary.remaining} ảnh mới` : ""}
             </p>
             {summary.remaining > 0 ? (
@@ -229,24 +217,26 @@ export function PinterestImportSheet({ configuredUrl }: { configuredUrl: string 
           </Card>
         ) : null}
 
-        <div className="flex gap-2">
-          {busy ? (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                cancelRef.current = true;
-                setPhase("Đang dừng...");
-              }}
-            >
-              Dừng
+        {sources.length > 0 ? (
+          <div className="flex gap-2">
+            {busy ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  cancelRef.current = true;
+                  setPhase("Đang dừng...");
+                }}
+              >
+                Dừng
+              </Button>
+            ) : null}
+            <Button type="button" className="flex-1" loading={busy} onClick={start}>
+              {!busy ? <RefreshCw aria-hidden /> : null}
+              {busy ? "Đang đồng bộ..." : summary ? "Đồng bộ lại" : "Bắt đầu lấy ảnh"}
             </Button>
-          ) : null}
-          <Button type="button" className="flex-1" loading={busy} onClick={start}>
-            {!busy ? <RefreshCw aria-hidden /> : null}
-            {busy ? "Đang đồng bộ..." : summary ? "Đồng bộ lại" : "Bắt đầu lấy ảnh"}
-          </Button>
-        </div>
+          </div>
+        ) : null}
       </div>
     </Sheet>
   );

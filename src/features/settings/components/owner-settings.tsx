@@ -1,17 +1,24 @@
 ﻿"use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Images, RefreshCw, ShieldCheck, UsersRound } from "lucide-react";
+import { Images, Mail, Plus, RefreshCw, Search, Send, ShieldCheck, Trash2, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input, Label } from "@/components/ui/input";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
-import { setPinterestBoardUrlAction } from "@/features/materials/actions";
+import { setPinterestSourcesAction } from "@/features/materials/actions";
 import { unwrap } from "@/lib/result";
-import { getOwnerSettingsAction, setContactUrlAction, setTeamInfoAction } from "../actions";
+import {
+  getOwnerSettingsAction,
+  sendTestEmailAction,
+  setContactUrlAction,
+  setMailSettingsAction,
+  setSeoSettingsAction,
+  setTeamInfoAction,
+} from "../actions";
 
 function ContactLinkCard({ initialValue }: { initialValue: string }) {
   const queryClient = useQueryClient();
@@ -180,10 +187,21 @@ function TeamInfoCard({
   );
 }
 
-function PinterestBoardCard({ initialValue }: { initialValue: string }) {
+function PinterestSourcesCard({ initialValues }: { initialValues: string[] }) {
   const queryClient = useQueryClient();
-  const [value, setValue] = useState(initialValue);
+  const [values, setValues] = useState(initialValues.length > 0 ? initialValues : [""]);
   const [pending, setPending] = useState(false);
+
+  function update(index: number, value: string) {
+    setValues((current) => current.map((item, itemIndex) => (itemIndex === index ? value : item)));
+  }
+
+  function remove(index: number) {
+    setValues((current) => {
+      const next = current.filter((_, itemIndex) => itemIndex !== index);
+      return next.length > 0 ? next : [""];
+    });
+  }
 
   return (
     <Card className="flex flex-col gap-3">
@@ -194,42 +212,421 @@ function PinterestBoardCard({ initialValue }: { initialValue: string }) {
         <div>
           <p className="text-sm font-semibold text-ink">Nguồn Pinterest tự động</p>
           <p className="mt-1 text-caption text-body">
-            Ảnh từ link Pinterest này sẽ được lấy tự động vào Kho tư liệu khi admin bấm “Đồng bộ Pinterest”. Ảnh trùng
-            được bỏ qua.
+            Thêm nhiều board hoặc trang cá nhân Pinterest. Hệ thống gộp ảnh từ tất cả nguồn, bỏ qua ảnh trùng, lưu ảnh
+            và nguồn vào CSDL khi admin bấm “Đồng bộ Pinterest”.
           </p>
         </div>
       </div>
       <form
-        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        className="flex flex-col gap-3"
         onSubmit={async (event) => {
           event.preventDefault();
           setPending(true);
-          const result = await setPinterestBoardUrlAction({ value });
+          const result = await setPinterestSourcesAction({ values });
           setPending(false);
           if (result.ok) {
-            setValue(result.data.value);
-            toast.success(result.data.value ? "Đã lưu link Pinterest." : "Đã tắt đồng bộ Pinterest.");
+            setValues(result.data.values.length > 0 ? result.data.values : [""]);
+            toast.success(
+              result.data.values.length > 0
+                ? `Đã lưu ${result.data.values.length} nguồn Pinterest.`
+                : "Đã tắt đồng bộ Pinterest.",
+            );
             await queryClient.invalidateQueries({ queryKey: ["owner-settings"] });
           } else toast.error(result.error.message);
         }}
       >
-        <div className="min-w-0 flex-1">
-          <Label htmlFor="pinterest-board-url">Link Pinterest</Label>
+        <div className="flex flex-col gap-2">
+          {values.map((value, index) => (
+            <div key={index} className="flex gap-2">
+              <div className="min-w-0 flex-1">
+                <Input
+                  type="text"
+                  inputMode="url"
+                  autoComplete="url"
+                  maxLength={500}
+                  aria-label={`Nguồn Pinterest ${index + 1}`}
+                  placeholder="https://pin.it/... hoặc https://www.pinterest.com/username/board/"
+                  value={value}
+                  disabled={pending}
+                  onChange={(event) => update(index, event.target.value)}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Xóa nguồn Pinterest ${index + 1}`}
+                disabled={pending}
+                onClick={() => remove(index)}
+              >
+                <Trash2 className="text-danger-ink" aria-hidden />
+              </Button>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={pending || values.length >= 20}
+            onClick={() => setValues((current) => [...current, ""])}
+          >
+            <Plus aria-hidden />
+            Thêm nguồn
+          </Button>
+          <Button type="submit" loading={pending}>
+            Lưu nguồn
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+type SeoValue = {
+  siteName: string;
+  siteUrl: string;
+  title: string;
+  description: string;
+  keywords: string;
+  image: string;
+  googleVerification: string;
+};
+
+type MailValue = {
+  enabled: boolean;
+  host: string;
+  port: string;
+  secure: boolean;
+  user: string;
+  fromName: string;
+  fromEmail: string;
+  notifyEmail: string;
+  passwordSet: boolean;
+};
+
+function SeoCard({ initialValue }: { initialValue: SeoValue }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState(initialValue);
+  const [pending, setPending] = useState(false);
+
+  const setField = (key: keyof SeoValue, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint-strong text-ink">
+          <Search className="size-4" aria-hidden />
+        </span>
+        <div>
+          <p className="text-sm font-semibold text-ink">Cài đặt SEO</p>
+          <p className="mt-1 text-caption text-body">
+            Áp dụng cho thẻ meta, tiêu đề trang chủ và ảnh chia sẻ mạng xã hội. Từ khoá cách nhau bằng dấu phẩy.
+          </p>
+        </div>
+      </div>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setPending(true);
+          const result = await setSeoSettingsAction(form);
+          setPending(false);
+          if (result.ok) {
+            setForm(result.data);
+            toast.success("Đã lưu cài đặt SEO.");
+            await queryClient.invalidateQueries({ queryKey: ["owner-settings"] });
+          } else toast.error(result.error.message);
+        }}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="seo-site-name">Tên website</Label>
+            <Input
+              id="seo-site-name"
+              maxLength={80}
+              value={form.siteName}
+              onChange={(event) => setField("siteName", event.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="seo-site-url">URL website</Label>
+            <Input
+              id="seo-site-url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              maxLength={500}
+              placeholder="https://vuquangphuc.com"
+              value={form.siteUrl}
+              onChange={(event) => setField("siteUrl", event.target.value)}
+            />
+          </div>
+        </div>
+        <div>
+          <Label htmlFor="seo-title">Tiêu đề trang chủ</Label>
           <Input
-            id="pinterest-board-url"
-            type="text"
-            inputMode="url"
-            autoComplete="url"
-            maxLength={500}
-            placeholder="https://pin.it/... hoặc https://www.pinterest.com/username/board/"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
+            id="seo-title"
+            maxLength={120}
+            value={form.title}
+            onChange={(event) => setField("title", event.target.value)}
           />
         </div>
-        <Button type="submit" loading={pending} className="sm:w-auto">
-          Lưu link
+        <div>
+          <Label htmlFor="seo-description">Mô tả SEO</Label>
+          <Textarea
+            id="seo-description"
+            maxLength={320}
+            value={form.description}
+            onChange={(event) => setField("description", event.target.value)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="seo-keywords">Từ khoá SEO</Label>
+          <Input
+            id="seo-keywords"
+            maxLength={300}
+            placeholder="CapCut, dựng video, team AGC"
+            value={form.keywords}
+            onChange={(event) => setField("keywords", event.target.value)}
+          />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="seo-image">Ảnh chia sẻ (OG)</Label>
+            <Input
+              id="seo-image"
+              type="text"
+              maxLength={500}
+              placeholder="/brand/logo-full.png"
+              value={form.image}
+              onChange={(event) => setField("image", event.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="seo-google-verification">Mã xác minh Google</Label>
+            <Input
+              id="seo-google-verification"
+              maxLength={300}
+              placeholder="Dán mã hoặc thẻ meta google-site-verification"
+              value={form.googleVerification}
+              onChange={(event) => setField("googleVerification", event.target.value)}
+            />
+          </div>
+        </div>
+        <Button type="submit" loading={pending} className="self-start">
+          Lưu cài đặt SEO
         </Button>
       </form>
+    </Card>
+  );
+}
+
+function MailCard({ initialValue }: { initialValue: MailValue }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState(initialValue);
+  const [password, setPassword] = useState("");
+  const [clearPassword, setClearPassword] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testTo, setTestTo] = useState(initialValue.notifyEmail || initialValue.fromEmail);
+
+  const setField = <K extends keyof MailValue>(key: K, value: MailValue[K]) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-start gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint-strong text-ink">
+          <Mail className="size-4" aria-hidden />
+        </span>
+        <div>
+          <p className="text-sm font-semibold text-ink">Cài đặt email (SMTP)</p>
+          <p className="mt-1 text-caption text-body">
+            Dùng để gửi email hệ thống và thông báo. Mật khẩu chỉ lưu phía server, không hiển thị lại.
+          </p>
+        </div>
+      </div>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setPending(true);
+          const result = await setMailSettingsAction({
+            enabled: form.enabled,
+            host: form.host,
+            port: form.port,
+            secure: form.secure,
+            user: form.user,
+            password: password || undefined,
+            clearPassword,
+            fromName: form.fromName,
+            fromEmail: form.fromEmail,
+            notifyEmail: form.notifyEmail,
+          });
+          setPending(false);
+          if (result.ok) {
+            setForm(result.data);
+            setPassword("");
+            setClearPassword(false);
+            if (!testTo) setTestTo(result.data.notifyEmail || result.data.fromEmail);
+            toast.success("Đã lưu cài đặt email.");
+            await queryClient.invalidateQueries({ queryKey: ["owner-settings"] });
+          } else toast.error(result.error.message);
+        }}
+      >
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <input
+              type="checkbox"
+              className="size-5 accent-brand-ink"
+              checked={form.enabled}
+              onChange={(event) => setField("enabled", event.target.checked)}
+            />
+            Bật gửi email
+          </label>
+          <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <input
+              type="checkbox"
+              className="size-5 accent-brand-ink"
+              checked={form.secure}
+              onChange={(event) => setField("secure", event.target.checked)}
+            />
+            Dùng SSL/TLS (thường là cổng 465)
+          </label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
+          <div>
+            <Label htmlFor="mail-host">SMTP host</Label>
+            <Input
+              id="mail-host"
+              maxLength={255}
+              placeholder="smtp.gmail.com"
+              value={form.host}
+              onChange={(event) => setField("host", event.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="mail-port">Cổng</Label>
+            <Input
+              id="mail-port"
+              inputMode="numeric"
+              maxLength={5}
+              placeholder="587"
+              value={form.port}
+              onChange={(event) => setField("port", event.target.value)}
+            />
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="mail-user">Tài khoản SMTP</Label>
+            <Input
+              id="mail-user"
+              autoComplete="username"
+              maxLength={255}
+              placeholder="team@example.com"
+              value={form.user}
+              onChange={(event) => setField("user", event.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="mail-password">Mật khẩu SMTP</Label>
+            <Input
+              id="mail-password"
+              type="password"
+              autoComplete="new-password"
+              maxLength={500}
+              placeholder={form.passwordSet ? "Đã lưu — để trống để giữ nguyên" : "Mật khẩu SMTP"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </div>
+        </div>
+        {form.passwordSet ? (
+          <label className="flex items-center gap-2 text-caption font-semibold text-muted">
+            <input
+              type="checkbox"
+              className="size-4 accent-brand-ink"
+              checked={clearPassword}
+              onChange={(event) => setClearPassword(event.target.checked)}
+            />
+            Xoá mật khẩu đã lưu
+          </label>
+        ) : null}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="mail-from-name">Tên người gửi</Label>
+            <Input
+              id="mail-from-name"
+              maxLength={100}
+              placeholder="Quang Phúc Team"
+              value={form.fromName}
+              onChange={(event) => setField("fromName", event.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="mail-from-email">Email người gửi</Label>
+            <Input
+              id="mail-from-email"
+              type="email"
+              autoComplete="email"
+              maxLength={254}
+              placeholder="team@example.com"
+              value={form.fromEmail}
+              onChange={(event) => setField("fromEmail", event.target.value)}
+            />
+          </div>
+        </div>
+        <div>
+          <Label htmlFor="mail-notify-email">Email nhận thông báo</Label>
+          <Input
+            id="mail-notify-email"
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            placeholder="admin@example.com"
+            value={form.notifyEmail}
+            onChange={(event) => setField("notifyEmail", event.target.value)}
+          />
+        </div>
+        <Button type="submit" loading={pending} className="self-start">
+          Lưu cài đặt email
+        </Button>
+      </form>
+
+      <form
+        className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:items-end"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setTesting(true);
+          const result = await sendTestEmailAction({ to: testTo });
+          setTesting(false);
+          if (result.ok) toast.success(`Đã gửi email thử tới ${result.data.to}.`);
+          else toast.error(result.error.message);
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <Label htmlFor="mail-test-to">Gửi email thử</Label>
+          <Input
+            id="mail-test-to"
+            type="email"
+            maxLength={254}
+            placeholder="Để trống để gửi tới email nhận thông báo"
+            value={testTo}
+            onChange={(event) => setTestTo(event.target.value)}
+          />
+        </div>
+        <Button type="submit" variant="secondary" loading={testing} className="sm:w-auto">
+          <Send aria-hidden />
+          Gửi thử
+        </Button>
+      </form>
+      <p className="text-caption text-muted">Lưu cài đặt trước khi gửi thử để dùng cấu hình mới nhất.</p>
     </Card>
   );
 }
@@ -253,10 +650,10 @@ export function OwnerSettings() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Cài đặt"
-        description="Chỉ chủ team thấy mục này."
+        description="Cấu hình chung cho toàn hệ thống."
         action={
           <Badge variant="brand">
-            <ShieldCheck aria-hidden /> Owner
+            <ShieldCheck aria-hidden /> Quản trị
           </Badge>
         }
       />
@@ -270,7 +667,9 @@ export function OwnerSettings() {
           threadsUrl: query.data.threadsUrl,
         }}
       />
-      <PinterestBoardCard initialValue={query.data.pinterestBoardUrl} />
+      <SeoCard initialValue={query.data.seo} />
+      <MailCard initialValue={query.data.mail} />
+      <PinterestSourcesCard initialValues={query.data.pinterestSources} />
       <Card className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint-strong text-ink">
           <RefreshCw className="size-4" aria-hidden />

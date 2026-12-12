@@ -11,7 +11,14 @@ const SIZES = {
 export function BrandMark({ size = "md", className }: { size?: keyof typeof SIZES; className?: string }) {
   return (
     <span className={cn("relative inline-flex shrink-0", SIZES[size], className)} aria-hidden>
-      <Image src="/brand/logo-mark.png" alt="" width={256} height={256} className="size-full object-contain" />
+      <Image
+        src="/brand/logo-mark.png"
+        alt=""
+        width={256}
+        height={256}
+        loading="eager"
+        className="size-full object-contain"
+      />
     </span>
   );
 }

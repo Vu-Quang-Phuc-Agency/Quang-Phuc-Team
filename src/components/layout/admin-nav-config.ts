@@ -43,7 +43,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/lessons", label: "Bài học", icon: BookOpen },
       { href: "/admin/levels", label: "Lộ trình", icon: Layers },
       { href: "/admin/guides", label: "Hướng dẫn Edit", icon: Clapperboard },
-      { href: "/admin/materials", label: "Tư liệu 9:16", icon: Images },
+      { href: "/admin/materials", label: "Tư liệu", icon: Images },
       { href: "/admin/articles", label: "Bài viết", icon: BookMarked },
       { href: "/admin/trends", label: "Duyệt xu hướng", icon: TrendingUp },
     ],
@@ -64,7 +64,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "Hệ thống",
     items: [
       { href: "/admin/forms", label: "Biểu mẫu /thongtin", icon: SlidersHorizontal },
-      { href: "/admin/settings", label: "Cài đặt", icon: Settings, ownerOnly: true },
+      { href: "/admin/settings", label: "Cài đặt", icon: Settings },
     ],
   },
 ];

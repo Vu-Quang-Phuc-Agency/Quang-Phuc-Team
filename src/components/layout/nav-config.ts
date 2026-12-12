@@ -30,11 +30,14 @@ export const MAIN_NAV: NavItem[] = [
   { href: "/profile", label: "Hồ sơ của tôi", shortLabel: "Tôi", icon: UserRound },
 ];
 
+export const SIDEBAR_MAIN_NAV: NavItem[] = MAIN_NAV.filter((item) => item.href !== "/trends");
+
 /** Shared library modules — desktop sidebar group + home shortcuts + global search. */
 export const LIBRARY_NAV: NavItem[] = [
   { href: "/guides", label: "Hướng dẫn Edit", icon: Clapperboard },
-  { href: "/materials", label: "Kho tư liệu 9:16", icon: Images },
+  { href: "/materials", label: "Kho tư liệu", icon: Images },
   { href: "/articles", label: "Chính sách & Kiến thức", icon: BookMarked },
+  { href: "/trends", label: "Trend TikTok", icon: TrendingUp },
 ];
 
 /** Extra desktop sidebar entry for accounts that can reach the management area. */

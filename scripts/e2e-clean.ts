@@ -6,7 +6,7 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 import { inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { files, memberApplications, users } from "@/db/schema";
+import { fileBlobs, files, memberApplications, users } from "@/db/schema";
 import { E2E_ACCOUNTS, E2E_APPLICATION_USERNAMES } from "../e2e/credentials";
 import { prepareThongtinFormSettings, removeE2eFeedback } from "../e2e/cleanup-data";
 import { skipUnsafeE2eCleanup } from "../e2e/db-guard";
@@ -22,6 +22,8 @@ async function main() {
       .delete(files)
       .where(inArray(files.uploadedBy, ids))
       .returning({ storageKey: files.storageKey });
+    const dbKeys = removedFiles.filter((file) => file.storageKey.startsWith("db/")).map((file) => file.storageKey);
+    if (dbKeys.length > 0) await db.delete(fileBlobs).where(inArray(fileBlobs.key, dbKeys));
     for (const file of removedFiles) {
       await rm(path.join(process.cwd(), "storage", file.storageKey), { force: true });
     }

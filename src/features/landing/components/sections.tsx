@@ -331,7 +331,7 @@ export function TeamJoinSection({
               </ol>
             </div>
 
-            <Card className="p-5 shadow-float sm:p-6">
+            <Card data-spotlight className="p-5 shadow-float sm:p-6">
               <div className="flex items-center gap-3">
                 <IconTile icon={UserPlus} tone="brand" size="md" />
                 <div>
@@ -511,7 +511,12 @@ export function FeaturesSection() {
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon, tone, title, description }, index) => (
-            <Card key={title} className="flex h-full flex-col gap-4 p-5 transition-colors hover:border-brand/30 sm:p-6">
+            <Card
+              key={title}
+              data-spotlight
+              data-ripple
+              className="flex h-full flex-col gap-4 p-5 transition-colors hover:border-brand/30 sm:p-6"
+            >
               <IconTile icon={icon} tone={tone} size="md" />
               <div>
                 <TextReveal as="h3" variant="soft" delay={100 + index * 60} className="text-sm font-semibold text-ink">
@@ -552,7 +557,7 @@ export function WorkflowSection() {
         <ol className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
           {STEPS.map((step, index) => (
             <li key={step.title} className="relative">
-              <Card className="flex h-full flex-col gap-4 p-5">
+              <Card data-spotlight data-ripple className="flex h-full flex-col gap-4 p-5">
                 <TextReveal
                   as="span"
                   variant="soft"
@@ -634,7 +639,7 @@ export function ComparisonSection() {
 
         <div className="mt-10 grid gap-4 md:grid-cols-3">
           {AUDIENCES.map(({ icon: Icon, title, description }, index) => (
-            <Card key={title} className="flex gap-4 p-5">
+            <Card key={title} data-spotlight data-ripple className="flex gap-4 p-5">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface text-brand-ink">
                 <Icon className="size-5" aria-hidden />
               </span>

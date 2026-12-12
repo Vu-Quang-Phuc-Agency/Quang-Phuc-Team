@@ -36,7 +36,7 @@ const MEMBER_QUICK_LINKS: QuickLink[] = [
   { href: "/overview", label: "Trang chủ", hint: "Việc cần làm và tiến độ của bạn", icon: House },
   { href: "/learn", label: "Học tập", hint: "Tìm bài học theo tên hoặc level", icon: BookOpen },
   { href: "/guides", label: "Hướng dẫn Edit", hint: "Video thực hành cho creator", icon: Clapperboard },
-  { href: "/materials", label: "Kho tư liệu 9:16", hint: "Ảnh dọc 1080×1920", icon: Images },
+  { href: "/materials", label: "Kho tư liệu", hint: "Ảnh sưu tầm", icon: Images },
   { href: "/articles", label: "Chính sách & Kiến thức", hint: "Quy định và tài liệu nội bộ", icon: BookMarked },
   { href: "/trends", label: "Xu hướng", hint: "Trend CapCut và nhạc đang hot", icon: TrendingUp },
   { href: "/download", label: "Tải TikTok", hint: "Tải video, ảnh, nhạc không logo", icon: Download },
@@ -50,7 +50,7 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
   { href: "/admin/lessons", label: "Bài học", hint: "Soạn và xuất bản bài học", icon: BookOpen },
   { href: "/admin/levels", label: "Lộ trình", hint: "Quản lý level và bài bắt buộc", icon: Layers },
   { href: "/admin/guides", label: "Hướng dẫn Edit", hint: "Đăng video hướng dẫn", icon: Clapperboard },
-  { href: "/admin/materials", label: "Tư liệu 9:16", hint: "Chuẩn hoá ảnh 9:16", icon: Images },
+  { href: "/admin/materials", label: "Tư liệu", hint: "Quản lý ảnh tư liệu", icon: Images },
   { href: "/admin/articles", label: "Bài viết", hint: "Chính sách và kiến thức", icon: BookMarked },
   { href: "/admin/trends", label: "Duyệt xu hướng", hint: "Hàng chờ và nguồn quét trend", icon: TrendingUp },
   { href: "/admin/tasks", label: "Giao việc", hint: "Tạo và duyệt việc cho thành viên", icon: ClipboardList },
@@ -62,14 +62,13 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
     label: "Cài đặt",
     hint: "Giới hạn tải và cấu hình hệ thống",
     icon: Settings,
-    ownerOnly: true,
   },
 ];
 
 const GROUPS: { key: "skills" | "guides" | "materials" | "articles"; label: string; icon: LucideIcon }[] = [
   { key: "skills", label: "Bài học", icon: BookOpen },
   { key: "guides", label: "Hướng dẫn Edit", icon: Clapperboard },
-  { key: "materials", label: "Tư liệu 9:16", icon: Images },
+  { key: "materials", label: "Tư liệu", icon: Images },
   { key: "articles", label: "Chính sách & Kiến thức", icon: BookMarked },
 ];
 

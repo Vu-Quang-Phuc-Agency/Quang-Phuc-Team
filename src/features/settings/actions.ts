@@ -3,7 +3,16 @@ import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import { action } from "@/lib/action";
 import { AppError } from "@/lib/errors";
-import { getOwnerSettings, setStringSetting, SETTING_KEYS } from "@/lib/settings";
+import { sendMail } from "@/lib/mail";
+import { getMailSettings, getOwnerSettings, setBooleanSetting, setStringSetting, SETTING_KEYS } from "@/lib/settings";
+import {
+  extractGoogleVerification,
+  mailSettingsSchema,
+  normalizeHttpUrl,
+  normalizeImageReference,
+  seoSettingsSchema,
+  testEmailSchema,
+} from "./schemas";
 
 export const getOwnerSettingsAction = action({
   schema: z.object({}),
@@ -104,5 +113,141 @@ export const setTeamInfoAction = action({
       meta: values,
     });
     return values;
+  },
+});
+
+export const setSeoSettingsAction = action({
+  schema: seoSettingsSchema,
+  permission: "system:settings",
+  handler: async (input, { user }) => {
+    const siteUrl = normalizeHttpUrl(input.siteUrl);
+    if (input.siteUrl && !siteUrl) {
+      throw new AppError("VALIDATION_ERROR", "URL website chưa hợp lệ.", {
+        siteUrl: "Nhập URL bắt đầu bằng http:// hoặc https://.",
+      });
+    }
+
+    const image = normalizeImageReference(input.image);
+    if (input.image && !image) {
+      throw new AppError("VALIDATION_ERROR", "Ảnh chia sẻ chưa hợp lệ.", {
+        image: "Dùng đường dẫn nội bộ (/brand/...) hoặc URL http(s).",
+      });
+    }
+
+    const values = {
+      siteName: input.siteName,
+      siteUrl,
+      title: input.title,
+      description: input.description,
+      keywords: input.keywords,
+      image,
+      googleVerification: extractGoogleVerification(input.googleVerification),
+    };
+
+    await Promise.all([
+      setStringSetting(SETTING_KEYS.seoSiteName, values.siteName),
+      setStringSetting(SETTING_KEYS.seoSiteUrl, values.siteUrl),
+      setStringSetting(SETTING_KEYS.seoTitle, values.title),
+      setStringSetting(SETTING_KEYS.seoDescription, values.description),
+      setStringSetting(SETTING_KEYS.seoKeywords, values.keywords),
+      setStringSetting(SETTING_KEYS.seoImage, values.image),
+      setStringSetting(SETTING_KEYS.seoGoogleVerification, values.googleVerification),
+    ]);
+    await writeAudit({
+      actorId: user.id,
+      action: "settings.seo",
+      targetType: "setting",
+      targetId: "seo",
+      meta: values,
+    });
+    return values;
+  },
+});
+
+export const setMailSettingsAction = action({
+  schema: mailSettingsSchema,
+  permission: "system:settings",
+  handler: async (input, { user }) => {
+    const current = await getMailSettings();
+    const values = {
+      enabled: input.enabled,
+      host: input.host,
+      port: input.port || "587",
+      secure: input.secure,
+      user: input.user,
+      fromName: input.fromName,
+      fromEmail: input.fromEmail,
+      notifyEmail: input.notifyEmail,
+    };
+    const nextPassword = input.clearPassword ? "" : input.password ? input.password : undefined;
+    const writes: Array<Promise<void>> = [
+      setBooleanSetting(SETTING_KEYS.mailEnabled, values.enabled),
+      setStringSetting(SETTING_KEYS.mailHost, values.host),
+      setStringSetting(SETTING_KEYS.mailPort, values.port),
+      setBooleanSetting(SETTING_KEYS.mailSecure, values.secure),
+      setStringSetting(SETTING_KEYS.mailUser, values.user),
+      setStringSetting(SETTING_KEYS.mailFromName, values.fromName),
+      setStringSetting(SETTING_KEYS.mailFromEmail, values.fromEmail),
+      setStringSetting(SETTING_KEYS.mailNotifyEmail, values.notifyEmail),
+    ];
+    if (nextPassword !== undefined) {
+      writes.push(setStringSetting(SETTING_KEYS.mailPassword, nextPassword));
+    }
+    await Promise.all(writes);
+    await writeAudit({
+      actorId: user.id,
+      action: "settings.mail",
+      targetType: "setting",
+      targetId: "mail",
+      meta: {
+        ...values,
+        passwordChanged: nextPassword !== undefined && nextPassword.length > 0,
+        passwordCleared: input.clearPassword === true,
+      },
+    });
+    return {
+      ...values,
+      passwordSet: nextPassword !== undefined ? nextPassword.length > 0 : current.password.length > 0,
+    };
+  },
+});
+
+export const sendTestEmailAction = action({
+  schema: testEmailSchema,
+  permission: "system:settings",
+  handler: async (input, { user }) => {
+    const config = await getMailSettings();
+    const to = input.to || config.notifyEmail || config.fromEmail;
+    if (!to) {
+      throw new AppError("VALIDATION_ERROR", "Nhập email nhận thử hoặc cấu hình email nhận thông báo.", {
+        to: "Nhập email nhận thử.",
+      });
+    }
+
+    const sentAt = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+    try {
+      await sendMail({
+        to,
+        subject: "Email thử từ Quang Phúc Team",
+        text: `Đây là email thử từ Quang Phúc Team.\n\nThời gian gửi: ${sentAt}.\nNếu bạn nhận được email này, cấu hình SMTP đang hoạt động.`,
+        html: `<p>Đây là email thử từ <strong>Quang Phúc Team</strong>.</p><p>Thời gian gửi: ${sentAt}.<br />Nếu bạn nhận được email này, cấu hình SMTP đang hoạt động.</p>`,
+      });
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      console.error("[mail] test send failed", error);
+      throw new AppError(
+        "UPSTREAM_ERROR",
+        "Không gửi được email thử. Kiểm tra lại SMTP host, cổng, tài khoản và mật khẩu.",
+      );
+    }
+
+    await writeAudit({
+      actorId: user.id,
+      action: "settings.mail_test",
+      targetType: "setting",
+      targetId: "mail",
+      meta: { to },
+    });
+    return { to };
   },
 });

@@ -15,13 +15,8 @@ const valid = {
   zaloPhone: "0912345678",
   zaloName: "Văn A",
   contactEmail: "vana@example.com",
-  department: "Edit",
-  skills: ["Cắt ghép cơ bản"],
-  otherSkills: "",
-  capcutExperience: "Mới bắt đầu (dưới 3 tháng)",
-  availability: "Buổi tối",
-  reason: "Tôi muốn học hỏi và đóng góp cho team trong thời gian tới.",
-  introduction: "",
+  capcutId: "vana.capcut",
+  tiktok: "https://www.tiktok.com/@vana",
   confirmed: true,
   agreed: true,
   website: "",
@@ -53,6 +48,13 @@ describe("createApplicationSchema", () => {
 
   it("accepts an empty contact email", () => {
     expect(createApplicationSchema.safeParse({ ...valid, contactEmail: "" }).success).toBe(true);
+  });
+
+  it("requires a CapCut ID and a valid TikTok handle or link", () => {
+    expect(createApplicationSchema.safeParse({ ...valid, capcutId: "" }).success).toBe(false);
+    expect(createApplicationSchema.safeParse({ ...valid, tiktok: "" }).success).toBe(false);
+    expect(createApplicationSchema.safeParse({ ...valid, tiktok: "https://example.com/@vana" }).success).toBe(false);
+    expect(createApplicationSchema.safeParse({ ...valid, tiktok: "@vana" }).success).toBe(true);
   });
 });
 

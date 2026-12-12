@@ -106,7 +106,7 @@ export function AdminApplicationList() {
     return rows.filter((row) => {
       if (filter !== "all" && row.status !== filter) return false;
       if (!needle) return true;
-      return [row.code, row.fullName, row.username, row.phone, row.department].join(" ").toLowerCase().includes(needle);
+      return [row.code, row.fullName, row.username, row.phone, row.capcutId].join(" ").toLowerCase().includes(needle);
     });
   }, [rows, filter, q]);
 
@@ -179,7 +179,7 @@ export function AdminApplicationList() {
           <Input
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="Tìm theo mã, tên, tài khoản hoặc số điện thoại"
+            placeholder="Tìm theo mã, tên, tài khoản, SĐT hoặc CapCut ID"
             aria-label="Tìm hồ sơ"
             className="pl-12"
           />
@@ -234,7 +234,8 @@ export function AdminApplicationList() {
                       {row.fullName} <span className="font-normal text-muted">@{row.username}</span>
                     </p>
                     <p className="mt-0.5 truncate text-caption text-muted">
-                      {row.department} · {row.phone} · {formatRelative(row.submittedAt)}
+                      {row.phone} · {row.capcutId ? `CapCut ${row.capcutId} · ` : ""}
+                      {formatRelative(row.submittedAt)}
                     </p>
                   </div>
                   <ChevronRight className="mt-2 size-5 shrink-0 text-muted" aria-hidden />
@@ -273,18 +274,12 @@ export function AdminApplicationList() {
 
             <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
               <Info label="Tên đăng nhập" value={`@${data.username}`} />
-              <Info label="Nhóm / bộ phận" value={data.department} />
               <Info label="Số điện thoại" value={data.phone} />
               <Info label="Zalo" value={`${data.zaloName} · ${data.zaloPhone}`} />
+              <Info label="CapCut ID" value={data.capcutId || "Chưa cập nhật"} />
+              <Info label="TikTok" value={data.tiktok || "Chưa cập nhật"} />
               <Info label="Email" value={data.contactEmail || "Không có"} />
-              <Info label="Kinh nghiệm CapCut" value={data.capcutExperience} />
-              <Info label="Thời gian tham gia" value={data.availability} />
-              <Info label="Kỹ năng" value={data.skills.length > 0 ? data.skills.join(" · ") : "Chưa chọn"} />
             </dl>
-
-            <DetailText label="Lý do tham gia" value={data.reason} />
-            {data.otherSkills ? <DetailText label="Kỹ năng khác" value={data.otherSkills} /> : null}
-            {data.introduction ? <DetailText label="Giới thiệu bản thân" value={data.introduction} /> : null}
 
             {data.status === "APPROVED" && data.userId ? (
               <Button asChild variant="secondary" className="justify-start">
@@ -532,15 +527,6 @@ function Info({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="text-muted">{label}</dt>
       <dd className="mt-0.5 font-medium break-words text-ink">{value}</dd>
-    </div>
-  );
-}
-
-function DetailText({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-caption font-semibold tracking-wide text-muted uppercase">{label}</p>
-      <p className="mt-1 text-sm whitespace-pre-line text-body">{value}</p>
     </div>
   );
 }

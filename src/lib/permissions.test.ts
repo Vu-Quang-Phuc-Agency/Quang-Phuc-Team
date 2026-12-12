@@ -28,7 +28,7 @@ describe("permissions (docs/01-scope.md §3)", () => {
     expect(can(admin, "article:write")).toBe(true);
     expect(can(admin, "report:manage")).toBe(true);
     expect(can(admin, "admin:manage")).toBe(false);
-    expect(can(admin, "system:settings")).toBe(false);
+    expect(can(admin, "system:settings")).toBe(true);
   });
 
   it("owner can do everything; unknown roles nothing", () => {

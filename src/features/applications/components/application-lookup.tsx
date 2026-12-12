@@ -3,21 +3,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, ClipboardList, Eye, EyeOff, History, Search, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
+import { FieldError, Input, Label } from "@/components/ui/input";
 import { formatDateTime, formatRelative } from "@/lib/format";
-import type { ThongtinFormSettings } from "@/lib/thongtin-config";
 import { lookupApplicationAction, updateApplicationAction } from "../actions";
 import {
   APPLICATION_FIELD_LABEL,
   APPLICATION_STATUS_LABEL,
   APPLICATION_STATUS_VARIANT,
-  AVAILABILITY_OPTIONS,
-  CAPCUT_EXPERIENCE_OPTIONS,
-  SKILL_OPTIONS,
   lookupApplicationSchema,
   updateApplicationSchema,
   type LookupApplicationInput,
@@ -26,7 +22,7 @@ import {
 
 type LookupData = Extract<Awaited<ReturnType<typeof lookupApplicationAction>>, { ok: true }>["data"];
 
-export function ApplicationLookup({ settings }: { settings: ThongtinFormSettings }) {
+export function ApplicationLookup() {
   const [data, setData] = useState<LookupData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
@@ -62,13 +58,8 @@ export function ApplicationLookup({ settings }: { settings: ThongtinFormSettings
         zaloPhone: result.data.zaloPhone,
         zaloName: result.data.zaloName,
         contactEmail: result.data.contactEmail,
-        department: result.data.department,
-        skills: result.data.skills,
-        otherSkills: result.data.otherSkills,
-        capcutExperience: result.data.capcutExperience,
-        availability: result.data.availability,
-        reason: result.data.reason,
-        introduction: result.data.introduction,
+        capcutId: result.data.capcutId,
+        tiktok: result.data.tiktok,
       });
     } finally {
       setSearching(false);
@@ -214,117 +205,35 @@ export function ApplicationLookup({ settings }: { settings: ThongtinFormSettings
                   <FieldError>{updateForm.formState.errors.contactEmail?.message}</FieldError>
                 </div>
               ) : null}
-              {data.requestedFields.includes("department") ? (
+              {data.requestedFields.includes("capcutId") ? (
                 <div>
-                  <Label htmlFor="lookup-department">{APPLICATION_FIELD_LABEL.department}</Label>
-                  <Select id="lookup-department" {...updateForm.register("department")}>
-                    {settings.departments.map((department) => (
-                      <option key={department} value={department}>
-                        {department}
-                      </option>
-                    ))}
-                  </Select>
-                  <FieldError>{updateForm.formState.errors.department?.message}</FieldError>
+                  <Label htmlFor="lookup-capcut-id">{APPLICATION_FIELD_LABEL.capcutId}</Label>
+                  <Input
+                    id="lookup-capcut-id"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    aria-invalid={Boolean(updateForm.formState.errors.capcutId)}
+                    {...updateForm.register("capcutId")}
+                  />
+                  <FieldError>{updateForm.formState.errors.capcutId?.message}</FieldError>
                 </div>
               ) : null}
-              {data.requestedFields.includes("capcutExperience") ? (
+              {data.requestedFields.includes("tiktok") ? (
                 <div>
-                  <Label htmlFor="lookup-experience">{APPLICATION_FIELD_LABEL.capcutExperience}</Label>
-                  <Select id="lookup-experience" {...updateForm.register("capcutExperience")}>
-                    {CAPCUT_EXPERIENCE_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </Select>
-                  <FieldError>{updateForm.formState.errors.capcutExperience?.message}</FieldError>
-                </div>
-              ) : null}
-              {data.requestedFields.includes("availability") ? (
-                <div>
-                  <Label htmlFor="lookup-availability">{APPLICATION_FIELD_LABEL.availability}</Label>
-                  <Select id="lookup-availability" {...updateForm.register("availability")}>
-                    {AVAILABILITY_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </Select>
-                  <FieldError>{updateForm.formState.errors.availability?.message}</FieldError>
+                  <Label htmlFor="lookup-tiktok">{APPLICATION_FIELD_LABEL.tiktok}</Label>
+                  <Input
+                    id="lookup-tiktok"
+                    type="url"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    aria-invalid={Boolean(updateForm.formState.errors.tiktok)}
+                    {...updateForm.register("tiktok")}
+                  />
+                  <FieldError>{updateForm.formState.errors.tiktok?.message}</FieldError>
                 </div>
               ) : null}
             </div>
-
-            {data.requestedFields.includes("skills") ? (
-              <fieldset>
-                <legend className="mb-2 text-sm font-semibold text-ink">{APPLICATION_FIELD_LABEL.skills}</legend>
-                <Controller
-                  control={updateForm.control}
-                  name="skills"
-                  render={({ field }) => (
-                    <div className="flex flex-wrap gap-2">
-                      {SKILL_OPTIONS.map((skill) => {
-                        const checked = (field.value ?? []).includes(skill);
-                        return (
-                          <label
-                            key={skill}
-                            className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm ${
-                              checked ? "border-brand bg-brand-tint text-brand-ink" : "border-line bg-card text-body"
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              className="size-4 accent-[var(--color-brand-strong)]"
-                              checked={checked}
-                              onChange={() =>
-                                field.onChange(
-                                  checked
-                                    ? (field.value ?? []).filter((item) => item !== skill)
-                                    : [...(field.value ?? []), skill],
-                                )
-                              }
-                            />
-                            {skill}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                />
-              </fieldset>
-            ) : null}
-
-            {data.requestedFields.includes("otherSkills") ? (
-              <div>
-                <Label htmlFor="lookup-other-skills">{APPLICATION_FIELD_LABEL.otherSkills}</Label>
-                <Input id="lookup-other-skills" {...updateForm.register("otherSkills")} />
-                <FieldError>{updateForm.formState.errors.otherSkills?.message}</FieldError>
-              </div>
-            ) : null}
-            {data.requestedFields.includes("reason") ? (
-              <div>
-                <Label htmlFor="lookup-reason">{APPLICATION_FIELD_LABEL.reason}</Label>
-                <Textarea
-                  id="lookup-reason"
-                  rows={4}
-                  aria-invalid={Boolean(updateForm.formState.errors.reason)}
-                  {...updateForm.register("reason")}
-                />
-                <FieldError>{updateForm.formState.errors.reason?.message}</FieldError>
-              </div>
-            ) : null}
-            {data.requestedFields.includes("introduction") ? (
-              <div>
-                <Label htmlFor="lookup-introduction">{APPLICATION_FIELD_LABEL.introduction}</Label>
-                <Textarea
-                  id="lookup-introduction"
-                  rows={3}
-                  aria-invalid={Boolean(updateForm.formState.errors.introduction)}
-                  {...updateForm.register("introduction")}
-                />
-                <FieldError>{updateForm.formState.errors.introduction?.message}</FieldError>
-              </div>
-            ) : null}
 
             {error ? (
               <p role="alert" className="rounded-sm bg-danger-tint px-3 py-2 text-sm text-danger-ink">
@@ -346,8 +255,8 @@ export function ApplicationLookup({ settings }: { settings: ThongtinFormSettings
               <dd className="font-medium text-ink">@{data.username}</dd>
             </div>
             <div>
-              <dt className="text-muted">Nhóm / bộ phận</dt>
-              <dd className="font-medium text-ink">{data.department}</dd>
+              <dt className="text-muted">CapCut ID</dt>
+              <dd className="font-medium text-ink">{data.capcutId || "Chưa cập nhật"}</dd>
             </div>
             <div>
               <dt className="text-muted">Số điện thoại</dt>
@@ -359,35 +268,27 @@ export function ApplicationLookup({ settings }: { settings: ThongtinFormSettings
                 {data.zaloName} · {data.zaloPhone}
               </dd>
             </div>
+            <div>
+              <dt className="text-muted">TikTok</dt>
+              <dd className="truncate font-medium text-ink">
+                {data.tiktok ? (
+                  <a
+                    href={data.tiktok}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-brand-ink underline-offset-4 hover:underline"
+                  >
+                    {data.tiktok.replace(/^https?:\/\/(www\.)?tiktok\.com\/?/i, "@")}
+                  </a>
+                ) : (
+                  "Chưa cập nhật"
+                )}
+              </dd>
+            </div>
             {data.contactEmail ? (
               <div className="sm:col-span-2">
                 <dt className="text-muted">Email liên hệ</dt>
                 <dd className="font-medium text-ink">{data.contactEmail}</dd>
-              </div>
-            ) : null}
-            <div className="sm:col-span-2">
-              <dt className="text-muted">Kỹ năng</dt>
-              <dd className="font-medium text-ink">
-                {data.skills.length > 0 ? data.skills.join(" · ") : "Chưa chọn"}
-                {data.otherSkills ? ` · ${data.otherSkills}` : ""}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted">Kinh nghiệm CapCut</dt>
-              <dd className="font-medium text-ink">{data.capcutExperience}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Thời gian tham gia</dt>
-              <dd className="font-medium text-ink">{data.availability}</dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-muted">Lý do tham gia</dt>
-              <dd className="mt-1 whitespace-pre-line text-body">{data.reason}</dd>
-            </div>
-            {data.introduction ? (
-              <div className="sm:col-span-2">
-                <dt className="text-muted">Giới thiệu bản thân</dt>
-                <dd className="mt-1 whitespace-pre-line text-body">{data.introduction}</dd>
               </div>
             ) : null}
           </dl>

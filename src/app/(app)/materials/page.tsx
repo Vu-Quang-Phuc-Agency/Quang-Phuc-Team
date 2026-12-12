@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { MaterialLibrary } from "@/features/materials/components/material-library";
 
-export const metadata: Metadata = { title: "Kho tư liệu 9:16" };
+export const metadata: Metadata = { title: "Kho tư liệu" };
 
 export default async function MaterialLibraryPage({ searchParams }: PageProps<"/materials">) {
   const params = await searchParams;

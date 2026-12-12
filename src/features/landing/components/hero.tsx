@@ -1,4 +1,4 @@
-import { ArrowRight, Clapperboard, Layers, LogIn, Sparkles, UserPlus } from "lucide-react";
+import { ArrowRight, Clapperboard, Layers, LogIn, MessageCircle, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,9 @@ function heroDelay(delay: number) {
   return { "--hero-delay": `${delay}ms` } as CSSProperties;
 }
 
-export function Hero({ signedIn }: { signedIn: boolean }) {
+export function Hero({ signedIn, contactUrl }: { signedIn: boolean; contactUrl: string }) {
+  const contactIsExternal = /^https?:/i.test(contactUrl);
+
   return (
     <section className="relative pb-16 sm:pb-20">
       <div className="mx-auto w-full max-w-[1240px] px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
@@ -64,10 +66,14 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
                 </Button>
               ) : (
                 <Button asChild size="lg" variant="secondary">
-                  <Link href="/thongtin">
-                    <UserPlus aria-hidden />
-                    Gia nhập team AGC
-                  </Link>
+                  <a
+                    href={contactUrl}
+                    target={contactIsExternal ? "_blank" : undefined}
+                    rel={contactIsExternal ? "noreferrer" : undefined}
+                  >
+                    <MessageCircle aria-hidden />
+                    Liên hệ ngay
+                  </a>
                 </Button>
               )}
             </div>

@@ -9,7 +9,7 @@ export default async function NewMaterialPage() {
   await requirePermission("material:write");
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Thêm ảnh tư liệu 9:16" />
+      <PageHeader title="Thêm ảnh tư liệu" />
       <MaterialUploader />
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 import { ExternalLink, Save, SlidersHorizontal } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,6 @@ import { Label, Textarea } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { toast } from "@/components/ui/toaster";
 import {
-  DEFAULT_DEPARTMENTS,
   MODE_LABELS,
   OPTIONAL_FIELD_LABELS,
   type ThongtinFormSettings,
@@ -47,21 +46,8 @@ function Toggle({
 
 export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }) {
   const [form, setForm] = useState(initial);
-  const [departmentsText, setDepartmentsText] = useState(initial.departments.join("\n"));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const parsedDepartments = useMemo(
-    () => [
-      ...new Set(
-        departmentsText
-          .split("\n")
-          .map((item) => item.trim())
-          .filter(Boolean),
-      ),
-    ],
-    [departmentsText],
-  );
 
   function update<K extends keyof ThongtinFormSettings>(key: K, value: ThongtinFormSettings[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -83,7 +69,6 @@ export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }
         registrationSuccessMessage: form.registrationSuccessMessage,
         feedbackIntro: form.feedbackIntro,
         feedbackSuccessMessage: form.feedbackSuccessMessage,
-        departments: parsedDepartments,
         optionalFields: form.optionalFields,
       });
       if (!result.ok) {
@@ -99,8 +84,6 @@ export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }
       setSaving(false);
     }
   }
-
-  const dirtyPreview = parsedDepartments.length === 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -204,24 +187,6 @@ export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }
 
       <Card className="flex flex-col gap-4 p-5">
         <div>
-          <h2 className="text-h3 font-semibold text-ink">Nhóm / bộ phận</h2>
-          <p className="mt-1 text-sm text-body">Mỗi dòng là một lựa chọn trong biểu mẫu đăng ký.</p>
-        </div>
-        <Textarea
-          id="departments"
-          rows={6}
-          value={departmentsText}
-          onChange={(event) => setDepartmentsText(event.target.value)}
-          aria-describedby="departments-hint"
-        />
-        <p id="departments-hint" className="text-caption text-muted">
-          {parsedDepartments.length} nhóm hợp lệ · tối đa 30 nhóm.{" "}
-          {dirtyPreview ? "Cần ít nhất một nhóm để lưu." : `Mặc định: ${DEFAULT_DEPARTMENTS.join(", ")}.`}
-        </p>
-      </Card>
-
-      <Card className="flex flex-col gap-4 p-5">
-        <div>
           <h2 className="text-h3 font-semibold text-ink">Trường không bắt buộc</h2>
           <p className="mt-1 text-sm text-body">Bật hoặc tắt các trường bổ sung trong biểu mẫu đăng ký.</p>
         </div>
@@ -231,13 +196,7 @@ export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }
             checked={form.optionalFields[field]}
             onChange={(value) => toggleOptional(field, value)}
             label={OPTIONAL_FIELD_LABELS[field]}
-            description={
-              field === "email"
-                ? "Cho phép người đăng ký để lại email liên hệ."
-                : field === "otherSkills"
-                  ? "Cho phép mô tả kỹ năng ngoài danh sách."
-                  : "Cho phép thêm phần giới thiệu/portfolio."
-            }
+            description="Cho phép người đăng ký để lại email liên hệ."
           />
         ))}
       </Card>

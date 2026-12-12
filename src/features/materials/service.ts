@@ -7,9 +7,9 @@ import type { SessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/realtime";
-import { getStringSetting, SETTING_KEYS } from "@/lib/settings";
+import { getPinterestSources } from "@/lib/settings";
 import { readStored } from "@/lib/storage";
-import { PINTEREST_IMPORT_LIMIT, resolvePinterestFeed } from "./pinterest";
+import { PINTEREST_IMPORT_LIMIT, resolvePinterestFeed, type PinterestImage } from "./pinterest";
 import type { MaterialUploadItem } from "./schemas";
 
 function pattern(q: string) {
@@ -52,6 +52,8 @@ export async function createMaterials(actor: SessionUser, items: MaterialUploadI
         cropPosition: item.cropPosition,
         originalWidth: item.originalWidth,
         originalHeight: item.originalHeight,
+        processedWidth: item.processedWidth,
+        processedHeight: item.processedHeight,
         sourceKey: item.sourceKey ?? null,
         status: publishNow ? ("published" as const) : ("draft" as const),
         publishedAt: publishNow ? now : null,
@@ -125,7 +127,7 @@ export async function setMaterialPinned(actor: SessionUser, id: string, pinned: 
 export async function deleteMaterial(actor: SessionUser, id: string) {
   const result = await db
     .update(materials)
-    .set({ deletedAt: new Date(), status: "hidden", sourceKey: null, updatedAt: new Date() })
+    .set({ deletedAt: new Date(), status: "hidden", updatedAt: new Date() })
     .where(and(eq(materials.id, id), isNull(materials.deletedAt)))
     .returning({ id: materials.id });
   if (result.length === 0) throw new AppError("NOT_FOUND");
@@ -193,12 +195,39 @@ export async function listPublishedMaterials(input: { q?: string }) {
 }
 
 export async function getPinterestImportCandidates() {
-  const sourceUrl = await getStringSetting(SETTING_KEYS.pinterestBoardUrl);
-  if (!sourceUrl) {
-    throw new AppError("VALIDATION_ERROR", "Chưa cấu hình link Pinterest trong Cài đặt.");
+  const sources = await getPinterestSources();
+  if (sources.length === 0) {
+    throw new AppError("VALIDATION_ERROR", "Chưa cấu hình nguồn Pinterest trong Cài đặt.");
   }
-  const feed = await resolvePinterestFeed(sourceUrl);
-  const keys = feed.images.map((image) => image.sourceKey);
+
+  const merged = new Map<string, PinterestImage>();
+  const failedSources: { sourceUrl: string; message: string }[] = [];
+  let truncated = false;
+
+  for (const sourceUrl of sources) {
+    try {
+      const feed = await resolvePinterestFeed(sourceUrl);
+      truncated ||= feed.truncated;
+      for (const image of feed.images) {
+        if (!merged.has(image.sourceKey)) merged.set(image.sourceKey, image);
+      }
+    } catch (error) {
+      failedSources.push({
+        sourceUrl,
+        message: error instanceof AppError ? error.message : "Không lấy được nguồn Pinterest này.",
+      });
+    }
+  }
+
+  const allImages = [...merged.values()];
+  if (allImages.length === 0 && failedSources.length === sources.length) {
+    throw new AppError(
+      "UPSTREAM_ERROR",
+      `Không lấy được nguồn Pinterest nào. ${failedSources[0]?.message ?? ""}`.trim(),
+    );
+  }
+
+  const keys = allImages.map((image) => image.sourceKey);
   const existing = new Set<string>();
   if (keys.length > 0) {
     const rows = await db
@@ -207,17 +236,16 @@ export async function getPinterestImportCandidates() {
       .where(inArray(materials.sourceKey, keys));
     for (const row of rows) if (row.sourceKey) existing.add(row.sourceKey);
   }
-  const unimported = feed.images.filter((image) => !existing.has(image.sourceKey));
+  const unimported = allImages.filter((image) => !existing.has(image.sourceKey));
   const images = unimported.slice(0, PINTEREST_IMPORT_LIMIT);
   return {
-    sourceUrl: feed.sourceUrl,
-    title: feed.title,
-    kind: feed.kind,
+    sourceCount: sources.length,
+    failedSources,
     images,
-    skipped: feed.images.length - unimported.length,
+    skipped: allImages.length - unimported.length,
     remaining: unimported.length - images.length,
-    total: feed.images.length,
-    truncated: feed.truncated,
+    total: allImages.length,
+    truncated,
   };
 }
 
@@ -235,7 +263,7 @@ function archiveEntryName(title: string, index: number, mime: string): string {
   return `${base}-${String(index + 1).padStart(2, "0")}.${ext}`;
 }
 
-/** Packs the processed 9:16 images of the given materials into one ZIP, preserving list order. */
+/** Packs the processed images of the given materials into one ZIP, preserving list order. */
 export async function buildMaterialsArchive(ids: string[]) {
   const uniqueIds = [...new Set(ids)];
   if (uniqueIds.length === 0) throw new AppError("VALIDATION_ERROR", "Hãy chọn ít nhất một ảnh.");

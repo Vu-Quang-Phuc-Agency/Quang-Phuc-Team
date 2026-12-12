@@ -42,11 +42,8 @@ test.describe("Cổng thông tin /thongtin", () => {
     await form.locator("#reg-phone").fill("0912345678");
     await form.locator("#reg-zalo-phone").fill("0912345678");
     await form.locator("#reg-zalo-name").fill("E2E Applicant");
-    await form.locator("#reg-department").selectOption({ label: "Edit CapCut" });
-    await form.locator("#reg-experience").selectOption({ label: "Mới bắt đầu (dưới 3 tháng)" });
-    await form.locator("#reg-availability").selectOption({ label: "Buổi tối" });
-    await form.getByText("Cắt ghép cơ bản", { exact: true }).click();
-    await form.locator("#reg-reason").fill("Tôi muốn tham gia để học hỏi và đóng góp cho team trong thời gian tới.");
+    await form.locator("#reg-capcut-id").fill("e2e.applicant");
+    await form.locator("#reg-tiktok").fill("https://www.tiktok.com/@e2eapplicant");
     await form.getByRole("checkbox", { name: /Tôi xác nhận các thông tin/ }).check();
     await form.getByRole("checkbox", { name: /Tôi đồng ý để ban quản trị/ }).check();
     await form.getByRole("button", { name: "Gửi hồ sơ tham gia" }).click();

@@ -12,12 +12,22 @@ if (process.env.NODE_ENV === "production") {
   securityHeaders.push({ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" });
 }
 
+const staticAssetHeaders = [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }];
+
 const nextConfig: NextConfig = {
   // Internal app: every page is per-user and dynamic, so Cache Components is off for now.
   poweredByHeader: false,
   // Docker/VPS builds use the self-contained server; Vercel keeps its own output.
   output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   typedRoutes: true,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 604800,
+  },
+  experimental: {
+    inlineCss: true,
+    optimizePackageImports: ["radix-ui"],
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -27,7 +37,12 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      { source: "/brand/:path*", headers: staticAssetHeaders },
+      { source: "/icons/:path*", headers: staticAssetHeaders },
+      { source: "/splash/:path*", headers: staticAssetHeaders },
+    ];
   },
   async redirects() {
     return [

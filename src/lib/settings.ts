@@ -1,18 +1,37 @@
 import "server-only";
 import { eq } from "drizzle-orm";
+import { unstable_cache, updateTag } from "next/cache";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
+import { APP_NAME } from "@/lib/copy";
 
 /** 🔒 Known settings keys. Add a key here before reading it anywhere. */
 export const SETTING_KEYS = {
   contactUrl: "contact_url",
   pinterestBoardUrl: "pinterest_board_url",
+  pinterestSources: "pinterest_sources",
   agcCode: "agc_code",
   referralCode: "referral_code",
   facebookUrl: "facebook_url",
   zaloUrl: "zalo_url",
   threadsUrl: "threads_url",
   thongtinForms: "thongtin_forms",
+  seoSiteName: "seo_site_name",
+  seoSiteUrl: "seo_site_url",
+  seoTitle: "seo_title",
+  seoDescription: "seo_description",
+  seoKeywords: "seo_keywords",
+  seoImage: "seo_image",
+  seoGoogleVerification: "seo_google_verification",
+  mailEnabled: "mail_enabled",
+  mailHost: "mail_host",
+  mailPort: "mail_port",
+  mailSecure: "mail_secure",
+  mailUser: "mail_user",
+  mailPassword: "mail_password",
+  mailFromName: "mail_from_name",
+  mailFromEmail: "mail_from_email",
+  mailNotifyEmail: "mail_notify_email",
 } as const;
 
 const STRING_DEFAULTS = {
@@ -23,6 +42,26 @@ const STRING_DEFAULTS = {
   [SETTING_KEYS.facebookUrl]: "",
   [SETTING_KEYS.zaloUrl]: "",
   [SETTING_KEYS.threadsUrl]: "https://www.threads.com/@qphucs",
+  [SETTING_KEYS.seoSiteName]: APP_NAME,
+  [SETTING_KEYS.seoSiteUrl]: "",
+  [SETTING_KEYS.seoTitle]: "CapCut là gì? Cẩm nang dựng video ngắn & gia nhập team AGC · Quang Phúc",
+  [SETTING_KEYS.seoDescription]:
+    "Phân tích CapCut từ A–Z và hướng dẫn gia nhập team AGC Quang Phúc: mã AGC, mã giới thiệu, quy trình đăng ký Creator, cùng những lưu ý khi dùng CapCut.",
+  [SETTING_KEYS.seoKeywords]: "CapCut, dựng video, video ngắn, team AGC, Quang Phúc",
+  [SETTING_KEYS.seoImage]: "/brand/logo-full.png",
+  [SETTING_KEYS.seoGoogleVerification]: "",
+  [SETTING_KEYS.mailHost]: "",
+  [SETTING_KEYS.mailPort]: "587",
+  [SETTING_KEYS.mailUser]: "",
+  [SETTING_KEYS.mailPassword]: "",
+  [SETTING_KEYS.mailFromName]: APP_NAME,
+  [SETTING_KEYS.mailFromEmail]: "",
+  [SETTING_KEYS.mailNotifyEmail]: "",
+} as const;
+
+const BOOLEAN_DEFAULTS = {
+  [SETTING_KEYS.mailEnabled]: false,
+  [SETTING_KEYS.mailSecure]: false,
 } as const;
 
 export const DEFAULT_TEAM_SETTINGS = {
@@ -33,11 +72,107 @@ export const DEFAULT_TEAM_SETTINGS = {
   threadsUrl: STRING_DEFAULTS[SETTING_KEYS.threadsUrl],
 } as const;
 
+export const DEFAULT_SEO_SETTINGS = {
+  siteName: STRING_DEFAULTS[SETTING_KEYS.seoSiteName],
+  siteUrl: STRING_DEFAULTS[SETTING_KEYS.seoSiteUrl],
+  title: STRING_DEFAULTS[SETTING_KEYS.seoTitle],
+  description: STRING_DEFAULTS[SETTING_KEYS.seoDescription],
+  keywords: STRING_DEFAULTS[SETTING_KEYS.seoKeywords],
+  image: STRING_DEFAULTS[SETTING_KEYS.seoImage],
+  googleVerification: STRING_DEFAULTS[SETTING_KEYS.seoGoogleVerification],
+} as const;
+
+export const DEFAULT_MAIL_SETTINGS = {
+  enabled: BOOLEAN_DEFAULTS[SETTING_KEYS.mailEnabled],
+  host: STRING_DEFAULTS[SETTING_KEYS.mailHost],
+  port: STRING_DEFAULTS[SETTING_KEYS.mailPort],
+  secure: BOOLEAN_DEFAULTS[SETTING_KEYS.mailSecure],
+  user: STRING_DEFAULTS[SETTING_KEYS.mailUser],
+  fromName: STRING_DEFAULTS[SETTING_KEYS.mailFromName],
+  fromEmail: STRING_DEFAULTS[SETTING_KEYS.mailFromEmail],
+  notifyEmail: STRING_DEFAULTS[SETTING_KEYS.mailNotifyEmail],
+} as const;
+
 type StringSettingKey = keyof typeof STRING_DEFAULTS;
+type BooleanSettingKey = keyof typeof BOOLEAN_DEFAULTS;
+
+const SETTINGS_CACHE_TAG = "settings";
+
+async function readSettingValue(key: string): Promise<unknown> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
+  return row?.value;
+}
+
+async function readStringValue(key: StringSettingKey): Promise<string> {
+  const value = await readSettingValue(key);
+  return typeof value === "string" ? value : STRING_DEFAULTS[key];
+}
+
+async function readBooleanValue(key: BooleanSettingKey): Promise<boolean> {
+  const value = await readSettingValue(key);
+  return typeof value === "boolean" ? value : BOOLEAN_DEFAULTS[key];
+}
+
+const readStringSetting = unstable_cache(readStringValue, ["string-setting"], {
+  tags: [SETTINGS_CACHE_TAG],
+  revalidate: 300,
+});
+
+async function readPinterestSourceValues(): Promise<string[]> {
+  const [stored, legacy] = await Promise.all([
+    readSettingValue(SETTING_KEYS.pinterestSources),
+    readStringValue(SETTING_KEYS.pinterestBoardUrl),
+  ]);
+  const values = Array.isArray(stored)
+    ? stored.filter((value): value is string => typeof value === "string" && value.trim() !== "")
+    : [];
+  if (legacy && !values.includes(legacy)) values.push(legacy);
+  return [...new Set(values)];
+}
+
+const readPinterestSources = unstable_cache(readPinterestSourceValues, ["pinterest-sources"], {
+  tags: [SETTINGS_CACHE_TAG],
+  revalidate: 300,
+});
+
+const readSeoSettings = unstable_cache(
+  async () => {
+    const [siteName, siteUrl, title, description, keywords, image, googleVerification] = await Promise.all([
+      readStringValue(SETTING_KEYS.seoSiteName),
+      readStringValue(SETTING_KEYS.seoSiteUrl),
+      readStringValue(SETTING_KEYS.seoTitle),
+      readStringValue(SETTING_KEYS.seoDescription),
+      readStringValue(SETTING_KEYS.seoKeywords),
+      readStringValue(SETTING_KEYS.seoImage),
+      readStringValue(SETTING_KEYS.seoGoogleVerification),
+    ]);
+    return { siteName, siteUrl, title, description, keywords, image, googleVerification };
+  },
+  ["seo-settings"],
+  { tags: [SETTINGS_CACHE_TAG], revalidate: 300 },
+);
+
+const readMailSettings = unstable_cache(
+  async () => {
+    const [enabled, host, port, secure, user, password, fromName, fromEmail, notifyEmail] = await Promise.all([
+      readBooleanValue(SETTING_KEYS.mailEnabled),
+      readStringValue(SETTING_KEYS.mailHost),
+      readStringValue(SETTING_KEYS.mailPort),
+      readBooleanValue(SETTING_KEYS.mailSecure),
+      readStringValue(SETTING_KEYS.mailUser),
+      readStringValue(SETTING_KEYS.mailPassword),
+      readStringValue(SETTING_KEYS.mailFromName),
+      readStringValue(SETTING_KEYS.mailFromEmail),
+      readStringValue(SETTING_KEYS.mailNotifyEmail),
+    ]);
+    return { enabled, host, port, secure, user, password, fromName, fromEmail, notifyEmail };
+  },
+  ["mail-settings"],
+  { tags: [SETTINGS_CACHE_TAG], revalidate: 300 },
+);
 
 export async function getStringSetting(key: StringSettingKey): Promise<string> {
-  const [row] = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
-  return typeof row?.value === "string" ? row.value : STRING_DEFAULTS[key];
+  return readStringSetting(key);
 }
 
 export async function setStringSetting(key: StringSettingKey, value: string) {
@@ -45,6 +180,33 @@ export async function setStringSetting(key: StringSettingKey, value: string) {
     .insert(settings)
     .values({ key, value })
     .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+  updateTag(SETTINGS_CACHE_TAG);
+}
+
+export async function getPinterestSources(): Promise<string[]> {
+  return readPinterestSources();
+}
+
+export async function setPinterestSources(values: string[]) {
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(settings)
+      .values({ key: SETTING_KEYS.pinterestSources, value: values })
+      .onConflictDoUpdate({ target: settings.key, set: { value: values, updatedAt: new Date() } });
+    await tx
+      .insert(settings)
+      .values({ key: SETTING_KEYS.pinterestBoardUrl, value: "" })
+      .onConflictDoUpdate({ target: settings.key, set: { value: "", updatedAt: new Date() } });
+  });
+  updateTag(SETTINGS_CACHE_TAG);
+}
+
+export async function setBooleanSetting(key: BooleanSettingKey, value: boolean) {
+  await db
+    .insert(settings)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+  updateTag(SETTINGS_CACHE_TAG);
 }
 
 export async function getContactUrl(): Promise<string> {
@@ -63,12 +225,38 @@ export async function getTeamSettings() {
   return { agcCode, referralCode, facebookUrl, zaloUrl, threadsUrl };
 }
 
+export async function getSeoSettings() {
+  return readSeoSettings();
+}
+
+export async function getMailSettings() {
+  return readMailSettings();
+}
+
 export async function getOwnerSettings() {
-  const [contactUrl, pinterestBoardUrl, team] = await Promise.all([
+  const [contactUrl, pinterestSources, team, seo, mail] = await Promise.all([
     getStringSetting(SETTING_KEYS.contactUrl),
-    getStringSetting(SETTING_KEYS.pinterestBoardUrl),
+    getPinterestSources(),
     getTeamSettings(),
+    getSeoSettings(),
+    getMailSettings(),
   ]);
 
-  return { contactUrl, pinterestBoardUrl, ...team };
+  return {
+    contactUrl,
+    pinterestSources,
+    ...team,
+    seo,
+    mail: {
+      enabled: mail.enabled,
+      host: mail.host,
+      port: mail.port,
+      secure: mail.secure,
+      user: mail.user,
+      fromName: mail.fromName,
+      fromEmail: mail.fromEmail,
+      notifyEmail: mail.notifyEmail,
+      passwordSet: mail.password.length > 0,
+    },
+  };
 }
