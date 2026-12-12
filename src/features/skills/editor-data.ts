@@ -21,7 +21,6 @@ export async function loadEditorInitial(id: string) {
 
   return {
     id: skill.id,
-    slug: skill.slug,
     status: skill.status,
     coverName: skill.coverFileId ? (nameOf.get(skill.coverFileId) ?? null) : null,
     videoName: skill.videoFileId ? (nameOf.get(skill.videoFileId) ?? null) : null,

@@ -46,7 +46,6 @@ export function ConfirmSheet({
       {children}
       <div className="flex flex-col gap-2">
         <Button
-          type="button"
           variant={danger ? "danger" : "primary"}
           size="lg"
           loading={pending}
@@ -62,14 +61,7 @@ export function ConfirmSheet({
         >
           {confirmLabel}
         </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="lg"
-          className="w-full"
-          disabled={pending}
-          onClick={() => onOpenChange(false)}
-        >
+        <Button variant="secondary" size="lg" className="w-full" disabled={pending} onClick={() => onOpenChange(false)}>
           Hủy
         </Button>
       </div>

@@ -1,25 +1,12 @@
 "use server";
-import { action, guestAction } from "@/lib/action";
-import {
-  addManualTrend,
-  getScanStatus,
-  listFeed,
-  listQueue,
-  listSkillOptions,
-  runScan,
-  setTrendPinned,
-  setTrendSkill,
-  setTrendStatus,
-  toggleSavedTrend,
-} from "./service";
+import { action } from "@/lib/action";
+import { addManualTrend, listFeed, listQueue, setTrendPinned, setTrendStatus, toggleSavedTrend } from "./service";
 import {
   addTrendSchema,
   feedSchema,
   queueSchema,
   savedTrendSchema,
   trendPinSchema,
-  trendSkillListSchema,
-  trendSkillSchema,
   trendStatusSchema,
 } from "./schemas";
 
@@ -41,39 +28,16 @@ export const setTrendPinAction = action({
   handler: (input, { user }) => setTrendPinned(user, input.id, input.pinned),
 });
 
-export const listTrendFeedAction = guestAction({
+export const listTrendFeedAction = action({
   schema: feedSchema,
-  handler: (input, { user }) => listFeed(input, user?.id ?? null),
+  permission: "trend:read",
+  handler: (input, { user }) => listFeed(input, user.id),
 });
 
 export const listTrendQueueAction = action({
   schema: queueSchema,
   permission: "trend:approve",
   handler: (input) => listQueue(input.status),
-});
-
-export const listTrendSkillOptionsAction = action({
-  schema: trendSkillListSchema,
-  permission: "trend:approve",
-  handler: () => listSkillOptions(),
-});
-
-export const runTrendScanAction = action({
-  schema: trendSkillListSchema,
-  permission: "trend:approve",
-  handler: () => runScan(),
-});
-
-export const getTrendScanStatusAction = action({
-  schema: trendSkillListSchema,
-  permission: "trend:approve",
-  handler: () => getScanStatus(),
-});
-
-export const setTrendSkillAction = action({
-  schema: trendSkillSchema,
-  permission: "trend:approve",
-  handler: (input, { user }) => setTrendSkill(user, input.id, input.skillId),
 });
 
 export const toggleSavedTrendAction = action({

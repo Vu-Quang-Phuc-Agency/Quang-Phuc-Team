@@ -12,76 +12,23 @@ const beVietnam = Be_Vietnam_Pro({
   display: "swap",
 });
 
-const startupImages = [
-  {
-    url: "/splash/apple-splash-1320x2868.png",
-    media: "(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3)",
-  },
-  {
-    url: "/splash/apple-splash-1290x2796.png",
-    media: "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)",
-  },
-  {
-    url: "/splash/apple-splash-1206x2622.png",
-    media: "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3)",
-  },
-  {
-    url: "/splash/apple-splash-1179x2556.png",
-    media: "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)",
-  },
-  {
-    url: "/splash/apple-splash-1170x2532.png",
-    media: "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
-  },
-  {
-    url: "/splash/apple-splash-1284x2778.png",
-    media: "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
-  },
-  {
-    url: "/splash/apple-splash-1125x2436.png",
-    media: "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)",
-  },
-  {
-    url: "/splash/apple-splash-828x1792.png",
-    media: "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)",
-  },
-];
-
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Cổng nội bộ của team edit CapCut Quang Phúc",
   robots: { index: false, follow: false },
-  icons: {
-    icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { url: "/icon.svg", type: "image/svg+xml" },
-    ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-  },
-  appleWebApp: {
-    capable: true,
-    title: "QP Team",
-    statusBarStyle: "default",
-    startupImage: startupImages,
-  },
+  appleWebApp: { capable: true, title: "QP Team", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F3F6FA",
+  themeColor: "#FFFFFF",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
-const themeScript = `(function(){try{var k="qp-theme";var s=localStorage.getItem(k);var m=window.matchMedia("(prefers-color-scheme: dark)").matches;var d=s==="dark"||(s!=="light"&&m);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";var t=document.querySelector('meta[name="theme-color"]');var c=getComputedStyle(r).getPropertyValue("--color-bg").trim();if(t&&c)t.setAttribute("content",c);}catch(e){}})();`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={beVietnam.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="vi" className={beVietnam.variable}>
       <body className="min-h-dvh">
         <Providers>{children}</Providers>
         <Toaster />

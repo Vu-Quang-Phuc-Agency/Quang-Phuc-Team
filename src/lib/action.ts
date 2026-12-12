@@ -45,29 +45,3 @@ export function action<S extends z.ZodType, T>(config: ActionConfig<S, T>) {
     }
   };
 }
-
-type GuestActionConfig<S extends z.ZodType, T> = {
-  schema: S;
-  /** Handler for guests too: `user` is null when nobody is signed in. Only read-only, public data. */
-  handler: (input: z.output<S>, ctx: { user: SessionUser | null }) => Promise<T>;
-};
-
-/**
- * Like `action`, but open to guests (not signed in). Use only for data that is public inside the app.
- * Member-only data must use `action` with a permission.
- */
-export function guestAction<S extends z.ZodType, T>(config: GuestActionConfig<S, T>) {
-  return async (input: z.input<S>): Promise<Result<T>> => {
-    try {
-      const session = await getSession();
-      const parsed = config.schema.safeParse(input);
-      if (!parsed.success) return fail("VALIDATION_ERROR", undefined, zodFieldErrors(parsed.error));
-
-      return ok(await config.handler(parsed.data, { user: session?.user ?? null }));
-    } catch (error) {
-      if (error instanceof AppError) return fail(error.code, error.message, error.fields);
-      console.error("[action] unexpected error", error);
-      return fail("INTERNAL_ERROR");
-    }
-  };
-}

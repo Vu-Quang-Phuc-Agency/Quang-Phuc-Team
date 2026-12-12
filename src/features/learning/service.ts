@@ -11,14 +11,7 @@ import type { LevelInput } from "./schemas";
 export async function computeMatrix() {
   const levelRows = await db.select().from(levels).orderBy(asc(levels.sortOrder), asc(levels.number));
   const members = await db
-    .select({
-      id: users.id,
-      name: users.name,
-      username: users.username,
-      image: users.image,
-      status: users.status,
-      banned: users.banned,
-    })
+    .select({ id: users.id, name: users.name, username: users.username, status: users.status, banned: users.banned })
     .from(users)
     .where(and(isNull(users.deletedAt), ne(users.role, "owner")))
     .orderBy(asc(users.name));
@@ -50,7 +43,6 @@ export async function computeMatrix() {
         id: m.id,
         name: m.name,
         username: m.username,
-        image: m.image,
         banned: m.banned,
         cells: levelRows.map((l) => ({
           levelId: l.id,

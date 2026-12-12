@@ -17,7 +17,7 @@ export function SignOutButton({ className }: { className?: string }) {
       onClick={async () => {
         setPending(true);
         await authClient.signOut();
-        router.replace("/login");
+        router.replace("/dang-nhap");
         router.refresh();
       }}
     >

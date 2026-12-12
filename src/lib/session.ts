@@ -16,8 +16,8 @@ export const getSession = cache(async () => auth.api.getSession({ headers: await
 /** For pages inside the app: signed in and password already changed. */
 export async function requireUser(): Promise<SessionUser> {
   const session = await getSession();
-  if (!session) redirect("/login");
-  if (session.user.mustChangePassword) redirect("/change-password");
+  if (!session) redirect("/dang-nhap");
+  if (session.user.mustChangePassword) redirect("/doi-mat-khau");
   await touchLastSeen(session.user.id);
   return session.user;
 }
@@ -34,18 +34,6 @@ async function touchLastSeen(userId: string) {
         or(isNull(users.lastSeenAt), lt(users.lastSeenAt, new Date(now.getTime() - PRESENCE_TOUCH_MS))),
       ),
     );
-}
-
-/**
- * For pages open to guests: returns the signed-in user, or null for a visitor.
- * A signed-in user who still must change the password is sent to /change-password.
- */
-export async function getOptionalUser(): Promise<SessionUser | null> {
-  const session = await getSession();
-  if (!session) return null;
-  if (session.user.mustChangePassword) redirect("/change-password");
-  await touchLastSeen(session.user.id);
-  return session.user;
 }
 
 /** For admin pages: hides the page entirely (404) when the permission is missing. */

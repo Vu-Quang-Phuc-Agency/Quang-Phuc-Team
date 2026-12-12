@@ -4,24 +4,21 @@ import { Slot } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-/** 🔒 v2 variants: primary · secondary (glass) · ghost · danger. Sizes: sm 36 · md 44 · lg 52 · icon 44. */
+/** 🔒 Variants: primary · secondary · ghost · danger. Sizes: sm 36 · md 44 · lg 52 · icon 44. */
 export const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full text-button font-semibold whitespace-nowrap transition-all duration-150 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100 [&_svg]:size-5 [&_svg]:shrink-0",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm text-button font-semibold whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary:
-          "bg-linear-to-b from-brand to-brand-strong text-night shadow-glow hover:brightness-105 focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none",
-        secondary:
-          "border border-glass-line bg-card text-ink shadow-soft backdrop-blur-xl hover:bg-card-hover active:bg-card-soft",
-        ghost: "bg-transparent text-ink hover:bg-surface/70 active:bg-surface",
-        danger:
-          "bg-danger-solid text-white shadow-soft hover:bg-danger-solid/90 focus-visible:ring-4 focus-visible:ring-danger/30 focus-visible:outline-none",
+        primary: "bg-brand text-ink active:bg-brand/85",
+        secondary: "border border-line bg-white text-ink active:bg-surface",
+        ghost: "bg-transparent text-ink active:bg-surface",
+        danger: "bg-danger-ink text-white active:bg-danger-ink/90",
       },
       size: {
-        sm: "h-9 px-4",
-        md: "h-11 px-5",
-        lg: "h-13 px-6",
+        sm: "h-9 px-3",
+        md: "h-11 px-4",
+        lg: "h-13 px-5",
         icon: "size-11 rounded-full",
       },
     },

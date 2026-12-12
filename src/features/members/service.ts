@@ -1,44 +1,14 @@
 import "server-only";
-import { and, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
-import { fromZonedTime } from "date-fns-tz";
+import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  accounts,
-  auditLogs,
-  downloads,
-  files,
-  learningProgress,
-  levels,
-  sessions,
-  skills,
-  tiktokChannels,
-  users,
-} from "@/db/schema";
+import { auditLogs, sessions, users, accounts } from "@/db/schema";
 import { auth, toSyntheticEmail, type SessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { AppError } from "@/lib/errors";
-import { APP_TIME_ZONE } from "@/lib/format";
-import { computeLevelStatus, computeTeamLevelSummaries } from "@/lib/levels";
 import { generateTempPassword, hashPassword } from "@/lib/password";
 import { emit } from "@/lib/realtime";
-import { channelProfileValues, fetchTikTokProfile } from "@/lib/tiktok-profile";
 import type { UserRole, UserStatus } from "@/db/schema";
-import type { LIST_FILTERS, MEMBER_SORTS } from "./schemas";
-
-const channelColumns = {
-  id: tiktokChannels.id,
-  username: tiktokChannels.username,
-  url: tiktokChannels.url,
-  displayName: tiktokChannels.displayName,
-  avatarUrl: tiktokChannels.avatarUrl,
-  bio: tiktokChannels.bio,
-  isVerified: tiktokChannels.isVerified,
-  followerCount: tiktokChannels.followerCount,
-  followingCount: tiktokChannels.followingCount,
-  likeCount: tiktokChannels.likeCount,
-  videoCount: tiktokChannels.videoCount,
-  profileSyncedAt: tiktokChannels.profileSyncedAt,
-};
+import type { LIST_FILTERS } from "./schemas";
 
 type Target = { id: string; role: UserRole };
 
@@ -61,9 +31,6 @@ async function loadMember(id: string) {
       name: users.name,
       username: users.username,
       phone: users.phone,
-      contactEmail: users.contactEmail,
-      facebookUrl: users.facebookUrl,
-      capcutId: users.capcutId,
       image: users.image,
       role: users.role,
       status: users.status,
@@ -73,8 +40,6 @@ async function loadMember(id: string) {
       joinedAt: users.joinedAt,
       lastSeenAt: users.lastSeenAt,
       mustChangePassword: users.mustChangePassword,
-      createdAt: users.createdAt,
-      updatedAt: users.updatedAt,
     })
     .from(users)
     .where(and(eq(users.id, id), isNull(users.deletedAt)))
@@ -83,7 +48,7 @@ async function loadMember(id: string) {
   return row;
 }
 
-function normalizeOptionalText(value: string | undefined): string | null | undefined {
+function normalizePhone(value: string | undefined): string | null | undefined {
   if (value === undefined) return undefined;
   return value.trim() === "" ? null : value.trim();
 }
@@ -92,9 +57,6 @@ export async function createMemberRecord(input: {
   username: string;
   name: string;
   phone?: string;
-  contactEmail?: string;
-  facebookUrl?: string;
-  capcutId?: string;
   role: "member" | "admin";
   actorId: string | null;
 }) {
@@ -115,10 +77,7 @@ export async function createMemberRecord(input: {
       username: input.username,
       displayUsername: input.username,
       role: input.role,
-      phone: normalizeOptionalText(input.phone) ?? null,
-      contactEmail: normalizeOptionalText(input.contactEmail) ?? null,
-      facebookUrl: normalizeOptionalText(input.facebookUrl) ?? null,
-      capcutId: normalizeOptionalText(input.capcutId) ?? null,
+      phone: normalizePhone(input.phone) ?? null,
       status: "active",
       mustChangePassword: true,
     },
@@ -142,201 +101,57 @@ export async function createMemberRecord(input: {
   return { id: created.id, username: input.username, tempPassword };
 }
 
-export type MemberListCounts = {
-  total: number;
-  active: number;
-  paused: number;
-  left: number;
-  banned: number;
-  online: number;
-};
-
-export async function listMemberRows(input: {
-  q?: string;
-  filter: (typeof LIST_FILTERS)[number];
-  sort: (typeof MEMBER_SORTS)[number];
-}) {
+export async function listMemberRows(input: { q?: string; filter: (typeof LIST_FILTERS)[number] }) {
   const conditions = [isNull(users.deletedAt)];
   if (input.q) {
     const pattern = `%${input.q.replace(/[%_\\]/g, "\\$&")}%`;
-    conditions.push(
-      or(
-        ilike(users.name, pattern),
-        ilike(users.username, pattern),
-        ilike(users.phone, pattern),
-        ilike(users.contactEmail, pattern),
-        ilike(users.facebookUrl, pattern),
-        ilike(users.capcutId, pattern),
-      )!,
-    );
+    conditions.push(or(ilike(users.name, pattern), ilike(users.username, pattern))!);
   }
   if (input.filter === "banned") conditions.push(eq(users.banned, true));
   else if (input.filter !== "all") conditions.push(eq(users.status, input.filter as UserStatus));
 
+  const rows = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      username: users.username,
+      image: users.image,
+      role: users.role,
+      status: users.status,
+      banned: users.banned,
+      joinedAt: users.joinedAt,
+      lastSeenAt: users.lastSeenAt,
+    })
+    .from(users)
+    .where(and(...conditions))
+    .orderBy(users.name, users.createdAt);
+
   const now = Date.now();
-  const onlineSince = new Date(now - ONLINE_WINDOW_MS);
-
-  const [rows, [countsRow]] = await Promise.all([
-    db
-      .select({
-        id: users.id,
-        name: users.name,
-        username: users.username,
-        image: users.image,
-        role: users.role,
-        status: users.status,
-        banned: users.banned,
-        joinedAt: users.joinedAt,
-        lastSeenAt: users.lastSeenAt,
-      })
-      .from(users)
-      .where(and(...conditions))
-      .orderBy(users.name, users.createdAt),
-    db
-      .select({
-        total: sql<number>`count(*)::int`,
-        active: sql<number>`count(*) filter (where ${users.status} = 'active')::int`,
-        paused: sql<number>`count(*) filter (where ${users.status} = 'paused')::int`,
-        left: sql<number>`count(*) filter (where ${users.status} = 'left')::int`,
-        banned: sql<number>`count(*) filter (where ${users.banned} = true)::int`,
-        online: sql<number>`count(*) filter (where ${users.lastSeenAt} >= ${onlineSince})::int`,
-      })
-      .from(users)
-      .where(isNull(users.deletedAt)),
-  ]);
-
-  const counts: MemberListCounts = countsRow ?? { total: 0, active: 0, paused: 0, left: 0, banned: 0, online: 0 };
-  const levelSummaries = await computeTeamLevelSummaries(rows.map((row) => row.id));
-
-  const members = rows.map((row) => ({
+  return rows.map((row) => ({
     ...row,
     isOnline: row.lastSeenAt ? now - new Date(row.lastSeenAt).getTime() < ONLINE_WINDOW_MS : false,
-    level: levelSummaries.get(row.id) ?? null,
   }));
-
-  const byName = (a: (typeof members)[number], b: (typeof members)[number]) => a.name.localeCompare(b.name, "vi");
-  members.sort((a, b) => {
-    switch (input.sort) {
-      case "newest":
-        return new Date(b.joinedAt).getTime() - new Date(a.joinedAt).getTime() || byName(a, b);
-      case "online":
-        return Number(b.isOnline) - Number(a.isOnline) || byName(a, b);
-      case "level":
-        return (
-          (b.level?.currentLevelNumber ?? 0) - (a.level?.currentLevelNumber ?? 0) ||
-          (b.level?.requiredDone ?? 0) - (a.level?.requiredDone ?? 0) ||
-          byName(a, b)
-        );
-      default:
-        return byName(a, b);
-    }
-  });
-
-  return { members, counts };
 }
 
 export async function getMemberDetail(id: string) {
   const member = await loadMember(id);
-
-  const [
-    channels,
-    levelStatus,
-    recentCompleted,
-    [learningStats],
-    recentDownloads,
-    [downloadStats],
-    [publishedRow],
-    history,
-  ] = await Promise.all([
-    db.query.tiktokChannels.findMany({
-      where: (c, { eq: eqOp }) => eqOp(c.userId, id),
-      orderBy: (c, { asc }) => [asc(c.createdAt)],
-    }),
-    computeLevelStatus(id),
-    db
-      .select({
-        id: skills.id,
-        slug: skills.slug,
-        title: skills.title,
-        completedAt: learningProgress.completedAt,
-        levelNumber: levels.number,
-      })
-      .from(learningProgress)
-      .innerJoin(skills, eq(skills.id, learningProgress.skillId))
-      .leftJoin(levels, eq(levels.id, skills.levelId))
-      .where(
-        and(
-          eq(learningProgress.userId, id),
-          eq(learningProgress.status, "completed"),
-          eq(skills.status, "published"),
-          isNull(skills.deletedAt),
-        ),
-      )
-      .orderBy(desc(learningProgress.completedAt))
-      .limit(8),
-    db
-      .select({
-        completed: sql<number>`count(*) filter (where ${learningProgress.status} = 'completed')::int`,
-        saved: sql<number>`count(*) filter (where ${learningProgress.status} = 'saved')::int`,
-      })
-      .from(learningProgress)
-      .innerJoin(skills, eq(skills.id, learningProgress.skillId))
-      .where(and(eq(learningProgress.userId, id), eq(skills.status, "published"), isNull(skills.deletedAt))),
-    db
-      .select({
-        id: downloads.id,
-        kind: downloads.kind,
-        title: downloads.title,
-        author: downloads.author,
-        status: downloads.status,
-        createdAt: downloads.createdAt,
-      })
-      .from(downloads)
-      .where(eq(downloads.userId, id))
-      .orderBy(desc(downloads.createdAt))
-      .limit(10),
-    db
-      .select({
-        total: sql<number>`count(*)::int`,
-        ok: sql<number>`count(*) filter (where ${downloads.status} = 'ok')::int`,
-      })
-      .from(downloads)
-      .where(eq(downloads.userId, id)),
-    db
-      .select({ total: sql<number>`count(*)::int` })
-      .from(skills)
-      .where(and(eq(skills.status, "published"), isNull(skills.deletedAt))),
-    db
-      .select({
-        id: auditLogs.id,
-        action: auditLogs.action,
-        createdAt: auditLogs.createdAt,
-        actorName: users.name,
-      })
-      .from(auditLogs)
-      .leftJoin(users, eq(users.id, auditLogs.actorId))
-      .where(and(eq(auditLogs.targetType, "user"), eq(auditLogs.targetId, id)))
-      .orderBy(desc(auditLogs.createdAt))
-      .limit(20),
-  ]);
-
-  const isOnline = member.lastSeenAt ? Date.now() - new Date(member.lastSeenAt).getTime() < ONLINE_WINDOW_MS : false;
-
-  return {
-    member: { ...member, isOnline },
-    channels,
-    learning: {
-      levels: levelStatus.levels,
-      currentLevelId: levelStatus.currentLevelId,
-      stats: { ...learningStats, published: publishedRow?.total ?? 0 },
-      recentCompleted,
-    },
-    downloads: {
-      recent: recentDownloads,
-      stats: { total: downloadStats?.total ?? 0, ok: downloadStats?.ok ?? 0 },
-    },
-    history,
-  };
+  const channels = await db.query.tiktokChannels.findMany({
+    where: (c, { eq: eqOp }) => eqOp(c.userId, id),
+    orderBy: (c, { asc }) => [asc(c.createdAt)],
+  });
+  const history = await db
+    .select({
+      id: auditLogs.id,
+      action: auditLogs.action,
+      createdAt: auditLogs.createdAt,
+      actorName: users.name,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(users.id, auditLogs.actorId))
+    .where(and(eq(auditLogs.targetType, "user"), eq(auditLogs.targetId, id)))
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(20);
+  return { member, channels, history };
 }
 
 export async function updateMemberRecord(
@@ -345,10 +160,6 @@ export async function updateMemberRecord(
     id: string;
     name?: string;
     phone?: string;
-    contactEmail?: string;
-    facebookUrl?: string;
-    capcutId?: string;
-    joinedAt?: string;
     status?: UserStatus;
     adminNote?: string;
     role?: "member" | "admin";
@@ -367,19 +178,7 @@ export async function updateMemberRecord(
 
   const patch: Partial<typeof users.$inferInsert> = {};
   if (input.name !== undefined) patch.name = input.name;
-  if (input.phone !== undefined) patch.phone = normalizeOptionalText(input.phone) ?? null;
-  if (input.contactEmail !== undefined) patch.contactEmail = normalizeOptionalText(input.contactEmail) ?? null;
-  if (input.facebookUrl !== undefined) patch.facebookUrl = normalizeOptionalText(input.facebookUrl) ?? null;
-  if (input.capcutId !== undefined) patch.capcutId = normalizeOptionalText(input.capcutId) ?? null;
-  if (input.joinedAt !== undefined) {
-    const joinedAt = fromZonedTime(input.joinedAt, APP_TIME_ZONE);
-    if (Number.isNaN(joinedAt.getTime())) {
-      throw new AppError("VALIDATION_ERROR", "Ngày vào team không hợp lệ.", {
-        joinedAt: "Ngày vào team không hợp lệ.",
-      });
-    }
-    patch.joinedAt = joinedAt;
-  }
+  if (input.phone !== undefined) patch.phone = normalizePhone(input.phone) ?? null;
   if (input.status !== undefined) patch.status = input.status;
   if (input.adminNote !== undefined) patch.adminNote = input.adminNote === "" ? null : input.adminNote;
   if (input.role !== undefined) patch.role = input.role;
@@ -443,109 +242,4 @@ export async function resetMemberPasswordRecord(actor: SessionUser, id: string) 
   });
   await emit("member.updated", { id });
   return { id: target.id, username: target.username ?? "", tempPassword };
-}
-
-export async function addMemberChannelRecord(actor: SessionUser, input: { userId: string; username: string }) {
-  const target = await loadMember(input.userId);
-  assertCanManage(actor, target);
-
-  const handle = input.username.replace(/^@/, "");
-  const [existing] = await db
-    .select({ id: tiktokChannels.id })
-    .from(tiktokChannels)
-    .where(and(eq(tiktokChannels.userId, input.userId), eq(tiktokChannels.username, handle)))
-    .limit(1);
-  if (existing) throw new AppError("CONFLICT", "Kênh này đã có trong danh sách của thành viên.");
-
-  const profile = await fetchTikTokProfile(handle).catch(() => null);
-  const [row] = await db
-    .insert(tiktokChannels)
-    .values({
-      userId: input.userId,
-      username: handle,
-      url: `https://www.tiktok.com/@${handle}`,
-      ...(profile ? channelProfileValues(profile) : {}),
-    })
-    .returning(channelColumns);
-
-  await writeAudit({
-    actorId: actor.id,
-    action: "member.channel_added",
-    targetType: "user",
-    targetId: input.userId,
-    meta: { username: handle, profileSynced: profile !== null },
-  });
-  await emit("member.updated", { id: input.userId });
-  return { ...row, profileSynced: profile !== null };
-}
-
-export async function syncMemberChannelRecord(actor: SessionUser, input: { userId: string; channelId: string }) {
-  const target = await loadMember(input.userId);
-  assertCanManage(actor, target);
-
-  const [channel] = await db
-    .select({ id: tiktokChannels.id, username: tiktokChannels.username })
-    .from(tiktokChannels)
-    .where(and(eq(tiktokChannels.id, input.channelId), eq(tiktokChannels.userId, input.userId)))
-    .limit(1);
-  if (!channel) throw new AppError("NOT_FOUND");
-
-  const profile = await fetchTikTokProfile(channel.username).catch(() => null);
-  if (!profile) throw new AppError("UPSTREAM_ERROR", "Không lấy được thông tin kênh TikTok. Hãy thử lại.");
-
-  const [row] = await db
-    .update(tiktokChannels)
-    .set(channelProfileValues(profile))
-    .where(eq(tiktokChannels.id, channel.id))
-    .returning(channelColumns);
-
-  await writeAudit({
-    actorId: actor.id,
-    action: "member.channel_synced",
-    targetType: "user",
-    targetId: input.userId,
-    meta: { username: channel.username },
-  });
-  await emit("member.updated", { id: input.userId });
-  return row;
-}
-
-export async function removeMemberChannelRecord(actor: SessionUser, input: { userId: string; channelId: string }) {
-  const target = await loadMember(input.userId);
-  assertCanManage(actor, target);
-
-  const removed = await db
-    .delete(tiktokChannels)
-    .where(and(eq(tiktokChannels.id, input.channelId), eq(tiktokChannels.userId, input.userId)))
-    .returning({ username: tiktokChannels.username });
-  if (removed.length === 0) throw new AppError("NOT_FOUND");
-
-  await writeAudit({
-    actorId: actor.id,
-    action: "member.channel_removed",
-    targetType: "user",
-    targetId: input.userId,
-    meta: { username: removed[0].username },
-  });
-  await emit("member.updated", { id: input.userId });
-  return { id: input.channelId };
-}
-
-export async function setMemberAvatarRecord(actor: SessionUser, input: { id: string; fileId: string }) {
-  const target = await loadMember(input.id);
-  assertCanManage(actor, target);
-
-  const [file] = await db.select({ kind: files.kind }).from(files).where(eq(files.id, input.fileId)).limit(1);
-  if (!file || file.kind !== "image") throw new AppError("VALIDATION_ERROR", "Hãy chọn một ảnh.");
-
-  const image = `/api/files/${input.fileId}`;
-  await db.update(users).set({ image }).where(eq(users.id, input.id));
-  await writeAudit({
-    actorId: actor.id,
-    action: "member.avatar_changed",
-    targetType: "user",
-    targetId: input.id,
-  });
-  await emit("member.updated", { id: input.id });
-  return { image };
 }

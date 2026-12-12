@@ -1,32 +1,18 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Bookmark,
-  BookmarkCheck,
-  CheckCircle2,
-  ChevronRight,
-  Download,
-  ExternalLink,
-  FileText,
-  Play,
-} from "lucide-react";
-import type { Route } from "next";
+import { Bookmark, BookmarkCheck, CheckCircle2, Download, ExternalLink, FileText, Play } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
-import { useSignedIn } from "@/components/layout/signed-in-context";
 import { unwrap } from "@/lib/result";
 import { getSkillAction, markCompleteAction, toggleSavedAction } from "../actions";
 import { DIFFICULTY_LABEL } from "../schemas";
-import { isVideoMime } from "../media";
 
 export function SkillDetail({ slug }: { slug: string }) {
   const queryClient = useQueryClient();
-  const signedIn = useSignedIn();
   const query = useQuery({
     queryKey: ["skill", slug],
     queryFn: async () => unwrap(await getSkillAction({ slug })),
@@ -35,7 +21,6 @@ export function SkillDetail({ slug }: { slug: string }) {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["skill", slug] });
     void queryClient.invalidateQueries({ queryKey: ["my-learning"] });
-    void queryClient.invalidateQueries({ queryKey: ["levels-progress"] });
   };
 
   if (query.isPending) {
@@ -53,34 +38,22 @@ export function SkillDetail({ slug }: { slug: string }) {
         <p role="alert" className="text-sm text-danger-ink">
           {query.error.message}
         </p>
-        <Link
-          href="/hoc"
-          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl"
-        >
-          <ArrowLeft className="size-4" aria-hidden /> Về thư viện
+        <Link href="/hoc" className="text-sm font-medium text-brand-ink">
+          ← Về thư viện
         </Link>
       </Card>
     );
   }
 
-  const { skill, steps, attachments, progress, next, isDraft } = query.data;
+  const { skill, steps, attachments, progress } = query.data;
   const completed = progress === "completed";
-  const saved = progress === "saved";
+  const saved = progress !== null;
 
   return (
     <div className="flex flex-col gap-5">
-      <Link
-        href="/hoc"
-        className="inline-flex w-fit items-center gap-1.5 rounded-full border border-glass-line bg-card-soft px-3 py-1.5 text-sm font-semibold text-brand-ink backdrop-blur-xl"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Thư viện
+      <Link href="/hoc" className="text-sm font-medium text-brand-ink">
+        ← Thư viện
       </Link>
-
-      {isDraft ? (
-        <div className="rounded-md border border-warning/30 bg-warning-tint px-3.5 py-3 text-sm font-semibold text-warning-ink">
-          Bản nháp: chỉ quản trị viên thấy trang này. Thành viên sẽ thấy sau khi bạn bấm Đăng bài.
-        </div>
-      ) : null}
 
       {skill.videoKind === "upload" && skill.videoFileId ? (
         <video
@@ -88,11 +61,10 @@ export function SkillDetail({ slug }: { slug: string }) {
           playsInline
           preload="metadata"
           src={`/api/files/${skill.videoFileId}`}
-          // No fixed ratio: lesson videos are often vertical (9:16) phone recordings.
-          className="mx-auto max-h-[70vh] w-full overflow-hidden rounded-lg border border-glass-line bg-night object-contain shadow-card"
+          className="aspect-video w-full rounded-md bg-ink"
         />
       ) : skill.videoKind === "embed" && skill.youtubeId ? (
-        <div className="aspect-video w-full overflow-hidden rounded-lg border border-glass-line bg-night shadow-card">
+        <div className="aspect-video w-full overflow-hidden rounded-md bg-ink">
           <iframe
             title={skill.title}
             src={`https://www.youtube-nocookie.com/embed/${skill.youtubeId}`}
@@ -112,11 +84,7 @@ export function SkillDetail({ slug }: { slug: string }) {
         </Button>
       ) : skill.coverFileId ? (
         // eslint-disable-next-line @next/next/no-img-element -- our own file route
-        <img
-          src={`/api/files/${skill.coverFileId}`}
-          alt=""
-          className="aspect-video w-full rounded-lg border border-glass-line object-cover shadow-card"
-        />
+        <img src={`/api/files/${skill.coverFileId}`} alt="" className="aspect-video w-full rounded-md object-cover" />
       ) : null}
 
       <div>
@@ -133,53 +101,36 @@ export function SkillDetail({ slug }: { slug: string }) {
         {skill.summary ? <p className="mt-3 text-base text-body">{skill.summary}</p> : null}
       </div>
 
-      {signedIn ? (
-        <div
-          className={
-            isDraft ? "hidden" : completed ? "grid grid-cols-1 gap-2" : "grid grid-cols-1 gap-2 sm:grid-cols-2"
-          }
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Button
+          variant={saved ? "secondary" : "primary"}
+          size="lg"
+          onClick={async () => {
+            const result = await toggleSavedAction({ skillId: skill.id });
+            if (result.ok) {
+              toast.success(result.data.saved ? "Đã lưu bài." : "Đã bỏ lưu.");
+              refresh();
+            } else toast.error(result.error.message);
+          }}
         >
-          {!completed ? (
-            <Button
-              variant={saved ? "secondary" : "primary"}
-              size="lg"
-              onClick={async () => {
-                const result = await toggleSavedAction({ skillId: skill.id });
-                if (result.ok) {
-                  toast.success(result.data.saved ? "Đã lưu bài." : "Đã bỏ lưu.");
-                  refresh();
-                } else toast.error(result.error.message);
-              }}
-            >
-              {saved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
-              {saved ? "Bỏ lưu" : "Lưu bài"}
-            </Button>
-          ) : null}
-          <Button
-            variant={completed ? "secondary" : "primary"}
-            size="lg"
-            onClick={async () => {
-              const result = await markCompleteAction({ skillId: skill.id, completed: !completed });
-              if (result.ok) {
-                toast.success(completed ? "Đã bỏ đánh dấu." : "Đã đánh dấu là đã học. Làm tiếp nhé!");
-                refresh();
-              } else toast.error(result.error.message);
-            }}
-          >
-            <CheckCircle2 aria-hidden />
-            {completed ? "Bỏ đánh dấu đã học" : "Đánh dấu đã học"}
-          </Button>
-        </div>
-      ) : (
-        <p className="text-sm text-body">Đăng nhập để lưu bài và đánh dấu đã học.</p>
-      )}
-
-      {completed ? (
-        <div className="flex items-center gap-2.5 rounded-md border border-success/25 bg-success-tint px-3.5 py-3 text-sm font-semibold text-success-ink">
-          <CheckCircle2 className="size-5 shrink-0" aria-hidden />
-          Bạn đã hoàn thành bài này. Làm tiếp bài kế nhé!
-        </div>
-      ) : null}
+          {saved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
+          {saved ? "Bỏ lưu" : "Lưu bài"}
+        </Button>
+        <Button
+          variant={completed ? "secondary" : "primary"}
+          size="lg"
+          onClick={async () => {
+            const result = await markCompleteAction({ skillId: skill.id, completed: !completed });
+            if (result.ok) {
+              toast.success(completed ? "Đã bỏ đánh dấu." : "Đã đánh dấu là đã học. Làm tiếp nhé!");
+              refresh();
+            } else toast.error(result.error.message);
+          }}
+        >
+          <CheckCircle2 aria-hidden />
+          {completed ? "Bỏ đánh dấu đã học" : "Đánh dấu đã học"}
+        </Button>
+      </div>
 
       {skill.capcutTemplateUrl ? (
         <Button asChild variant="secondary" size="lg" className="w-full">
@@ -198,7 +149,7 @@ export function SkillDetail({ slug }: { slug: string }) {
               <li key={step.id}>
                 <Card className="flex flex-col gap-3">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-accent-cyan to-brand text-sm font-bold text-night shadow-soft">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-caption font-bold text-brand-ink">
                       {index + 1}
                     </span>
                     <div className="min-w-0">
@@ -206,25 +157,13 @@ export function SkillDetail({ slug }: { slug: string }) {
                       {step.body ? <p className="mt-1 text-sm whitespace-pre-line text-body">{step.body}</p> : null}
                     </div>
                   </div>
-                  {step.mediaFileId && isVideoMime(step.mediaMime) ? (
-                    // Short silent clip of the action: loops like a GIF, never plays sound.
-                    <video
-                      src={`/api/files/${step.mediaFileId}`}
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                      aria-label={`Clip minh họa bước ${index + 1}`}
-                      className="mx-auto max-h-[70vh] w-full rounded-md border border-glass-line bg-night object-contain shadow-soft"
-                    />
-                  ) : step.mediaFileId ? (
+                  {step.mediaFileId ? (
                     // eslint-disable-next-line @next/next/no-img-element -- our own file route
                     <img
                       src={`/api/files/${step.mediaFileId}`}
                       alt={`Minh họa bước ${index + 1}`}
                       loading="lazy"
-                      className="mx-auto max-h-[70vh] w-full rounded-md border border-glass-line object-contain shadow-soft"
+                      className="w-full rounded-sm border border-line object-cover"
                     />
                   ) : null}
                 </Card>
@@ -247,25 +186,6 @@ export function SkillDetail({ slug }: { slug: string }) {
             </Button>
           ))}
         </section>
-      ) : null}
-
-      {next ? (
-        <Link
-          href={`/hoc/${next.slug}` as Route}
-          className="group flex items-center gap-3 rounded-lg border border-glass-line bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float active:translate-y-0 active:scale-[0.99]"
-        >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint text-brand-ink">
-            <Play className="size-4" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-caption text-muted">Bài tiếp theo</p>
-            <p className="truncate text-sm font-semibold text-ink">{next.title}</p>
-          </div>
-          <ChevronRight
-            className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
-            aria-hidden
-          />
-        </Link>
       ) : null}
     </div>
   );

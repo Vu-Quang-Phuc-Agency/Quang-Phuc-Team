@@ -1,11 +1,11 @@
 import "server-only";
 import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { files, learningProgress, levels, skillAttachments, skills, skillSteps } from "@/db/schema";
+import { files, learningProgress, skillAttachments, skills, skillSteps } from "@/db/schema";
 import type { SessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { AppError } from "@/lib/errors";
-import { assertSkillUnlocked, computeLevelStatus } from "@/lib/levels";
+import { assertSkillUnlocked } from "@/lib/levels";
 import { notifyActiveMembers } from "@/lib/notify";
 import { emit } from "@/lib/realtime";
 import { youtubeId, type SkillInput } from "./schemas";
@@ -225,58 +225,19 @@ export async function listPublishedSkills(input: { q?: string; difficulty: strin
     .orderBy(asc(skills.levelId), desc(skills.publishedAt));
 }
 
-/** Newest published skills for the home page. */
-export async function listNewestPublishedSkills(limit = 3) {
-  return db
-    .select({
-      id: skills.id,
-      slug: skills.slug,
-      title: skills.title,
-      summary: skills.summary,
-      difficulty: skills.difficulty,
-      durationMin: skills.durationMin,
-      tags: skills.tags,
-      coverFileId: skills.coverFileId,
-      levelId: skills.levelId,
-      publishedAt: skills.publishedAt,
-    })
+/** Member view of one published skill, with the viewer's own progress. */
+export async function getPublishedSkillBySlug(slug: string, userId: string) {
+  const [skill] = await db
+    .select()
     .from(skills)
-    .where(and(eq(skills.status, "published"), isNull(skills.deletedAt)))
-    .orderBy(desc(skills.publishedAt))
-    .limit(limit);
-}
-
-/**
- * Member view of one skill, with the viewer's own progress.
- * Members only see published skills. Editors (`canPreview`) may also open drafts, and skip level locks,
- * so they can check a lesson exactly as a member will see it before publishing.
- */
-export async function getPublishedSkillBySlug(slug: string, userId: string | null, canPreview = false) {
-  const visible = canPreview
-    ? and(eq(skills.slug, slug), isNull(skills.deletedAt))
-    : and(eq(skills.slug, slug), eq(skills.status, "published"), isNull(skills.deletedAt));
-  const [skill] = await db.select().from(skills).where(visible).limit(1);
+    .where(and(eq(skills.slug, slug), eq(skills.status, "published"), isNull(skills.deletedAt)))
+    .limit(1);
   if (!skill) throw new AppError("NOT_FOUND", "Không tìm thấy bài học này.");
-  // Guests (userId null) have no learning progress, so level locks and progress do not apply to them.
-  const levelStatus = userId ? await computeLevelStatus(userId) : null;
-  const skillLevel =
-    levelStatus && skill.levelId ? levelStatus.levels.find((level) => level.id === skill.levelId) : null;
-  if (!canPreview && skillLevel && !skillLevel.unlocked) {
-    throw new AppError("FORBIDDEN", "Bài này thuộc level chưa mở. Hãy hoàn thành các bài bắt buộc ở level trước.");
-  }
+  await assertSkillUnlocked(userId, skill.levelId);
 
-  // Each step's media may be an image or a short video clip; the client picks the element by mime type.
   const steps = await db
-    .select({
-      id: skillSteps.id,
-      position: skillSteps.position,
-      title: skillSteps.title,
-      body: skillSteps.body,
-      mediaFileId: skillSteps.mediaFileId,
-      mediaMime: files.mime,
-    })
+    .select()
     .from(skillSteps)
-    .leftJoin(files, eq(files.id, skillSteps.mediaFileId))
     .where(eq(skillSteps.skillId, skill.id))
     .orderBy(asc(skillSteps.position));
   const attachments = await db
@@ -290,26 +251,11 @@ export async function getPublishedSkillBySlug(slug: string, userId: string | nul
     .from(skillAttachments)
     .innerJoin(files, eq(files.id, skillAttachments.fileId))
     .where(eq(skillAttachments.skillId, skill.id));
-  const [progress] = userId
-    ? await db
-        .select({ status: learningProgress.status })
-        .from(learningProgress)
-        .where(and(eq(learningProgress.userId, userId), eq(learningProgress.skillId, skill.id)))
-        .limit(1)
-    : [undefined];
-
-  const ordered = await db
-    .select({ id: skills.id, slug: skills.slug, title: skills.title, levelId: skills.levelId })
-    .from(skills)
-    .leftJoin(levels, eq(levels.id, skills.levelId))
-    .where(and(eq(skills.status, "published"), isNull(skills.deletedAt)))
-    .orderBy(asc(levels.sortOrder), asc(levels.number), asc(skills.publishedAt));
-  const unlocked = new Set((levelStatus?.levels ?? []).filter((level) => level.unlocked).map((level) => level.id));
-  const index = ordered.findIndex((row) => row.id === skill.id);
-  const next =
-    index >= 0
-      ? (ordered.slice(index + 1).find((row) => !row.levelId || !levelStatus || unlocked.has(row.levelId)) ?? null)
-      : null;
+  const [progress] = await db
+    .select({ status: learningProgress.status })
+    .from(learningProgress)
+    .where(and(eq(learningProgress.userId, userId), eq(learningProgress.skillId, skill.id)))
+    .limit(1);
 
   const embed = skill.videoKind === "embed" && skill.videoEmbedUrl ? skill.videoEmbedUrl : null;
   return {
@@ -317,23 +263,10 @@ export async function getPublishedSkillBySlug(slug: string, userId: string | nul
       ...skill,
       youtubeId: embed ? youtubeId(embed) : null,
     },
-    isDraft: skill.status !== "published",
     steps,
     attachments,
     progress: progress?.status ?? null,
-    next: next ? { slug: next.slug, title: next.title } : null,
   };
-}
-
-/** Only published, non-deleted skills can be learned; locked levels are blocked for completion. */
-async function loadLearnableSkill(skillId: string) {
-  const [skill] = await db
-    .select({ id: skills.id, levelId: skills.levelId })
-    .from(skills)
-    .where(and(eq(skills.id, skillId), eq(skills.status, "published"), isNull(skills.deletedAt)))
-    .limit(1);
-  if (!skill) throw new AppError("NOT_FOUND", "Không tìm thấy bài học này.");
-  return skill;
 }
 
 /** Saved list and completed items for one member. Saved = any row; completed = status completed. */
@@ -354,17 +287,12 @@ export async function listMyLearning(userId: string) {
 }
 
 export async function toggleSaved(userId: string, skillId: string) {
-  const skill = await loadLearnableSkill(skillId);
-  await assertSkillUnlocked(userId, skill.levelId);
-
   const [row] = await db
     .select({ status: learningProgress.status })
     .from(learningProgress)
     .where(and(eq(learningProgress.userId, userId), eq(learningProgress.skillId, skillId)))
     .limit(1);
   if (row) {
-    // A completed lesson is also "kept"; never drop completion by toggling the bookmark.
-    if (row.status === "completed") return { saved: true };
     await db
       .delete(learningProgress)
       .where(and(eq(learningProgress.userId, userId), eq(learningProgress.skillId, skillId)));
@@ -375,8 +303,8 @@ export async function toggleSaved(userId: string, skillId: string) {
 }
 
 export async function setCompleted(userId: string, skillId: string, completed: boolean) {
-  const skill = await loadLearnableSkill(skillId);
-  if (completed) await assertSkillUnlocked(userId, skill.levelId);
+  const [skill] = await db.select({ id: skills.id }).from(skills).where(eq(skills.id, skillId)).limit(1);
+  if (!skill) throw new AppError("NOT_FOUND");
   await db
     .insert(learningProgress)
     .values({

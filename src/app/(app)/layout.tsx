@@ -1,5 +1,5 @@
-import { GuestFriendlyShell } from "@/components/layout/signed-in-shell";
+import { SignedInShell } from "@/components/layout/signed-in-shell";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
-  return <GuestFriendlyShell>{children}</GuestFriendlyShell>;
+  return <SignedInShell>{children}</SignedInShell>;
 }

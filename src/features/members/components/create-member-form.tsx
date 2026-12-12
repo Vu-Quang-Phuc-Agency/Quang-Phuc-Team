@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { FieldError, Input, Label, Select } from "@/components/ui/input";
+import { FieldError, Input, Label } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
 import { createMember } from "../actions";
 import { createMemberSchema, type CreateMemberInput } from "../schemas";
@@ -97,55 +97,17 @@ export function CreateMemberForm({ isOwner, onDone }: { isOwner: boolean; onDone
         />
         <FieldError id="phone-error">{errors.phone?.message}</FieldError>
       </div>
-      <div>
-        <Label htmlFor="contact-email">Email liên hệ (không bắt buộc)</Label>
-        <Input
-          id="contact-email"
-          type="email"
-          inputMode="email"
-          autoCapitalize="none"
-          autoCorrect="off"
-          aria-invalid={Boolean(errors.contactEmail)}
-          aria-describedby="contact-email-error"
-          {...register("contactEmail")}
-        />
-        <FieldError id="contact-email-error">{errors.contactEmail?.message}</FieldError>
-      </div>
-      <div>
-        <Label htmlFor="facebook-url">Facebook (không bắt buộc)</Label>
-        <Input
-          id="facebook-url"
-          type="url"
-          inputMode="url"
-          placeholder="https://facebook.com/tenban"
-          autoCapitalize="none"
-          autoCorrect="off"
-          aria-invalid={Boolean(errors.facebookUrl)}
-          aria-describedby="facebook-url-error"
-          {...register("facebookUrl")}
-        />
-        <FieldError id="facebook-url-error">{errors.facebookUrl?.message}</FieldError>
-      </div>
-      <div>
-        <Label htmlFor="capcut-id">ID CapCut (không bắt buộc)</Label>
-        <Input
-          id="capcut-id"
-          autoCapitalize="none"
-          autoCorrect="off"
-          placeholder="vd: 1234567890"
-          aria-invalid={Boolean(errors.capcutId)}
-          aria-describedby="capcut-id-error"
-          {...register("capcutId")}
-        />
-        <FieldError id="capcut-id-error">{errors.capcutId?.message}</FieldError>
-      </div>
       {isOwner ? (
         <div>
           <Label htmlFor="role">Vai trò</Label>
-          <Select id="role" {...register("role")}>
+          <select
+            id="role"
+            className="h-11 w-full rounded-sm border border-line bg-surface px-3 text-base text-ink focus-visible:border-brand focus-visible:bg-white focus-visible:outline-none"
+            {...register("role")}
+          >
             <option value="member">Thành viên</option>
             <option value="admin">Quản trị viên</option>
-          </Select>
+          </select>
         </div>
       ) : null}
       <Button type="submit" size="lg" loading={isSubmitting} className="mt-2 w-full">

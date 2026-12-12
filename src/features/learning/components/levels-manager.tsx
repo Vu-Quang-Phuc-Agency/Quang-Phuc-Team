@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
+import { FieldError, Input, Label } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
@@ -44,7 +44,7 @@ export function LevelsManager() {
       </div>
 
       {query.isPending ? (
-        <Skeleton className="h-40 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-md" />
       ) : query.isError ? (
         <Card>
           <p role="alert" className="text-sm text-danger-ink">
@@ -60,20 +60,14 @@ export function LevelsManager() {
           {query.data.map((l) => (
             <li key={l.id}>
               <Card className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-linear-to-br from-accent-cyan to-brand text-sm font-bold text-night shadow-soft">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-brand-tint text-sm font-bold text-brand-ink">
                   {l.number}
                 </span>
-                <div className="min-w-0 flex-1 self-center">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-ink">{l.name}</p>
                   {l.description ? <p className="mt-1 text-caption text-body">{l.description}</p> : null}
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Sửa ${l.name}`}
-                  className="bg-surface/70"
-                  onClick={() => setEditing(l)}
-                >
+                <Button variant="ghost" size="icon" aria-label={`Sửa ${l.name}`} onClick={() => setEditing(l)}>
                   <Pencil aria-hidden />
                 </Button>
                 <Button variant="ghost" size="icon" aria-label={`Xóa ${l.name}`} onClick={() => setDeleting(l)}>
@@ -170,7 +164,12 @@ function LevelForm({ initial, onSaved }: { initial: Level | null; onSaved: () =>
       </div>
       <div>
         <Label htmlFor="level-desc">Mô tả (không bắt buộc)</Label>
-        <Textarea id="level-desc" rows={3} {...register("description")} />
+        <textarea
+          id="level-desc"
+          rows={3}
+          className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-base text-ink focus-visible:border-brand focus-visible:bg-white focus-visible:outline-none"
+          {...register("description")}
+        />
         <FieldError>{errors.description?.message}</FieldError>
       </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">

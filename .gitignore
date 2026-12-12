@@ -12,10 +12,6 @@
 
 # testing
 /coverage
-/test-results/
-/playwright-report/
-/blob-report/
-/e2e/.auth/
 
 # next.js
 /.next/
@@ -50,15 +46,5 @@ next-env.d.ts
 /storage/
 
 
-# local scratch scripts and logs
+# local scratch scripts
 .tmp-*
-/dev.log
-
-# local agent tooling
-/.claude/
-
-# lesson builder: source videos and generated media stay local (repo is public)
-/content/sources/
-/content/lessons/*/assets/
-/content/lessons/*/raw-frames/
-__pycache__/

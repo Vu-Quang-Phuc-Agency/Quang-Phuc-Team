@@ -1,8 +1,6 @@
 # 01 — Phạm vi dự án (Scope) — ĐÃ CHỐT v1
 
-> Cập nhật: 2026-12-06 · Trạng thái: **Chốt v1** (các mục đánh dấu 🟡 là mặc định Claude đề xuất, chờ bạn xác nhận)
-> Bổ sung 2026-12-02: **Giao việc & duyệt video** (M6) vào giai đoạn 2 — không phải MVP 6 sprint.
-> Bổ sung 2026-12-06: **Khách không đăng nhập** được xem Trang chủ, Học, Trend, Tải (xem §2). Thành viên, hồ sơ, việc, tiến độ và admin vẫn cần đăng nhập.
+> Cập nhật: 2026-11-21 · Trạng thái: **Chốt v1** (các mục đánh dấu 🟡 là mặc định Claude đề xuất, chờ bạn xác nhận)
 
 ## 1. Định nghĩa sản phẩm (1 câu)
 
@@ -10,12 +8,12 @@
 
 ## 2. Người dùng
 
-| Chỉ số         | Giá trị                                                                                                                                       |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hiện tại       | 20 người                                                                                                                                      |
-| 6–12 tháng     | ~100 người                                                                                                                                    |
-| Thiết bị chính | **Điện thoại** → thiết kế mobile-first, desktop là phụ (admin hay dùng máy tính)                                                              |
-| Truy cập       | **Nội bộ, nhưng khách không cần đăng nhập để xem** Trang chủ, Học, Trend, Tải (quyết định 2026-12-06). Không tự đăng ký. Admin tạo tài khoản. |
+| Chỉ số         | Giá trị                                                                          |
+| -------------- | -------------------------------------------------------------------------------- |
+| Hiện tại       | 20 người                                                                         |
+| 6–12 tháng     | ~100 người                                                                       |
+| Thiết bị chính | **Điện thoại** → thiết kế mobile-first, desktop là phụ (admin hay dùng máy tính) |
+| Truy cập       | **Chỉ nội bộ.** Không có trang công khai, không tự đăng ký. Admin tạo tài khoản. |
 
 ## 3. Vai trò & quyền (khóa)
 
@@ -28,15 +26,11 @@
 | Duyệt / ẩn / ghim Trend                         |   ✅    |   ✅    |    ❌    |
 | Tạo / khóa / reset mật khẩu tài khoản member    |   ✅    |   ✅    |    ❌    |
 | Xem tiến độ học + log tải của mọi người         |   ✅    |   ✅    |    ❌    |
-| Nhận việc được giao, bắt đầu làm, gửi video     |   ✅    |   ✅    |    ✅    |
-| Giao việc, duyệt / yêu cầu sửa video            |   ✅    |   ✅    |    ❌    |
 | Tạo / xóa admin, cài đặt hệ thống               |   ✅    |   ❌    |    ❌    |
 
 > Chỉ 3 vai trò. Không thêm vai trò mới khi chưa sửa tài liệu này.
->
-> **Khách (chưa đăng nhập)** không phải vai trò: không có tài khoản, không có quyền ghi. Chỉ xem được: Trang chủ (bản rút gọn), Học (danh sách + bài đã đăng, không có tiến độ/lưu bài), Trend (không có tab Đã lưu), Tải (không có lịch sử). Không xem được: Hồ sơ, Việc của tôi, Thành viên, Tiến độ, Nhật ký, Admin.
 
-## 4. Các module (MVP + giai đoạn 2)
+## 4. Các module trong MVP
 
 ### M1. Nền tảng (Auth + Admin panel)
 
@@ -49,8 +43,8 @@
 
 Hồ sơ **cơ bản**:
 
-- Họ tên, ảnh đại diện, tên đăng nhập, số điện thoại, email liên hệ, Facebook, ID CapCut, ngày vào team, trạng thái (đang làm / tạm nghỉ / đã nghỉ)
-- **Kênh TikTok: 0 → nhiều kênh** (link + @username) — vì chưa biết mỗi người có bao nhiêu kênh. Khi thêm kênh, tự động lấy hồ sơ công khai TikTok: tên hiển thị, avatar, bio, follower/following, lượt thích và số video.
+- Họ tên, ảnh đại diện, tên đăng nhập, số điện thoại, ngày vào team, trạng thái (đang làm / tạm nghỉ / đã nghỉ)
+- **Kênh TikTok: 0 → nhiều kênh** (link + @username) — vì chưa biết mỗi người có bao nhiêu kênh
 - Level hiện tại (tự tính theo lộ trình học), số bài đã học
 - Ghi chú nội bộ (chỉ admin thấy)
 
@@ -71,46 +65,30 @@ Hồ sơ **cơ bản**:
 
 Chỉ 2 loại trend:
 
-1. **Trend edit CapCut trên TikTok VN** — video dùng template/hiệu ứng CapCut (AI, lyric, beat/shake…) đang lên tại Việt Nam
-2. **Trend âm thanh/nhạc** — sound TikTok đang lên tại Việt Nam (thêm thủ công; bộ quét tự động tập trung vào video CapCut VN)
+1. **Trend edit CapCut** — video TikTok dùng template/hiệu ứng CapCut đang lên nhanh
+2. **Trend âm thanh/nhạc** — sound TikTok đang lên tại Việt Nam
 
 Cách hoạt động:
 
-- **Bộ quét** chạy khi admin bấm **Quét ngay** (worker/cron vẫn có sẵn nếu bật), lấy video TikTok gắn hashtag CapCut của Việt Nam (`capcutvietnam`, `capcutxuhuong`, `nhaccapcut`…), lọc `region = VN` và video trong 30 ngày gần nhất → chấm điểm "độ nóng" theo lượt xem → lưu vào hàng chờ.
+- **Bộ quét tự động** chạy hằng ngày (mặc định 06:00 và 18:00) lấy dữ liệu từ nguồn bên ngoài → chấm điểm "độ nóng" (tốc độ tăng view) → lưu vào hàng chờ.
 - 🟡 **Admin duyệt nhanh** trước khi hiện cho member (bấm ✅/❌) — tránh rác. Có thể bật chế độ "tự đăng không cần duyệt".
-- Mỗi trend: video/sound, thumbnail, lượt xem hoặc lượt dùng, tốc độ tăng, ngày phát hiện, tag; admin có thể **gắn bài Skill "cách làm"**.
-- Member: xem feed trend hôm nay / tuần này, lọc theo loại, lưu trend; mở video TikTok hoặc tải video bằng M5.
+- Mỗi trend: video/sound, thumbnail, lượt xem, tốc độ tăng, ngày phát hiện, tag; admin có thể **gắn bài Skill "cách làm"**.
+- Member: xem feed trend hôm nay / tuần này, lọc theo loại, lưu trend, tải video trend (dùng M5).
 - Admin vẫn có nút **"Thêm trend thủ công"** bằng link — dự phòng khi nguồn tự động lỗi.
 
 ### M5. Tải TikTok không logo
 
 - Dán link → xem trước → tải **video không logo (MP4)**, **ảnh slideshow (từng ảnh / zip)**, **âm thanh (MP3)**.
-- Khách không cần đăng nhập vẫn tải được (quyết định 2026-12-06); khách không có lịch sử tải và không được ghi vào nhật ký. Thành viên đăng nhập có lịch sử. **Không giới hạn số lượt** (quyết định 2026-11-22, chủ team chọn để team tải thoải mái). Tải được video, nhạc, từng ảnh và tải cả bài ảnh (slideshow) dưới dạng ZIP.
+- Chỉ người đã đăng nhập. **Không giới hạn số lượt** (quyết định 2026-11-22, chủ team chọn để team tải thoải mái). Tải được video, nhạc, từng ảnh và tải cả bài ảnh (slideshow) dưới dạng ZIP.
 - Lịch sử tải của mình; admin xem log toàn team.
 - Dùng nguồn **miễn phí** trước; thiết kế sẵn để đổi sang API trả phí sau mà không sửa giao diện.
 
-### M6. Giao việc & duyệt video (giai đoạn 2 — 2026-12-02)
-
-- Admin giao việc làm video cho từng thành viên: tiêu đề, mô tả, deadline, link tham khảo, gắn trend (tuỳ chọn).
-- Thành viên: nhận thông báo, bắt đầu làm, gửi link video + ghi chú; làm lại khi bị yêu cầu sửa.
-- Admin: duyệt hoặc yêu cầu sửa kèm lý do; hủy việc; xem toàn bộ việc theo trạng thái.
-- Trạng thái: mới giao → đang làm → chờ duyệt → đã duyệt / cần sửa; có thể hủy.
-- Realtime + thông báo trong app; mọi thao tác ghi audit log.
-
-### M7. Tư liệu quý (album ảnh — 2026-12-06)
-
-- Album ảnh edit CapCut của team, hiển thị như một album: lưới ảnh nhóm theo tháng, mới nhất trước.
-- **Khách và thành viên** đều xem và tải được từng ảnh (không có tên ảnh, không có mô tả).
-- Admin và chủ team: thêm nhiều ảnh cùng lúc, xóa ảnh, sửa ngày của ảnh (dùng để sắp xếp).
-- Ảnh lưu như file thường (bảng `files`); không có video trong album (video giữ ở Skill).
-- Lối vào: thẻ trên Trang chủ; không thêm tab vào thanh điều hướng.
-
 ## 5. KHÔNG làm trong MVP (để tránh phình)
 
-- ❌ Trang giới thiệu agency / nhận khách (khách chỉ xem các trang nội bộ đã liệt kê ở §2, không có trang riêng)
+- ❌ Trang công khai / giới thiệu agency / nhận khách
 - ❌ Tự đăng ký tài khoản, đăng nhập Google/Facebook
-- ❌ Đồng bộ lịch sử video, view từng video hoặc số liệu phân tích kênh TikTok — để giai đoạn 2 (chỉ lấy hồ sơ công khai cơ bản)
-- ❌ Quản lý công việc nâng cao: KPI, lương, thu nhập (chỉ giao việc & duyệt video cơ bản — xem M6)
+- ❌ Kéo số liệu kênh TikTok của thành viên (follower/view) — để giai đoạn 2
+- ❌ Quản lý công việc, KPI, lương, thu nhập
 - ❌ Chat nội bộ
 - ❌ Trend hashtag, trend format nội dung
 - ❌ Giao diện tối (dark mode), đa ngôn ngữ — chỉ tiếng Việt, giao diện sáng

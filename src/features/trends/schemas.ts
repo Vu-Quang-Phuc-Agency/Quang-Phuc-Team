@@ -16,9 +16,6 @@ export const trendStatusSchema = z.object({
 
 export const trendPinSchema = z.object({ id: z.uuid(), pinned: z.boolean() });
 
-export const trendSkillSchema = z.object({ id: z.uuid(), skillId: z.uuid().nullable() });
-export const trendSkillListSchema = z.object({});
-
 export const feedSchema = z.object({
   type: z.enum(["capcut_edit", "sound", "saved"]),
   range: z.enum(["today", "week"]).default("today"),

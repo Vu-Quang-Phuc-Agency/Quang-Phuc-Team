@@ -3,8 +3,6 @@ import { TrendFeed } from "@/features/trends/components/trend-feed";
 
 export const metadata: Metadata = { title: "Trend" };
 
-export default async function TrendPage({ searchParams }: PageProps<"/trend">) {
-  const { type } = await searchParams;
-  const initialTab = type === "sound" || type === "saved" ? type : "capcut_edit";
-  return <TrendFeed initialTab={initialTab} />;
+export default function TrendPage() {
+  return <TrendFeed />;
 }

@@ -34,9 +34,6 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       phone: { type: "string", required: false, input: false },
-      contactEmail: { type: "string", required: false, input: false },
-      facebookUrl: { type: "string", required: false, input: false },
-      capcutId: { type: "string", required: false, input: false },
       status: { type: "string", required: false, input: false, defaultValue: "active" },
       mustChangePassword: { type: "boolean", required: false, input: false, defaultValue: true },
     },
@@ -47,7 +44,6 @@ export const auth = betterAuth({
     // ~5 failed sign-ins per 15 minutes (docs/03-conventions.md §10).
     customRules: {
       "/sign-in/username": { window: 15 * 60, max: 5 },
-      "/sign-in/email": { window: 15 * 60, max: 5 },
     },
   },
   plugins: [

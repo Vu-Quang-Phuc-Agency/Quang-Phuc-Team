@@ -7,13 +7,14 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import { ERROR_CODES } from "@/lib/errors";
 import { signInSchema, type SignInInput } from "../schemas";
 
 function signInErrorMessage(status: number | undefined): string {
-  if (status === 429) return "Too many attempts. Please try again in 15 minutes.";
-  if (status === 403) return "This account is locked. Please contact an admin.";
-  if (status === 400 || status === 401 || status === 422) return "Incorrect email/username or password.";
-  return "Something went wrong. Please try again.";
+  if (status === 429) return "Bạn đăng nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.";
+  if (status === 403) return "Tài khoản đã bị khóa. Hãy liên hệ quản trị.";
+  if (status === 401 || status === 400) return "Sai tên đăng nhập hoặc mật khẩu.";
+  return ERROR_CODES.INTERNAL_ERROR.message;
 }
 
 export function LoginForm() {
@@ -27,32 +28,24 @@ export function LoginForm() {
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
-    const identifier = values.username.trim();
-    try {
-      const { error } = identifier.includes("@")
-        ? await authClient.signIn.email({ email: identifier, password: values.password })
-        : await authClient.signIn.username({ username: identifier, password: values.password });
-      if (error) {
-        setFormError(signInErrorMessage(error.status));
-        return;
-      }
-      router.replace("/");
-      router.refresh();
-    } catch {
-      setFormError(signInErrorMessage(undefined));
+    const { error } = await authClient.signIn.username(values);
+    if (error) {
+      setFormError(signInErrorMessage(error.status));
+      return;
     }
+    router.replace("/");
+    router.refresh();
   });
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div>
-        <Label htmlFor="username">Email or username</Label>
+        <Label htmlFor="username">Tên đăng nhập</Label>
         <Input
           id="username"
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
-          autoFocus
           aria-invalid={Boolean(errors.username)}
           aria-describedby="username-error"
           {...register("username")}
@@ -60,7 +53,7 @@ export function LoginForm() {
         <FieldError id="username-error">{errors.username?.message}</FieldError>
       </div>
       <div>
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">Mật khẩu</Label>
         <Input
           id="password"
           type="password"
@@ -78,9 +71,8 @@ export function LoginForm() {
       ) : null}
       <Button type="submit" size="lg" loading={isSubmitting} className="mt-2 w-full">
         {isSubmitting ? null : <LogIn aria-hidden />}
-        Login
+        Đăng nhập
       </Button>
-      <p className="text-center text-caption text-muted">No account? Ask an admin to create one for you.</p>
     </form>
   );
 }

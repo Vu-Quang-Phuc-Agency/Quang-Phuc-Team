@@ -6,29 +6,7 @@ import { files, tiktokChannels, users } from "@/db/schema";
 import { action } from "@/lib/action";
 import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/realtime";
-import {
-  addChannelSchema,
-  removeChannelSchema,
-  setAvatarSchema,
-  syncChannelSchema,
-  updateOwnProfileSchema,
-} from "./schemas";
-import { channelProfileValues, fetchTikTokProfile } from "@/lib/tiktok-profile";
-
-const channelColumns = {
-  id: tiktokChannels.id,
-  username: tiktokChannels.username,
-  url: tiktokChannels.url,
-  displayName: tiktokChannels.displayName,
-  avatarUrl: tiktokChannels.avatarUrl,
-  bio: tiktokChannels.bio,
-  isVerified: tiktokChannels.isVerified,
-  followerCount: tiktokChannels.followerCount,
-  followingCount: tiktokChannels.followingCount,
-  likeCount: tiktokChannels.likeCount,
-  videoCount: tiktokChannels.videoCount,
-  profileSyncedAt: tiktokChannels.profileSyncedAt,
-};
+import { addChannelSchema, removeChannelSchema, setAvatarSchema, updateOwnProfileSchema } from "./schemas";
 
 /** Any signed-in member edits their own profile. */
 export const updateOwnProfile = action({
@@ -36,13 +14,7 @@ export const updateOwnProfile = action({
   handler: async (input, { user }) => {
     await db
       .update(users)
-      .set({
-        name: input.name,
-        phone: input.phone?.trim() ? input.phone.trim() : null,
-        contactEmail: input.contactEmail?.trim() ? input.contactEmail.trim() : null,
-        facebookUrl: input.facebookUrl?.trim() ? input.facebookUrl.trim() : null,
-        capcutId: input.capcutId?.trim() ? input.capcutId.trim() : null,
-      })
+      .set({ name: input.name, phone: input.phone ? input.phone : null })
       .where(eq(users.id, user.id));
     await emit("member.updated", { id: user.id });
     return { id: user.id };
@@ -67,7 +39,7 @@ export const listMyChannels = action({
   schema: z.object({}),
   handler: async (_input, { user }) =>
     db
-      .select(channelColumns)
+      .select({ id: tiktokChannels.id, username: tiktokChannels.username, url: tiktokChannels.url })
       .from(tiktokChannels)
       .where(eq(tiktokChannels.userId, user.id))
       .orderBy(asc(tiktokChannels.createdAt)),
@@ -84,40 +56,10 @@ export const addMyChannel = action({
       .limit(1);
     if (existing) throw new AppError("CONFLICT", "Kênh này đã có trong danh sách của bạn.");
 
-    const profile = await fetchTikTokProfile(handle).catch(() => null);
     const [row] = await db
       .insert(tiktokChannels)
-      .values({
-        userId: user.id,
-        username: handle,
-        url: `https://www.tiktok.com/@${handle}`,
-        ...(profile ? channelProfileValues(profile) : {}),
-      })
-      .returning(channelColumns);
-    await emit("member.updated", { id: user.id });
-    return { ...row, profileSynced: profile !== null };
-  },
-});
-
-export const syncMyChannel = action({
-  schema: syncChannelSchema,
-  handler: async (input, { user }) => {
-    const [channel] = await db
-      .select({ id: tiktokChannels.id, username: tiktokChannels.username })
-      .from(tiktokChannels)
-      .where(and(eq(tiktokChannels.id, input.id), eq(tiktokChannels.userId, user.id)))
-      .limit(1);
-    if (!channel) throw new AppError("NOT_FOUND");
-
-    const profile = await fetchTikTokProfile(channel.username).catch(() => null);
-    if (!profile) throw new AppError("UPSTREAM_ERROR", "Không lấy được thông tin kênh TikTok. Hãy thử lại.");
-
-    const [row] = await db
-      .update(tiktokChannels)
-      .set(channelProfileValues(profile))
-      .where(eq(tiktokChannels.id, channel.id))
-      .returning(channelColumns);
-    await emit("member.updated", { id: user.id });
+      .values({ userId: user.id, username: handle, url: `https://www.tiktok.com/@${handle}` })
+      .returning({ id: tiktokChannels.id, username: tiktokChannels.username, url: tiktokChannels.url });
     return row;
   },
 });

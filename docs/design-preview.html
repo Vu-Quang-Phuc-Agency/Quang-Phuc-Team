@@ -3,132 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xem trước Design System v2 — Quang Phúc Team</title>
+<title>Xem trước Design System v1 — Quang Phúc Team</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --brand:#1BC8DC;--brand-strong:#0FB6CC;--brand-ink:#067D8C;--brand-tint:#E3F9FC;
-  --bg:#F3F6FA;--ink:#0A0C12;--body:#475064;--muted:#7C8698;--line:#E3E9F1;--surface:#EDF1F7;
-  --violet-tint:#ECE7FF;--pink-tint:#FDEBF7;
+  --brand:#1BC8DC;--brand-ink:#0A7F8C;--brand-tint:#E6F9FD;--violet-tint:#E9E6FB;
+  --bg:#FFFFFF;--ink:#0B0B0F;--body:#4A5361;--muted:#7B8794;--line:#E7EBEF;--surface:#F5F7F9;
   --a-cyan:#3DD9F0;--a-violet:#B57BFF;--a-pink:#F59CD8;
-  --success:#12B76A;--success-tint:#E8F8F0;--success-ink:#067647;
-  --warning:#F79009;--warning-tint:#FEF4E6;--warning-ink:#B54708;
-  --danger:#F04438;--danger-tint:#FEECEB;--danger-ink:#B42318;
-  --glass:rgba(255,255,255,.66);--glass-strong:rgba(255,255,255,.82);--glass-line:rgba(255,255,255,.72);
-  --soft:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.12);
-  --card:0 1px 2px rgba(16,24,40,.03),0 12px 32px -16px rgba(16,24,40,.18);
-  --float:0 8px 32px rgba(16,24,40,.12),0 2px 8px rgba(16,24,40,.06);
-  --glow:0 8px 24px -8px rgba(27,200,220,.55);
+  --success-tint:#E8F8F0;--success-ink:#067647;--warning-tint:#FEF4E6;--warning-ink:#B54708;--danger-ink:#B42318;
+  --shadow:0 8px 24px rgba(11,11,15,.08);
 }
 *{box-sizing:border-box;margin:0}
-body{font-family:"Be Vietnam Pro",system-ui,sans-serif;background:var(--bg);color:var(--body);font-size:16px;line-height:24px;padding:32px 16px;position:relative;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:
-  radial-gradient(420px 420px at 8% 4%,rgba(61,217,240,.28),transparent 65%),
-  radial-gradient(520px 520px at 92% 18%,rgba(181,123,255,.20),transparent 65%),
-  radial-gradient(480px 480px at 60% 96%,rgba(245,156,216,.18),transparent 65%)}
+body{font-family:"Be Vietnam Pro",system-ui,sans-serif;background:var(--surface);color:var(--body);font-size:16px;line-height:24px;padding:32px 16px}
 .wrap{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 390px;gap:32px;align-items:start}
 @media(max-width:1000px){.wrap{grid-template-columns:1fr}}
-h1{font-size:34px;line-height:40px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
-h2{font-size:22px;line-height:28px;font-weight:600;color:var(--ink);margin:32px 0 12px;letter-spacing:-.01em}
-h3{font-size:18px;line-height:24px;font-weight:600;color:var(--ink)}
-.sub{color:var(--muted);font-size:14px;margin-top:6px}
-.panel{background:var(--glass-strong);border:1px solid var(--glass-line);border-radius:24px;padding:24px;box-shadow:var(--card);backdrop-filter:blur(24px) saturate(180%)}
+h1{font-size:24px;line-height:32px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+h2{font-size:20px;line-height:28px;font-weight:600;color:var(--ink);margin:32px 0 12px}
+h3{font-size:18px;line-height:26px;font-weight:600;color:var(--ink)}
+.sub{color:var(--muted);font-size:14px}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:24px}
 .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
-.s{border:1px solid var(--glass-line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.8);box-shadow:var(--soft)}
+.s{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .s i{display:block;height:64px}
 .s div{padding:8px 12px;font-size:12px;line-height:16px}
 .s b{display:block;color:var(--ink);font-weight:600}
 .type>*{margin-bottom:8px}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.btn{height:44px;padding:0 18px;border-radius:999px;font:600 15px/20px inherit;font-family:inherit;border:1px solid transparent;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:transform .15s,box-shadow .15s}
-.btn:active{transform:scale(.97)}
-.btn.primary{background:linear-gradient(135deg,var(--a-cyan),var(--brand));color:var(--ink);box-shadow:var(--glow)}
-.btn.secondary{background:rgba(255,255,255,.8);border-color:var(--glass-line);color:var(--ink);box-shadow:var(--soft);backdrop-filter:blur(24px)}
-.btn.ghost{background:transparent;color:var(--body)}
+.btn{height:44px;padding:0 16px;border-radius:8px;font:600 15px/20px inherit;font-family:inherit;border:1px solid transparent;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.btn.primary{background:var(--brand);color:var(--ink)}
+.btn.secondary{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink)}
 .btn.danger{background:var(--danger-ink);color:#fff}
-.badge{font-size:12px;line-height:16px;font-weight:600;padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
-.input{height:48px;width:100%;border:1px solid var(--line);background:rgba(255,255,255,.8);border-radius:14px;padding:0 16px;font:16px inherit;font-family:inherit;color:var(--ink);box-shadow:var(--soft)}
-.input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(27,200,220,.2)}
-label{font-size:14px;font-weight:600;color:var(--ink);display:block;margin-bottom:6px}
-.seg{display:flex;gap:4px;background:rgba(237,241,247,.8);border:1px solid var(--glass-line);border-radius:999px;padding:4px;box-shadow:var(--soft);backdrop-filter:blur(24px)}
-.seg span{flex:1;height:36px;display:flex;align-items:center;justify-content:center;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;padding:0 12px}
-.seg .on{background:#fff;color:var(--ink);box-shadow:var(--soft)}
-.chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.7);font-size:14px;font-weight:600;color:var(--body);display:inline-flex;align-items:center;backdrop-filter:blur(24px)}
-.chip.on{background:var(--brand-tint);border-color:var(--brand);color:var(--brand-ink);box-shadow:var(--soft)}
-.tile-demo{display:flex;gap:12px;align-items:center}
-.tile-demo span{width:48px;height:48px;border-radius:18px;display:grid;place-items:center;box-shadow:var(--soft),inset 0 0 0 1px rgba(255,255,255,.4)}
-.ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--brand) 0 62%,var(--surface) 62% 100%);display:grid;place-items:center}
-.ring i{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:var(--ink)}
+.badge{font-size:12px;line-height:16px;font-weight:500;padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+.input{height:44px;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 12px;font:16px inherit;font-family:inherit;color:var(--ink)}
+label{font-size:14px;font-weight:500;color:var(--ink);display:block;margin-bottom:4px}
 /* Phone */
-.phone{position:sticky;top:24px;width:390px;max-width:100%;height:800px;background:var(--bg);border:1px solid var(--glass-line);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--float)}
-.top{height:56px;border-bottom:1px solid var(--glass-line);display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex:none;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%)}
-.logo{font-weight:700;color:var(--ink);font-size:16px;display:flex;align-items:center;gap:8px}
-.logo i{width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--a-cyan),var(--brand));display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--ink);box-shadow:var(--soft)}
-.bell{width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.6);display:grid;place-items:center;backdrop-filter:blur(24px)}
-.scroll{flex:1;overflow:auto;padding:16px 16px 96px}
-.card{border:1px solid var(--glass-line);border-radius:18px;padding:16px;background:rgba(255,255,255,.9);box-shadow:var(--card)}
-.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--brand-tint),#fff 55%,var(--violet-tint));border-radius:24px;padding:20px;box-shadow:var(--card)}
-.hero::before{content:"";position:absolute;width:180px;height:180px;border-radius:50%;top:-70px;right:-40px;background:rgba(61,217,240,.3);filter:blur(36px)}
-.hero::after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;bottom:-80px;left:-30px;background:rgba(245,156,216,.25);filter:blur(36px)}
-.hero>*{position:relative}
-.prog{display:flex;align-items:center;gap:12px;margin-top:14px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.7);border-radius:18px;padding:12px;box-shadow:var(--soft);backdrop-filter:blur(24px)}
-.prog .ring{width:52px;height:52px;flex:none}
-.prog .ring i{width:40px;height:40px;font-size:11px}
-.prog b{display:block;font-size:14px;color:var(--ink)}
-.prog small{font-size:12px;color:var(--muted)}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
-.tile{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink);text-align:center}
-.tile span{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;box-shadow:var(--soft)}
-.sec{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 12px}
-.sec a{font-size:14px;color:var(--brand-ink);font-weight:600;text-decoration:none;display:flex;align-items:center;gap:2px}
-.trends{display:flex;gap:10px;overflow:auto;padding-bottom:4px}
-.vid{width:132px;flex:none;aspect-ratio:9/16;border-radius:18px;background:var(--surface);position:relative;overflow:hidden;border:1px solid var(--glass-line);box-shadow:var(--card)}
-.vid::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(10,12,18,.9),rgba(10,12,18,.1) 45%,transparent)}
-.vid .v{position:absolute;left:8px;bottom:8px;z-index:1;color:#fff;font-size:12px;font-weight:600;line-height:16px}
-.vid .t{position:absolute;left:8px;top:8px;z-index:1}
-.promo{display:flex;align-items:center;gap:12px;margin-top:18px;padding:16px;border-radius:18px;background:linear-gradient(135deg,var(--ink),var(--body));color:#fff;box-shadow:var(--card);position:relative;overflow:hidden}
-.promo::before{content:"";position:absolute;width:120px;height:120px;border-radius:50%;top:-40px;right:-20px;background:rgba(27,200,220,.4);filter:blur(30px)}
-.promo .ico{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;flex:none;position:relative}
-.promo b{display:block;font-size:14px}
-.promo small{font-size:12px;color:rgba(255,255,255,.7)}
-.nav{position:absolute;left:16px;right:16px;bottom:14px;height:64px;border:1px solid var(--glass-line);border-radius:999px;display:flex;padding:6px;background:var(--glass-strong);box-shadow:var(--float);backdrop-filter:blur(24px) saturate(180%)}
-.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted);text-decoration:none;border-radius:999px}
-.nav a.on{background:var(--brand-tint);color:var(--brand-ink);box-shadow:var(--soft)}
-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.note{margin-top:14px;font-size:14px;color:var(--body);background:var(--warning-tint);border-radius:14px;padding:12px 14px}
+.phone{position:sticky;top:24px;width:390px;max-width:100%;height:800px;background:var(--bg);border:1px solid var(--line);border-radius:28px;overflow:hidden;display:flex;flex-direction:column}
+.top{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex:none}
+.logo{font-weight:700;color:var(--ink);font-size:16px}
+.scroll{flex:1;overflow:auto;padding:16px}
+.nav{height:64px;border-top:1px solid var(--line);display:flex;flex:none}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted);text-decoration:none}
+.nav a.on{color:var(--ink)}
+.nav a.on svg{stroke:var(--brand-ink)}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff}
+.hello{background:var(--brand-tint);border:none}
+.bar{height:8px;background:#fff;border-radius:999px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:62%;background:var(--brand)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--ink);text-align:center}
+.tile span{width:48px;height:48px;border-radius:12px;display:grid;place-items:center}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 12px}
+.sec a{font-size:14px;color:var(--brand-ink);font-weight:500;text-decoration:none}
+.trends{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vid{aspect-ratio:9/16;border-radius:12px;background:var(--surface);position:relative;overflow:hidden;border:1px solid var(--line)}
+.vid .v{position:absolute;left:6px;bottom:6px;background:#fff;border-radius:999px;font-size:11px;font-weight:600;color:var(--ink);padding:2px 8px}
+.vid .t{position:absolute;left:6px;top:6px}
+.list .item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border:none}
+.thumb{width:96px;aspect-ratio:16/9;border-radius:8px;background:var(--surface);flex:none;border:1px solid var(--line)}
+.it-t{font-size:14px;line-height:20px;font-weight:600;color:var(--ink)}
+.it-m{font-size:12px;line-height:16px;color:var(--muted);margin-top:4px}
+svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.nav svg{width:24px;height:24px;stroke:var(--muted)}
+.note{margin-top:12px;font-size:14px;color:var(--body);background:var(--warning-tint);border-radius:8px;padding:12px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <main>
-    <h1>Design System v2 — Quang Phúc Team</h1>
-    <p class="sub">iOS-inspired / Liquid Glass. Nền ambient, lớp kính mờ, gradient mềm, bóng đổ nhẹ. Brand #1BC8DC giữ nguyên.</p>
+    <h1>Design System v1 — Quang Phúc Team</h1>
+    <p class="sub">Bản xem trước để duyệt. Màu phẳng, không gradient, không glow, card không có bóng.</p>
 
     <h2>Màu thương hiệu</h2>
     <div class="sw">
       <div class="s"><i style="background:#1BC8DC"></i><div><b>brand</b>#1BC8DC</div></div>
-      <div class="s"><i style="background:#0FB6CC"></i><div><b>brand-strong</b>#0FB6CC</div></div>
-      <div class="s"><i style="background:#067D8C"></i><div><b>brand-ink</b>#067D8C</div></div>
-      <div class="s"><i style="background:#E3F9FC"></i><div><b>brand-tint</b>#E3F9FC</div></div>
-      <div class="s"><i style="background:#F3F6FA"></i><div><b>bg</b>#F3F6FA</div></div>
-      <div class="s"><i style="background:#0A0C12"></i><div><b>ink</b>#0A0C12</div></div>
-      <div class="s"><i style="background:#475064"></i><div><b>body</b>#475064</div></div>
-      <div class="s"><i style="background:#7C8698"></i><div><b>muted</b>#7C8698</div></div>
-      <div class="s"><i style="background:#E3E9F1"></i><div><b>line</b>#E3E9F1</div></div>
-      <div class="s"><i style="background:#EDF1F7"></i><div><b>surface</b>#EDF1F7</div></div>
+      <div class="s"><i style="background:#FFFFFF"></i><div><b>bg</b>#FFFFFF</div></div>
+      <div class="s"><i style="background:#E6F9FD"></i><div><b>brand-tint</b>#E6F9FD</div></div>
+      <div class="s"><i style="background:#E9E6FB"></i><div><b>violet-tint</b>#E9E6FB</div></div>
+      <div class="s"><i style="background:#0B0B0F"></i><div><b>ink</b>#0B0B0F</div></div>
+      <div class="s"><i style="background:#7B8794"></i><div><b>muted</b>#7B8794</div></div>
     </div>
 
-    <h2>Màu nhấn khu vực</h2>
+    <h2>Màu nhấn khu vực (3 màu phẳng, tách từ dải gradient)</h2>
     <div class="sw">
       <div class="s"><i style="background:#3DD9F0"></i><div><b>accent-cyan · Học</b>#3DD9F0</div></div>
-      <div class="s"><i style="background:#B57BFF"></i><div><b>accent-violet · Trend</b>#B57BFF</div></div>
-      <div class="s"><i style="background:#F59CD8"></i><div><b>accent-pink · Nhạc</b>#F59CD8</div></div>
-      <div class="s"><i style="background:#ECE7FF"></i><div><b>violet-tint</b>#ECE7FF</div></div>
-      <div class="s"><i style="background:#FDEBF7"></i><div><b>pink-tint</b>#FDEBF7</div></div>
+      <div class="s"><i style="background:#B57BFF"></i><div><b>accent-violet · Trend CapCut</b>#B57BFF</div></div>
+      <div class="s"><i style="background:#F59CD8"></i><div><b>accent-pink · Trend Nhạc</b>#F59CD8</div></div>
     </div>
 
-    <h2>Màu trạng thái</h2>
+    <h2>Màu bổ sung (Claude đề xuất)</h2>
     <div class="sw">
+      <div class="s"><i style="background:#4A5361"></i><div><b>body · chữ nội dung</b>#4A5361</div></div>
+      <div class="s"><i style="background:#0A7F8C"></i><div><b>brand-ink · link</b>#0A7F8C</div></div>
+      <div class="s"><i style="background:#E7EBEF"></i><div><b>line · viền</b>#E7EBEF</div></div>
+      <div class="s"><i style="background:#F5F7F9"></i><div><b>surface</b>#F5F7F9</div></div>
       <div class="s"><i style="background:#12B76A"></i><div><b>success</b>#12B76A</div></div>
       <div class="s"><i style="background:#F79009"></i><div><b>warning</b>#F79009</div></div>
       <div class="s"><i style="background:#F04438"></i><div><b>danger</b>#F04438</div></div>
@@ -136,13 +105,13 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 
     <h2>Chữ — Be Vietnam Pro</h2>
     <div class="panel type">
-      <div style="font-size:34px;line-height:40px;font-weight:700;color:var(--ink);letter-spacing:-.02em">Display 34 — Chào Phúc, hôm nay học gì?</div>
-      <h1>H1 28 — Thư viện Skill</h1>
-      <h2 style="margin:0 0 8px">H2 22 — Trend nóng hôm nay</h2>
+      <div style="font-size:30px;line-height:38px;font-weight:700;color:var(--ink)">Display 30 — Chào Phúc, hôm nay học gì?</div>
+      <h1>H1 24 — Thư viện Skill</h1>
+      <h2 style="margin:0 0 8px">H2 20 — Trend nóng hôm nay</h2>
       <h3>H3 18 — Chuyển cảnh zoom theo beat</h3>
-      <p>Body 16 — Nội dung chính đọc dễ trên điện thoại, dấu tiếng Việt hiển thị rõ: ắ ặ ẫ ở ữ ỹ.</p>
+      <p>Body 16 — Nội dung chính đọc dễ trên điện thoại, dấu tiếng Việt hiển thị rõ ràng: ắ ặ ẫ ở ữ ỹ.</p>
       <p style="font-size:14px;line-height:20px">Body-sm 14 — Mô tả ngắn trong card.</p>
-      <p style="font-size:12px;line-height:16px;font-weight:600;color:var(--muted)">Caption 12 — 5 phút trước · 21/11/2026 14:30 · 1,2K lượt xem</p>
+      <p style="font-size:12px;line-height:16px;font-weight:500;color:var(--muted)">Caption 12 — 5 phút trước · 21/11/2026 14:30 · 1,2K lượt xem</p>
     </div>
 
     <h2>Nút, nhãn, ô nhập</h2>
@@ -164,58 +133,42 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;strok
         <label>Link TikTok</label>
         <input class="input" placeholder="Dán link video TikTok…">
       </div>
-      <p class="note">Chữ trên nút brand vẫn là màu đen than (không phải trắng) vì chữ trắng trên cyan chỉ đạt 2:1 — khó đọc ngoài trời.</p>
-    </div>
-
-    <h2>Segmented, chip, icon tile, tiến độ</h2>
-    <div class="panel" style="display:flex;flex-direction:column;gap:16px">
-      <div class="seg"><span class="on">Edit CapCut</span><span>Nhạc</span><span>Đã lưu</span></div>
-      <div class="row"><span class="chip on">Hôm nay</span><span class="chip">7 ngày</span><span class="chip">Tất cả</span></div>
-      <div class="tile-demo">
-        <span style="background:linear-gradient(135deg,var(--a-cyan),var(--brand));color:var(--ink)"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
-        <span style="background:linear-gradient(135deg,var(--a-violet),var(--a-pink));color:#fff"><svg viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></svg></span>
-        <span style="background:linear-gradient(135deg,var(--a-pink),var(--a-violet));color:#fff"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
-        <span style="background:linear-gradient(135deg,var(--ink),var(--body));color:#fff"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
-      </div>
-      <div class="row"><div class="ring"><i>62%</i></div><div class="ring" style="background:conic-gradient(var(--brand) 0 100%,var(--surface) 100%)"><i>100%</i></div></div>
+      <p class="note">Chữ trên nút brand là màu đen than (không phải trắng) vì chữ trắng trên cyan chỉ đạt 2:1 — khó đọc ngoài trời.</p>
     </div>
   </main>
 
   <!-- Phone mockup: Trang chủ member -->
   <div class="phone">
     <div class="top">
-      <span class="logo"><i>QP</i>Quang Phúc Team</span>
-      <span class="bell"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+      <span class="logo">Quang Phúc Team</span>
+      <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
     </div>
     <div class="scroll">
-      <div class="hero">
-        <div style="font-size:14px;font-weight:500;color:var(--body)">Chào buổi sáng,</div>
-        <h3 style="font-size:20px">Minh Anh</h3>
-        <div class="prog">
-          <div class="ring"><i>62%</i></div>
-          <div><b>Level 2: Cắt ghép cơ bản</b><small>8/13 bài bắt buộc</small></div>
-          <svg style="margin-left:auto;color:var(--muted)" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-        </div>
+      <div class="card hello">
+        <div style="font-size:14px;color:var(--body)">Chào buổi sáng,</div>
+        <h3>Minh Anh</h3>
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:500;margin-top:8px;color:var(--ink)"><span>Level 2 · 8/13 bài</span><span>62%</span></div>
+        <div class="bar"><i></i></div>
       </div>
 
       <div class="tiles">
-        <div class="tile"><span style="background:linear-gradient(135deg,var(--a-cyan),var(--brand));color:var(--ink)"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>Học</div>
-        <div class="tile"><span style="background:linear-gradient(135deg,var(--a-violet),var(--a-pink));color:#fff"><svg viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></svg></span>CapCut</div>
-        <div class="tile"><span style="background:linear-gradient(135deg,var(--a-pink),var(--a-violet));color:#fff"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>Nhạc</div>
-        <div class="tile"><span style="background:linear-gradient(135deg,var(--ink),var(--body));color:#fff"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>Tải TikTok</div>
+        <div class="tile"><span style="background:var(--a-cyan)"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>Học</div>
+        <div class="tile"><span style="background:var(--a-violet)"><svg viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></svg></span>Trend<br>CapCut</div>
+        <div class="tile"><span style="background:var(--a-pink)"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>Trend<br>Nhạc</div>
+        <div class="tile"><span style="background:var(--ink)"><svg viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>Tải<br>TikTok</div>
       </div>
 
-      <div class="sec"><h3>Trend nóng hôm nay</h3><a href="#">Xem tất cả <svg style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></a></div>
+      <div class="sec"><h3>Trend nóng hôm nay</h3><a href="#">Xem tất cả</a></div>
       <div class="trends">
-        <div class="vid"><span class="badge t" style="background:var(--violet-tint);color:#5B3FA8">CapCut</span><span class="v">Chuyển cảnh zoom theo beat</span></div>
-        <div class="vid"><span class="badge t" style="background:var(--pink-tint);color:#9D2A74">Nhạc</span><span class="v">Nhạc trend đang lên</span></div>
-        <div class="vid"><span class="badge t" style="background:var(--violet-tint);color:#5B3FA8">CapCut</span><span class="v">Text bật theo lời</span></div>
+        <div class="vid"><span class="badge t" style="background:var(--violet-tint);color:#5B3FA8">CapCut</span><span class="v">+320K</span></div>
+        <div class="vid"><span class="badge t" style="background:#FCE7F5;color:#9D2A74">Nhạc</span><span class="v">+1,2M</span></div>
+        <div class="vid"><span class="badge t" style="background:var(--violet-tint);color:#5B3FA8">CapCut</span><span class="v">+88K</span></div>
       </div>
 
-      <div class="promo">
-        <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
-        <div><b>Tải TikTok không logo</b><small>Video, ảnh và nhạc trong vài giây</small></div>
-        <svg style="margin-left:auto;color:rgba(255,255,255,.7);position:relative" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      <div class="sec"><h3>Bài skill mới</h3><a href="#">Xem tất cả</a></div>
+      <div class="list">
+        <div class="item"><div class="thumb"></div><div><div class="it-t">Chuyển cảnh zoom theo beat nhạc</div><div class="it-m">Cơ bản · 8 phút · Hôm qua</div></div></div>
+        <div class="item"><div class="thumb"></div><div><div class="it-t">Text bật theo lời bài hát</div><div class="it-m">Trung bình · 12 phút · 2 ngày trước</div></div></div>
       </div>
     </div>
     <nav class="nav">

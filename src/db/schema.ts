@@ -45,9 +45,6 @@ export const users = pgTable("users", {
   banExpires: timestamp({ withTimezone: true }),
   // Project fields
   phone: text(),
-  contactEmail: text(),
-  facebookUrl: text(),
-  capcutId: text(),
   status: userStatus().notNull().default("active"),
   joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   mustChangePassword: boolean().notNull().default(true),
@@ -119,15 +116,6 @@ export const tiktokChannels = pgTable(
     username: text().notNull(),
     url: text().notNull(),
     isPrimary: boolean().notNull().default(false),
-    displayName: text(),
-    avatarUrl: text(),
-    bio: text(),
-    isVerified: boolean(),
-    followerCount: integer(),
-    followingCount: integer(),
-    likeCount: integer(),
-    videoCount: integer(),
-    profileSyncedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -353,45 +341,6 @@ export const savedTrends = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.trendId] })],
 );
 
-/* ---------- Video tasks / approval workflow (giai đoạn 2) ---------- */
-
-export const videoTaskStatus = pgEnum("video_task_status", [
-  "assigned",
-  "in_progress",
-  "submitted",
-  "approved",
-  "rejected",
-  "cancelled",
-]);
-
-export const videoTasks = pgTable(
-  "video_tasks",
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    title: text().notNull(),
-    brief: text().notNull().default(""),
-    assigneeId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    assignedBy: uuid().references(() => users.id, { onDelete: "set null" }),
-    trendId: uuid().references(() => trendItems.id, { onDelete: "set null" }),
-    referenceUrl: text(),
-    dueAt: timestamp({ withTimezone: true }),
-    status: videoTaskStatus().notNull().default("assigned"),
-    submissionUrl: text(),
-    submissionNote: text().notNull().default(""),
-    submittedAt: timestamp({ withTimezone: true }),
-    reviewNote: text().notNull().default(""),
-    reviewedBy: uuid().references(() => users.id, { onDelete: "set null" }),
-    reviewedAt: timestamp({ withTimezone: true }),
-    ...timestamps,
-  },
-  (t) => [
-    index("video_tasks_assignee_status_idx").on(t.assigneeId, t.status, t.createdAt),
-    index("video_tasks_status_submitted_idx").on(t.status, t.submittedAt),
-  ],
-);
-
 /* ---------- Notifications & settings (Sprint 6) ---------- */
 
 export const notifications = pgTable(
@@ -417,23 +366,5 @@ export const settings = pgTable("settings", {
   ...timestamps,
 });
 
-/* ---------- Tư liệu quý: photo album (M7) ---------- */
-
-export const galleryItems = pgTable(
-  "gallery_items",
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    fileId: uuid()
-      .notNull()
-      .unique()
-      .references(() => files.id, { onDelete: "cascade" }),
-    takenAt: timestamp({ withTimezone: true }).notNull(),
-    addedBy: uuid().references(() => users.id, { onDelete: "set null" }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [index("gallery_items_taken_idx").on(t.takenAt)],
-);
-
 export type UserRole = (typeof userRole.enumValues)[number];
 export type UserStatus = (typeof userStatus.enumValues)[number];
-export type VideoTaskStatus = (typeof videoTaskStatus.enumValues)[number];

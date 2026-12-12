@@ -1,16 +1,13 @@
 "use client";
-import { Download, Flame, Inbox, Save, Sparkles, Trash2 } from "lucide-react";
+import { Download, Inbox, Save, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconTile } from "@/components/ui/icon-tile";
-import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
-import { Progress, ProgressRing } from "@/components/ui/progress";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { FieldError, Input, Label } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
@@ -46,8 +43,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function KitchenSink() {
   const [sample] = useState(() => new Date(Date.now() - 5 * 60 * 1000));
-  const [segment, setSegment] = useState<"edit" | "sound" | "saved">("edit");
-  const [range, setRange] = useState<"today" | "week">("today");
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-8">
       <header>
@@ -69,9 +64,9 @@ export function KitchenSink() {
       </Section>
 
       <Section title="Chữ">
-        <p className="text-display font-bold text-ink">Display 34 — Chào bạn</p>
-        <p className="text-h1 font-bold text-ink">H1 28 — Thư viện Skill</p>
-        <p className="text-h2 font-semibold text-ink">H2 22 — Trend nóng hôm nay</p>
+        <p className="text-display font-bold text-ink">Display 30 — Chào bạn</p>
+        <p className="text-h1 font-bold text-ink">H1 24 — Thư viện Skill</p>
+        <p className="text-h2 font-semibold text-ink">H2 20 — Trend nóng hôm nay</p>
         <p className="text-h3 font-semibold text-ink">H3 18 — Chuyển cảnh zoom theo beat</p>
         <p className="text-base">Base 16 — Dấu tiếng Việt: ắ ặ ẫ ở ữ ỹ Đ đ.</p>
         <p className="text-sm">Sm 14 — Mô tả ngắn trong card.</p>
@@ -121,39 +116,6 @@ export function KitchenSink() {
         </div>
       </Section>
 
-      <Section title="Segmented, chip & icon tile">
-        <SegmentedControl
-          options={
-            [
-              { value: "edit", label: "Edit CapCut" },
-              { value: "sound", label: "Nhạc" },
-              { value: "saved", label: "Đã lưu" },
-            ] as const
-          }
-          value={segment}
-          onChange={setSegment}
-          label="Loại trend"
-        />
-        <div className="flex flex-wrap gap-2">
-          <Chip active={range === "today"} onClick={() => setRange("today")}>
-            Hôm nay
-          </Chip>
-          <Chip active={range === "week"} onClick={() => setRange("week")}>
-            7 ngày
-          </Chip>
-        </div>
-        <div className="flex items-center gap-3">
-          <IconTile icon={Download} tone="cyan" />
-          <IconTile icon={Flame} tone="pink" />
-          <IconTile icon={Sparkles} tone="violet" />
-          <IconTile icon={Save} tone="ink" />
-        </div>
-        <div className="flex items-center gap-4">
-          <ProgressRing value={62} />
-          <ProgressRing value={100} size={64} />
-        </div>
-      </Section>
-
       <Section title="Ô nhập">
         <div className="max-w-sm">
           <Label htmlFor="ks-link">Link TikTok</Label>
@@ -163,27 +125,6 @@ export function KitchenSink() {
           <Label htmlFor="ks-err">Tên đăng nhập</Label>
           <Input id="ks-err" aria-invalid defaultValue="ab" />
           <FieldError>Tên đăng nhập có ít nhất 3 ký tự.</FieldError>
-        </div>
-        <div className="max-w-sm">
-          <Label htmlFor="ks-select">Độ khó</Label>
-          <Select id="ks-select" defaultValue="basic">
-            <option value="basic">Cơ bản</option>
-            <option value="advanced">Nâng cao</option>
-          </Select>
-        </div>
-        <div className="max-w-sm">
-          <Label htmlFor="ks-area">Ghi chú</Label>
-          <Textarea id="ks-area" rows={2} placeholder="Mô tả ngắn…" />
-        </div>
-      </Section>
-
-      <Section title="Kính mờ">
-        <div className="relative overflow-hidden rounded-lg bg-linear-to-br from-accent-cyan/40 via-violet-tint to-pink-tint p-4">
-          <div aria-hidden className="absolute -top-6 -right-4 size-24 rounded-full bg-card/60 blur-2xl" />
-          <div className="relative rounded-lg border border-glass-line glass p-4 shadow-card">
-            <p className="text-sm font-semibold text-ink">Liquid Glass</p>
-            <p className="text-caption text-body">Nền mờ, viền sáng, đổ bóng mềm. Chỉ dùng cho lớp nổi.</p>
-          </div>
         </div>
       </Section>
 

@@ -1,6 +1,6 @@
 # 05 — Roadmap build
 
-> Cập nhật: 2026-12-02 · Mục tiêu: **có bản dùng được sớm nhất**. Mỗi sprint kết thúc là một bản chạy được, dùng thử được ngay.
+> Cập nhật: 2026-11-21 · Mục tiêu: **có bản dùng được sớm nhất**. Mỗi sprint kết thúc là một bản chạy được, dùng thử được ngay.
 > Thứ tự ưu tiên: thứ team dùng hằng ngày và rủi ro thấp làm trước; thứ phụ thuộc nguồn ngoài (trend tự động) làm sau.
 
 | Sprint | Tên                | Kết quả dùng được                                           | Tag      |
@@ -42,10 +42,10 @@
 
 - [x] Bảng `users`, `tiktok_channels`, `audit_logs`, `settings`
 - [x] Admin: danh sách thành viên (tìm, lọc trạng thái), tạo tài khoản (sinh mật khẩu tạm), sửa, khóa/mở, reset mật khẩu, đổi vai trò (owner)
-- [x] Hồ sơ thành viên: thông tin cơ bản, ID CapCut, nhiều kênh TikTok, ghi chú admin
+- [x] Hồ sơ thành viên: thông tin cơ bản, nhiều kênh TikTok, ghi chú admin
 - [x] Trang "Tôi": sửa hồ sơ, đổi mật khẩu (avatar chuyển sang Sprint 6)
 - [x] SSE `/api/events` + trạng thái online + danh sách thành viên cập nhật realtime
-- [x] Upload ảnh avatar qua `lib/storage` (local)
+- [ ] Upload ảnh avatar qua `lib/storage` (local) — hoãn sang Sprint 6
 
 **Xong khi:** admin tạo tài khoản trên máy tính → member đăng nhập trên điện thoại → admin thấy member "đang online" không cần F5.
 
@@ -56,14 +56,14 @@
 - [x] Server proxy file, tên file `tacgia - tieude.mp4`
 - [x] Giới hạn lượt/ngày (đọc từ `settings`, mặc định 50), lịch sử tải cá nhân, log toàn team cho admin
 - [x] Xử lý lỗi rõ ràng: link sai, video riêng tư, nguồn lỗi
-- [x] Tải nhiều ảnh cùng lúc (zip)
+- [ ] Tải nhiều ảnh cùng lúc (zip) — hoãn
 
 **Xong khi:** từ điện thoại dán link TikTok → có file video không logo trong máy < 10 giây.
 
 ## Sprint 3 — Thư viện Skill
 
 - [x] Bảng `files`, `skills`, `skill_steps`, `skill_attachments`
-- [x] Upload video/ảnh/tài liệu (giới hạn dung lượng, kiểm tra định dạng); thumbnail video để giai đoạn sau
+- [x] Upload video/ảnh/tài liệu (giới hạn dung lượng, kiểm tra định dạng), worker tạo thumbnail video
 - [x] Video: chọn **upload** hoặc **dán link nhúng** YouTube/TikTok
 - [x] Trình soạn bài cho admin: thông tin, các bước (thêm/xóa/kéo thả), tài liệu, nháp/đăng
 - [x] Member: danh sách bài (tìm, lọc tag/độ khó), chi tiết bài, lưu bài, tải tài liệu
@@ -82,27 +82,26 @@
 ## Sprint 5 — Radar Trend
 
 - [x] Bảng `trend_items`, `trend_snapshots`, `trend_runs`
-- [x] Nút "Quét ngay" cho admin (không worker/cron)
+- [x] Worker + node-cron (06:00 & 18:00, chỉnh trong settings) + nút "Quét ngay" cho admin
 - [x] Adapter nhạc thịnh hành VN + adapter video edit CapCut theo hashtag
 - [x] Tính điểm nóng, hàng chờ duyệt, tự đăng (bật/tắt)
 - [x] Admin: duyệt nhanh, ghim, gắn bài skill "cách làm", thêm trend thủ công, xem tình trạng nguồn
 - [x] Member: feed trend (CapCut/Nhạc/Đã lưu), lọc thời gian, lưu, tải video trend bằng module Sprint 2
 
-**Xong khi:** admin bấm "Quét ngay" thấy ≥ 5 trend mới trong hàng chờ mà không ai nhập tay.
+**Xong khi:** sáng ra mở admin có ≥ 5 trend mới trong hàng chờ mà không ai nhập tay.
 
 ## Sprint 6 — Hoàn thiện
 
-- [x] PWA: cài lên màn hình, icon, splash, gợi ý cài app trên trang Tôi
+- [x] PWA: cài lên màn hình, icon (splash chưa làm)
 - [x] Thông báo trong app (bài mới, trend được duyệt)
 - [x] Trang chủ hoàn chỉnh + dashboard admin
 - [x] Rà soát toàn bộ theo checklist "XONG" (`03-conventions.md` mục 12)
-- [x] Test Playwright các luồng chính (đăng nhập, phân quyền, member/admin, PWA)
+- [ ] Test Playwright các luồng chính (chưa làm: hiện có test Vitest cho logic)
 - [x] Hướng dẫn deploy free (xem docs/06-deploy.md; R2 và tên miền làm sau)
 
-## Giai đoạn 2 (sau v1.0)
+## Giai đoạn 2 (sau v1.0, chưa cam kết)
 
-- [x] Kéo số liệu kênh TikTok của thành viên (follower, following, like, video; view để sau) — 2026-12-02
-- [ ] API trả phí cho tải & trend
-- [x] Giao việc / quy trình duyệt video — 2026-12-02
-- [x] Dark mode — 2026-12-02
-- [x] Production hardening: health check, security headers, error pages, ETag — 2026-12-02
+- Kéo số liệu kênh TikTok của thành viên (follower, view)
+- API trả phí cho tải & trend
+- Giao việc / quy trình duyệt video
+- Dark mode

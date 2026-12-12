@@ -3,9 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
+import { FieldError, Input, Label } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
-import { toDateInputValue } from "@/lib/format";
 import { updateMember } from "../actions";
 import { updateMemberSchema, type UpdateMemberInput } from "../schemas";
 
@@ -13,10 +12,6 @@ type Member = {
   id: string;
   name: string;
   phone: string | null;
-  contactEmail: string | null;
-  facebookUrl: string | null;
-  capcutId: string | null;
-  joinedAt: Date | string;
   status: "active" | "paused" | "left";
   role: "owner" | "admin" | "member";
   adminNote: string | null;
@@ -46,10 +41,6 @@ export function EditMemberForm({
       id: member.id,
       name: member.name,
       phone: member.phone ?? "",
-      contactEmail: member.contactEmail ?? "",
-      facebookUrl: member.facebookUrl ?? "",
-      capcutId: member.capcutId ?? "",
-      joinedAt: toDateInputValue(member.joinedAt),
       status: member.status,
       role: member.role === "admin" ? "admin" : "member",
       adminNote: member.adminNote ?? "",
@@ -72,6 +63,9 @@ export function EditMemberForm({
     onDone();
   });
 
+  const selectClass =
+    "h-11 w-full rounded-sm border border-line bg-surface px-3 text-base text-ink focus-visible:border-brand focus-visible:bg-white focus-visible:outline-none";
+
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <input type="hidden" {...register("id")} />
@@ -85,72 +79,33 @@ export function EditMemberForm({
         <Input id="edit-phone" type="tel" inputMode="tel" aria-invalid={Boolean(errors.phone)} {...register("phone")} />
         <FieldError>{errors.phone?.message}</FieldError>
       </div>
-      <div>
-        <Label htmlFor="edit-contact-email">Email liên hệ</Label>
-        <Input
-          id="edit-contact-email"
-          type="email"
-          inputMode="email"
-          autoCapitalize="none"
-          autoCorrect="off"
-          aria-invalid={Boolean(errors.contactEmail)}
-          {...register("contactEmail")}
-        />
-        <FieldError>{errors.contactEmail?.message}</FieldError>
-      </div>
-      <div>
-        <Label htmlFor="edit-facebook-url">Facebook</Label>
-        <Input
-          id="edit-facebook-url"
-          type="url"
-          inputMode="url"
-          placeholder="https://facebook.com/tenban"
-          autoCapitalize="none"
-          autoCorrect="off"
-          aria-invalid={Boolean(errors.facebookUrl)}
-          {...register("facebookUrl")}
-        />
-        <FieldError>{errors.facebookUrl?.message}</FieldError>
-      </div>
-      <div>
-        <Label htmlFor="edit-capcut-id">ID CapCut</Label>
-        <Input
-          id="edit-capcut-id"
-          autoCapitalize="none"
-          autoCorrect="off"
-          placeholder="vd: 1234567890"
-          aria-invalid={Boolean(errors.capcutId)}
-          {...register("capcutId")}
-        />
-        <FieldError>{errors.capcutId?.message}</FieldError>
-      </div>
-      <div>
-        <Label htmlFor="edit-joined-at">Ngày vào team</Label>
-        <Input id="edit-joined-at" type="date" {...register("joinedAt")} />
-        <FieldError>{errors.joinedAt?.message}</FieldError>
-      </div>
       {canChangeStatus ? (
         <div>
           <Label htmlFor="edit-status">Trạng thái làm việc</Label>
-          <Select id="edit-status" {...register("status")}>
+          <select id="edit-status" className={selectClass} {...register("status")}>
             <option value="active">Đang làm</option>
             <option value="paused">Tạm nghỉ</option>
             <option value="left">Đã nghỉ</option>
-          </Select>
+          </select>
         </div>
       ) : null}
       {canChangeRole ? (
         <div>
           <Label htmlFor="edit-role">Vai trò</Label>
-          <Select id="edit-role" {...register("role")}>
+          <select id="edit-role" className={selectClass} {...register("role")}>
             <option value="member">Thành viên</option>
             <option value="admin">Quản trị viên</option>
-          </Select>
+          </select>
         </div>
       ) : null}
       <div>
         <Label htmlFor="edit-note">Ghi chú nội bộ (chỉ quản trị thấy)</Label>
-        <Textarea id="edit-note" rows={3} {...register("adminNote")} />
+        <textarea
+          id="edit-note"
+          rows={3}
+          className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-base text-ink focus-visible:border-brand focus-visible:bg-white focus-visible:outline-none"
+          {...register("adminNote")}
+        />
         <FieldError>{errors.adminNote?.message}</FieldError>
       </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="w-full">

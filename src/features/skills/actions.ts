@@ -1,8 +1,7 @@
 "use server";
 import { z } from "zod";
-import { action, guestAction } from "@/lib/action";
+import { action } from "@/lib/action";
 import { computeLevelStatus } from "@/lib/levels";
-import { can } from "@/lib/permissions";
 import {
   deleteSkill,
   getPublishedSkillBySlug,
@@ -64,14 +63,16 @@ export const getMyLevels = action({
   handler: (_input, { user }) => computeLevelStatus(user.id),
 });
 
-export const listSkillsAction = guestAction({
+export const listSkillsAction = action({
   schema: memberListSchema,
+  permission: "skill:read",
   handler: (input) => listPublishedSkills(input),
 });
 
-export const getSkillAction = guestAction({
+export const getSkillAction = action({
   schema: z.object({ slug: z.string().min(1).max(120) }),
-  handler: (input, { user }) => getPublishedSkillBySlug(input.slug, user?.id ?? null, can(user, "skill:write")),
+  permission: "skill:read",
+  handler: (input, { user }) => getPublishedSkillBySlug(input.slug, user.id),
 });
 
 export const toggleSavedAction = action({

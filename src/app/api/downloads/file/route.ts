@@ -19,11 +19,11 @@ function attachment(name: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
-/** Sends a watermark-free file (or a ZIP of slideshow images). Guests may download; only members are logged. */
+/** Sends a watermark-free file (or a ZIP of slideshow images) to a signed-in member. */
 export async function GET(request: Request) {
   const session = await getSession();
-  if (session && !can(session.user, "download:use")) return jsonError("FORBIDDEN");
-  const userId = session?.user.id ?? null;
+  if (!session) return jsonError("UNAUTHENTICATED");
+  if (!can(session.user, "download:use")) return jsonError("FORBIDDEN");
 
   const { searchParams } = new URL(request.url);
   const parsed = fileQuerySchema.safeParse({
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
 
   try {
     if (parsed.data.kind === "zip") {
-      const zip = await buildImagesZip({ userId, input: parsed.data.url });
+      const zip = await buildImagesZip({ userId: session.user.id, input: parsed.data.url });
       return new Response(zip.body as BodyInit, {
         headers: {
           "Content-Type": "application/zip",
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
     }
 
     const file = await streamMedia({
-      userId,
+      userId: session.user.id,
       input: parsed.data.url,
       kind: parsed.data.kind,
       index: parsed.data.index,

@@ -48,9 +48,8 @@ function pickRemote(info: MediaInfo, kind: Kind, index: number): { remote: strin
   throw new AppError("NOT_FOUND", "Không có tệp này cho video đã chọn.");
 }
 
-/** Guests (userId null) download without a history row; members' downloads are logged. */
 async function logDownload(entry: {
-  userId: string | null;
+  userId: string;
   sourceUrl: string;
   kind: Kind;
   title: string;
@@ -58,7 +57,6 @@ async function logDownload(entry: {
   status: "ok" | "failed";
   error?: string;
 }) {
-  if (!entry.userId) return;
   await db.insert(downloads).values({
     userId: entry.userId,
     sourceUrl: entry.sourceUrl,
@@ -91,7 +89,7 @@ async function fetchRemote(remote: string): Promise<Response> {
  * Streams one file to the member. Order: resolve → pick watermark-free media → fetch → log → stream.
  * The browser never sees the remote media URL, and only watermark-free media is ever returned.
  */
-export async function streamMedia(params: { userId: string | null; input: string; kind: Kind; index: number }) {
+export async function streamMedia(params: { userId: string; input: string; kind: Kind; index: number }) {
   const url = requireTikTokUrl(params.input);
   const info = await resolveCached(url);
   const { remote, ext } = pickRemote(info, params.kind, params.index);
@@ -137,7 +135,7 @@ export async function streamMedia(params: { userId: string | null; input: string
  * Downloads every image of a slideshow post as one ZIP.
  * All images are fetched first, so a failure returns a clear error instead of a broken archive.
  */
-export async function buildImagesZip(params: { userId: string | null; input: string }) {
+export async function buildImagesZip(params: { userId: string; input: string }) {
   const url = requireTikTokUrl(params.input);
   const info = await resolveCached(url);
   if (info.images.length === 0) throw new AppError("NOT_FOUND", "Link này không phải bài ảnh.");

@@ -1,7 +1,6 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSignedIn } from "@/components/layout/signed-in-context";
-import { ClipboardPaste, Clock, Download, FileArchive, ImageOff, Music, Sparkles, Video } from "lucide-react";
+import { ClipboardPaste, Clock, Download, FileArchive, ImageOff, Music, Video } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,15 +27,14 @@ function formatDuration(sec: number | null) {
 
 export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
   const queryClient = useQueryClient();
-  const signedIn = useSignedIn();
   const [value, setValue] = useState(initialUrl);
   const [preview, setPreview] = useState<MediaPreview | null>(null);
 
   const history = useQuery({
     queryKey: ["download-history"],
     queryFn: async () => unwrap(await getMyDownloads({})),
-    enabled: signedIn,
   });
+
   const previewMutation = useMutation({
     mutationFn: async (url: string) => unwrap(await previewDownload({ url })),
     onSuccess: (data) => setPreview(data),
@@ -58,24 +56,15 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-h1 font-bold">Tải TikTok</h1>
-          <Badge variant="brand">
-            <Sparkles aria-hidden /> Không giới hạn
-          </Badge>
-        </div>
+        <h1 className="text-h1 font-bold">Tải TikTok</h1>
         <p className="mt-1 text-sm text-body">Dán link video hoặc bài ảnh TikTok để tải về không logo.</p>
       </div>
 
-      <Card className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-16 -right-10 size-40 rounded-full bg-accent-cyan/25 blur-2xl"
-        />
+      <Card className="flex flex-col gap-3">
         <form
-          className="relative flex flex-col gap-2 sm:flex-row"
+          className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(e) => {
             e.preventDefault();
             if (value.trim()) previewMutation.mutate(value.trim());
@@ -90,7 +79,6 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
               placeholder="https://www.tiktok.com/@..."
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="rounded-full"
             />
             <Button
               type="button"
@@ -115,54 +103,50 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
         </form>
       </Card>
 
-      {previewMutation.isPending ? <Skeleton className="h-48 w-full rounded-lg" /> : null}
+      {previewMutation.isPending ? <Skeleton className="h-48 w-full rounded-md" /> : null}
 
       {preview ? <PreviewCard preview={preview} onDownloaded={refreshAfterDownload} /> : null}
 
-      {signedIn ? (
-        <Card className="flex flex-col gap-1 p-0">
-          <h2 className="px-4 pt-4 text-h3 font-semibold text-ink">Lịch sử của tôi</h2>
-          {history.isPending ? (
-            <div className="p-4">
-              <Skeleton className="h-12 w-full rounded-md" />
-            </div>
-          ) : history.isError ? (
-            <p role="alert" className="p-4 text-sm text-danger-ink">
-              {history.error.message}
-            </p>
-          ) : history.data.length === 0 ? (
-            <p className="px-4 pt-1 pb-4 text-sm text-muted">Bạn chưa tải gì. Thử dán một link ở trên nhé.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-line-soft px-4 pb-1">
-              {history.data.map((item) => {
-                const kind = item.kind as DownloadKindLabel;
-                return (
-                  <li key={item.id} className="flex items-center gap-3 py-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-surface text-ink">
-                      {kind === "video" ? (
-                        <Video className="size-4" aria-hidden />
-                      ) : kind === "audio" ? (
-                        <Music className="size-4" aria-hidden />
-                      ) : (
-                        <ImageOff className="size-4" aria-hidden />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-ink">{item.title || "Không có tiêu đề"}</p>
-                      <p className="text-caption text-muted">
-                        {KIND_LABEL[kind]} · {formatRelative(item.createdAt)}
-                      </p>
-                    </div>
-                    <Badge variant={item.status === "ok" ? "success" : "danger"}>
-                      {item.status === "ok" ? "Xong" : "Lỗi"}
-                    </Badge>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-      ) : null}
+      <Card className="flex flex-col gap-3">
+        <h2 className="text-h3 font-semibold text-ink">Lịch sử của tôi</h2>
+        {history.isPending ? (
+          <Skeleton className="h-12 w-full" />
+        ) : history.isError ? (
+          <p role="alert" className="text-sm text-danger-ink">
+            {history.error.message}
+          </p>
+        ) : history.data.length === 0 ? (
+          <p className="text-sm text-muted">Bạn chưa tải gì. Thử dán một link ở trên nhé.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line">
+            {history.data.map((item) => {
+              const kind = item.kind as DownloadKindLabel;
+              return (
+                <li key={item.id} className="flex items-center gap-3 py-2.5">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-surface text-ink">
+                    {kind === "video" ? (
+                      <Video className="size-4" aria-hidden />
+                    ) : kind === "audio" ? (
+                      <Music className="size-4" aria-hidden />
+                    ) : (
+                      <ImageOff className="size-4" aria-hidden />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-ink">{item.title || "Không có tiêu đề"}</p>
+                    <p className="text-caption text-muted">
+                      {KIND_LABEL[kind]} · {formatRelative(item.createdAt)}
+                    </p>
+                  </div>
+                  <Badge variant={item.status === "ok" ? "success" : "danger"}>
+                    {item.status === "ok" ? "Xong" : "Lỗi"}
+                  </Badge>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }
@@ -176,7 +160,7 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex gap-3">
-        <div className="flex aspect-[9/16] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface">
+        <div className="flex aspect-[9/16] w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-surface">
           {preview.cover && !coverFailed ? (
             // eslint-disable-next-line @next/next/no-img-element -- remote TikTok cover, shown as-is
             <img

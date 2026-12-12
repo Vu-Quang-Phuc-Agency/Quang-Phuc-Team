@@ -2,28 +2,14 @@
 import { action } from "@/lib/action";
 import { AppError } from "@/lib/errors";
 import {
-  addMemberChannelRecord,
   createMemberRecord,
   getMemberDetail,
   listMemberRows,
-  removeMemberChannelRecord,
   resetMemberPasswordRecord,
-  setMemberAvatarRecord,
   setMemberBannedRecord,
-  syncMemberChannelRecord,
   updateMemberRecord,
 } from "./service";
-import {
-  addMemberChannelSchema,
-  createMemberSchema,
-  listMembersSchema,
-  memberIdSchema,
-  removeMemberChannelSchema,
-  setBannedSchema,
-  setMemberAvatarSchema,
-  syncMemberChannelSchema,
-  updateMemberSchema,
-} from "./schemas";
+import { createMemberSchema, listMembersSchema, memberIdSchema, setBannedSchema, updateMemberSchema } from "./schemas";
 
 export const createMember = action({
   schema: createMemberSchema,
@@ -64,28 +50,4 @@ export const resetMemberPassword = action({
   schema: memberIdSchema,
   permission: "member:manage",
   handler: (input, { user }) => resetMemberPasswordRecord(user, input.id),
-});
-
-export const addMemberChannel = action({
-  schema: addMemberChannelSchema,
-  permission: "member:manage",
-  handler: (input, { user }) => addMemberChannelRecord(user, input),
-});
-
-export const syncMemberChannel = action({
-  schema: syncMemberChannelSchema,
-  permission: "member:manage",
-  handler: (input, { user }) => syncMemberChannelRecord(user, input),
-});
-
-export const removeMemberChannel = action({
-  schema: removeMemberChannelSchema,
-  permission: "member:manage",
-  handler: (input, { user }) => removeMemberChannelRecord(user, input),
-});
-
-export const setMemberAvatar = action({
-  schema: setMemberAvatarSchema,
-  permission: "member:manage",
-  handler: (input, { user }) => setMemberAvatarRecord(user, input),
 });

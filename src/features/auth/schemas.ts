@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const signInSchema = z.object({
-  username: z.string().trim().min(3, "Enter at least 3 characters.").max(254, "Email or username is too long."),
-  password: z.string().min(1, "Enter your password."),
+  username: z.string().trim().min(3, "Tên đăng nhập có ít nhất 3 ký tự.").max(32, "Tên đăng nhập tối đa 32 ký tự."),
+  password: z.string().min(1, "Hãy nhập mật khẩu."),
 });
 export type SignInInput = z.infer<typeof signInSchema>;
 

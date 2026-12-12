@@ -1,7 +1,7 @@
 "use client";
 import { Toaster as Sonner } from "sonner";
 
-/** 🔒 v2 Toast: glass, top-center, auto-hide 4s. Variants used: success · error · info. */
+/** 🔒 Toast: top-center, auto-hide 4s. Variants used: success · error · info. */
 export function Toaster() {
   return (
     <Sonner
@@ -9,8 +9,7 @@ export function Toaster() {
       duration={4000}
       toastOptions={{
         classNames: {
-          toast:
-            "!rounded-2xl !border !border-glass-line !bg-card !text-ink !shadow-float !font-sans !text-sm !gap-3 !backdrop-blur-xl",
+          toast: "!rounded-md !border !border-line !bg-white !text-ink !shadow-overlay !font-sans !text-sm !gap-3",
           description: "!text-body",
           success: "[&_[data-icon]]:!text-success",
           error: "[&_[data-icon]]:!text-danger",

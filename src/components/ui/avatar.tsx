@@ -14,7 +14,7 @@ function initials(name: string) {
   return (last[0] ?? "?").toUpperCase();
 }
 
-/** 🔒 v2 sizes 24 · 32 · 40 · 64. Theme-aware ring; fallback letter on a soft brand gradient. */
+/** 🔒 Sizes 24 · 32 · 40 · 64. Fallback: first letter of the given name on brand-tint. */
 export function Avatar({
   name,
   src,
@@ -28,14 +28,10 @@ export function Avatar({
 }) {
   return (
     <AvatarPrimitive.Root
-      className={cn(
-        "relative inline-flex shrink-0 overflow-hidden rounded-full shadow-soft ring-2 ring-line",
-        SIZES[size],
-        className,
-      )}
+      className={cn("relative inline-flex shrink-0 overflow-hidden rounded-full", SIZES[size], className)}
     >
       {src ? <AvatarPrimitive.Image src={src} alt={name} className="size-full object-cover" /> : null}
-      <AvatarPrimitive.Fallback className="flex size-full items-center justify-center bg-linear-to-br from-brand-tint to-violet-tint font-semibold text-brand-ink">
+      <AvatarPrimitive.Fallback className="flex size-full items-center justify-center bg-brand-tint font-semibold text-brand-ink">
         {initials(name)}
       </AvatarPrimitive.Fallback>
     </AvatarPrimitive.Root>

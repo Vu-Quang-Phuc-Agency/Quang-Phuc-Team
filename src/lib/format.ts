@@ -15,9 +15,6 @@ export const formatTime = (date: Date | string) => formatInTimeZone(date, APP_TI
 /** 21/11/2026 14:30 */
 export const formatDateTime = (date: Date | string) => formatInTimeZone(date, APP_TIME_ZONE, "dd/MM/yyyy HH:mm");
 
-/** 2026-11-21 — value for <input type="date"> in Vietnam time. */
-export const toDateInputValue = (date: Date | string) => formatInTimeZone(date, APP_TIME_ZONE, "yyyy-MM-dd");
-
 /** "Vừa xong", "5 phút trước", "Hôm qua", or a date for anything older than a week. */
 export function formatRelative(date: Date | string, now: Date = new Date()): string {
   const d = typeof date === "string" ? new Date(date) : date;

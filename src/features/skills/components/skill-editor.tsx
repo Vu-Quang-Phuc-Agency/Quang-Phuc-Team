@@ -1,23 +1,20 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown, ArrowUp, Eye, FileText, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, FileText, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useFieldArray, useForm, useWatch, type Resolver } from "react-hook-form";
+import { useFieldArray, useForm, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ConfirmSheet } from "@/components/ui/confirm-sheet";
-import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
+import { FieldError, Input, Label } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
-import { saveSkillAction, publishSkillAction, deleteSkillAction } from "../actions";
+import { saveSkillAction, publishSkillAction } from "../actions";
 import { DIFFICULTIES, DIFFICULTY_LABEL, skillInputSchema, type SkillInput } from "../schemas";
-import { uploadFile } from "@/lib/upload";
-import { stepMediaPurpose } from "../media";
+import { uploadFile } from "./file-upload";
 
 type Initial = {
   id: string;
-  slug: string;
   status: "draft" | "published";
   values: SkillInput;
   coverName: string | null;
@@ -26,12 +23,16 @@ type Initial = {
   stepMediaNames: Record<string, string>; // fileId → name
 };
 
+const selectClass =
+  "h-11 w-full rounded-sm border border-line bg-surface px-3 text-base text-ink focus-visible:border-brand focus-visible:bg-white focus-visible:outline-none";
+const areaClass =
+  "w-full rounded-sm border border-line bg-surface px-3 py-2 text-base text-ink focus-visible:border-brand focus-visible:bg-white focus-visible:outline-none";
+
 export type LevelOption = { id: string; number: number; name: string };
 
 export function SkillEditor({ initial, levels }: { initial?: Initial; levels: LevelOption[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [status, setStatus] = useState<"draft" | "published">(initial?.status ?? "draft");
   const [names, setNames] = useState({
     cover: initial?.coverName ?? null,
@@ -54,11 +55,11 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
       attachments: [],
     },
   });
-  const { register, handleSubmit, setValue, getValues, control, formState } = form;
+  const { register, handleSubmit, setValue, watch, control, formState } = form;
   const steps = useFieldArray({ control, name: "steps" });
   const attachments = useFieldArray({ control, name: "attachments" });
-  const videoKind = useWatch({ control, name: "videoKind" });
-  const tags = useWatch({ control, name: "tags" }) ?? [];
+  const videoKind = watch("videoKind");
+  const tags = (watch("tags") ?? []) as string[];
   const errors = formState.errors;
 
   async function run<T>(label: string, fn: () => Promise<T>): Promise<T | undefined> {
@@ -118,48 +119,11 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
           {status === "published" ? "Đã đăng" : "Nháp"}
         </Badge>
         {initial ? (
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Xóa bài học"
-              onClick={() => setDeleting(true)}
-            >
-              <Trash2 className="text-danger-ink" aria-hidden />
-            </Button>
-            <Button asChild variant="ghost">
-              <a href={`/hoc/${initial.slug}`} target="_blank" rel="noopener">
-                <Eye aria-hidden />
-                Xem như học viên
-              </a>
-            </Button>
-            <Button type="button" variant="secondary" loading={busy === "publish"} onClick={togglePublish}>
-              {status === "published" ? "Chuyển về nháp" : "Đăng bài"}
-            </Button>
-          </div>
+          <Button type="button" variant="secondary" loading={busy === "publish"} onClick={togglePublish}>
+            {status === "published" ? "Chuyển về nháp" : "Đăng bài"}
+          </Button>
         ) : null}
       </div>
-
-      {initial ? (
-        <ConfirmSheet
-          open={deleting}
-          onOpenChange={setDeleting}
-          title="Xóa bài học?"
-          description={`"${initial.values.title}" sẽ bị ẩn khỏi thư viện và lộ trình của thành viên. Hành động này không thể hoàn tác trên giao diện.`}
-          confirmLabel="Xóa bài học"
-          danger
-          onConfirm={async () => {
-            const result = await deleteSkillAction({ id: initial.id });
-            if (result.ok) {
-              toast.success("Đã xóa bài học.");
-              router.push("/quan-tri/bai-hoc");
-              return { ok: true };
-            }
-            return { ok: false, message: result.error.message };
-          }}
-        />
-      ) : null}
 
       <Card className="flex flex-col gap-4">
         <h2 className="text-h3 font-semibold text-ink">Thông tin</h2>
@@ -170,19 +134,19 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
         </div>
         <div>
           <Label htmlFor="summary">Mô tả ngắn</Label>
-          <Textarea id="summary" rows={2} {...register("summary")} />
+          <textarea id="summary" rows={2} className={areaClass} {...register("summary")} />
           <FieldError>{errors.summary?.message}</FieldError>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="difficulty">Độ khó</Label>
-            <Select id="difficulty" {...register("difficulty")}>
+            <select id="difficulty" className={selectClass} {...register("difficulty")}>
               {DIFFICULTIES.map((d) => (
                 <option key={d} value={d}>
                   {DIFFICULTY_LABEL[d]}
                 </option>
               ))}
-            </Select>
+            </select>
           </div>
           <div>
             <Label htmlFor="durationMin">Thời lượng (phút)</Label>
@@ -216,17 +180,17 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="levelId">Level</Label>
-            <Select id="levelId" {...register("levelId")}>
+            <select id="levelId" className={selectClass} {...register("levelId")}>
               <option value="">Chưa xếp level</option>
               {levels.map((l) => (
                 <option key={l.id} value={l.id}>
                   Level {l.number}: {l.name}
                 </option>
               ))}
-            </Select>
+            </select>
           </div>
-          <label className="flex min-h-11 items-center gap-3 self-end rounded-md bg-surface/60 px-3 text-sm font-medium text-ink">
-            <input type="checkbox" className="size-5 accent-brand-ink" {...register("isRequired")} />
+          <label className="flex min-h-11 items-center gap-3 self-end text-sm font-medium text-ink">
+            <input type="checkbox" className="size-5 accent-[var(--color-brand-ink)]" {...register("isRequired")} />
             Bài bắt buộc trong level
           </label>
         </div>
@@ -272,10 +236,8 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
           ).map(([value, label]) => (
             <label
               key={value}
-              className={`flex h-11 cursor-pointer items-center justify-center rounded-full border text-sm font-semibold transition-colors ${
-                videoKind === value
-                  ? "border-brand bg-brand-tint text-brand-ink shadow-soft"
-                  : "border-glass-line bg-card-soft text-body backdrop-blur-xl"
+              className={`flex h-11 cursor-pointer items-center justify-center rounded-sm border text-sm font-medium ${
+                videoKind === value ? "border-brand bg-brand-tint text-brand-ink" : "border-line bg-white text-body"
               }`}
             >
               <input type="radio" value={value} className="sr-only" {...register("videoKind")} />
@@ -341,9 +303,9 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
         </div>
         {steps.fields.length === 0 ? <p className="text-sm text-muted">Chưa có bước nào.</p> : null}
         {steps.fields.map((field, index) => {
-          const mediaId = getValues(`steps.${index}.mediaFileId`);
+          const mediaId = watch(`steps.${index}.mediaFileId`);
           return (
-            <div key={field.id} className="flex flex-col gap-3 rounded-md border border-line-soft bg-surface/40 p-3">
+            <div key={field.id} className="flex flex-col gap-3 rounded-sm border border-line p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-ink">Bước {index + 1}</span>
                 <div className="flex gap-1">
@@ -384,8 +346,9 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
                 {...register(`steps.${index}.title`)}
               />
               <FieldError>{errors.steps?.[index]?.title?.message}</FieldError>
-              <Textarea
+              <textarea
                 rows={3}
+                className={areaClass}
                 placeholder="Hướng dẫn chi tiết"
                 aria-label={`Nội dung bước ${index + 1}`}
                 {...register(`steps.${index}.body`)}
@@ -394,15 +357,15 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
                 <Button asChild variant="secondary" size="sm" loading={busy === `step-${index}`}>
                   <label className="cursor-pointer">
                     <ImagePlus aria-hidden />
-                    Ảnh / clip minh họa
+                    Ảnh minh họa
                     <input
                       type="file"
-                      accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
+                      accept="image/jpeg,image/png,image/webp"
                       className="sr-only"
                       onChange={(e) =>
                         pickFile(
                           e.target.files?.[0],
-                          stepMediaPurpose(e.target.files?.[0]?.type ?? ""),
+                          "image",
                           (id, name) => {
                             setValue(`steps.${index}.mediaFileId`, id);
                             setNames((n) => ({ ...n, [id]: name }));
@@ -414,7 +377,7 @@ export function SkillEditor({ initial, levels }: { initial?: Initial; levels: Le
                   </label>
                 </Button>
                 <span className="text-caption text-muted">
-                  {mediaId ? (names[mediaId] ?? "Đã có media") : "Chưa có ảnh/clip"}
+                  {mediaId ? (names[mediaId] ?? "Đã có ảnh") : "Chưa có ảnh"}
                 </span>
               </div>
             </div>

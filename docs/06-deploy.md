@@ -1,15 +1,15 @@
 # 06 — Hướng dẫn triển khai (deploy)
 
-> Cập nhật: 2026-12-02 · Mục tiêu: đưa web lên internet, chi phí 0đ giai đoạn đầu, có tên miền sau.
+> Cập nhật: 2026-11-22 · Mục tiêu: đưa web lên internet, chi phí 0đ giai đoạn đầu, có tên miền sau.
 
 ## 1. Kiến trúc khi deploy
 
-| Thành phần                         | Dịch vụ (free)                        | Ghi chú                                      |
-| ---------------------------------- | ------------------------------------- | -------------------------------------------- |
-| Web (Next.js)                      | **Vercel** Hobby                      | Tự build khi push lên GitHub                 |
-| Database (PostgreSQL)              | **Neon** hoặc **Supabase**            | Lấy chuỗi `DB_URL`                           |
-| File upload (ảnh, video, tài liệu) | Ổ đĩa local (dev) → **Cloudflare R2** | Cần sửa `lib/storage` khi chuyển (xem mục 5) |
-| Quét trend                         | **Không dùng worker**                 | Admin bấm "Quét ngay"; không cron            |
+| Thành phần                         | Dịch vụ (free)                                 | Ghi chú                                       |
+| ---------------------------------- | ---------------------------------------------- | --------------------------------------------- |
+| Web (Next.js)                      | **Vercel** Hobby                               | Tự build khi push lên GitHub                  |
+| Database (PostgreSQL)              | **Neon** hoặc **Supabase**                     | Lấy chuỗi `DB_URL`                            |
+| File upload (ảnh, video, tài liệu) | Ổ đĩa local (dev) → **Cloudflare R2**          | Cần sửa `lib/storage` khi chuyển (xem mục 5)  |
+| Worker quét trend                  | **Render** hoặc máy cá nhân chạy `pnpm worker` | Vercel không chạy được tiến trình nền lâu dài |
 
 ## 2. Trước khi deploy
 
@@ -49,8 +49,6 @@
 4. Bấm **Deploy**. Sau khi xong, mở địa chỉ `https://...vercel.app` để kiểm tra.
 5. Vercel có thể yêu cầu cài đặt Node 24 LTS; chọn trong Settings → General → Node.js Version nếu cần.
 
-> Đã deploy production ngày 2026-12-02: **https://quang-phuc-team.vercel.app** (project `vieture1/quang-phuc-team`, Node 24.x). Các biến môi trường production đã được đặt trên Vercel; `BETTER_AUTH_URL` trỏ về tên miền này.
-
 > Lưu ý: trên Vercel, thư mục `storage/` là tạm thời, file upload sẽ mất khi hệ thống khởi động lại. Vì vậy cần chuyển sang R2 trước khi dùng thật (mục 5).
 
 ## 5. Chuyển file upload sang Cloudflare R2 (cần làm trước khi dùng thật)
@@ -61,11 +59,14 @@
 
 Đây là việc riêng, nên làm ở một phiên sau khi bạn đã chọn dịch vụ và có tài khoản Cloudflare.
 
-## 6. Quét trend
+## 6. Worker quét trend
 
-Không chạy worker nền và không dùng cron. Admin vào `/quan-tri/trend`, bấm **Quét ngay**.
+Vercel không chạy được tiến trình nền. Có hai lựa chọn:
 
-Đã bật 4 nguồn quét miễn phí (`src/features/trends/sources.ts`): TikTok VN hashtag CapCut (`capcutvietnam`, `capcutxuhuong`, `capcutxuhuongtiktok`, `nhaccapcut`), lọc `region = VN` và video trong 30 ngày gần nhất.
+- **Máy cá nhân:** để terminal chạy `pnpm worker` khi cần quét. Đơn giản nhất, nhưng máy phải bật.
+- **Render (free):** tạo **Background Worker** từ repository, lệnh chạy `pnpm worker`, thêm cùng các biến môi trường như Vercel.
+
+Hiện chưa có nguồn quét tự động nào được bật (xem `docs/05-roadmap.md`, Sprint 5), nên worker chưa cần thiết cho đến khi chọn nguồn.
 
 ## 7. Tên miền riêng (sau này)
 
@@ -80,8 +81,6 @@ Không chạy worker nền và không dùng cron. Admin vào `/quan-tri/trend`, 
 - [ ] Tạo bài học, tải ảnh, xem video trên điện thoại.
 - [ ] Thêm trend bằng link, duyệt, xem trên trang Trend.
 - [ ] Tải một video TikTok (nếu nguồn đang hoạt động).
-- [ ] `GET /api/health` trả `200` với `checks.database = "ok"`.
-- [ ] Response có `X-Content-Type-Options: nosniff` và không còn header `x-powered-by`.
 
 ## 9. Cập nhật sau này
 
