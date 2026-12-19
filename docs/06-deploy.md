@@ -1,6 +1,51 @@
 # 06 — Hướng dẫn triển khai (deploy)
 
-> Cập nhật: 2026-12-02 · Mục tiêu: đưa web lên internet, chi phí 0đ giai đoạn đầu, có tên miền sau.
+> Cập nhật: 2026-12-20 · Production hiện tại: **VPS Windows** (mục 0). Các mục 1–9 phía dưới là cách deploy Vercel cũ, giữ lại để tham khảo.
+
+## 0. Production hiện tại — VPS Windows (từ 2026-12-20)
+
+| Thành phần      | Ở đâu                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| Tên miền        | `vuquangphuc.com` mua ở **Tenten**, nameserver trỏ về **Cloudflare**                       |
+| DNS + HTTPS     | **Cloudflare**: bản ghi `A` → IP VPS, bật proxy (mây cam), SSL/TLS = **Flexible**          |
+| Máy chủ         | VPS **Windows** thuê ở **vpssieutoc.vn**, IP `103.74.100.70`                               |
+| Web             | Next.js `standalone` chạy bằng **Node 24 LTS** ở cổng **80**, thư mục `C:\qpteam\app`      |
+| Tự khởi động    | Scheduled Task `qpteam-web` (chạy khi bật máy, tự chạy lại khi lỗi)                        |
+| Database        | **Neon** (không nằm trên VPS)                                                              |
+| File upload     | Ảnh lưu trong database; video/tài liệu lưu ở `C:\qpteam\storage` (không bị xóa khi deploy) |
+| Biến môi trường | `C:\qpteam\.env.production` (chỉ nằm trên VPS, không commit)                               |
+
+Bản Docker/Nginx cho Ubuntu (`Dockerfile`, `docker-compose.yml`, `deploy/deploy.sh`) không còn dùng cho production; giữ lại phòng khi quay về Linux.
+
+### 0.1 Cài lần đầu
+
+1. **Bật SSH trên VPS** (một lần): đăng nhập VPS bằng Remote Desktop, mở **PowerShell (Run as Administrator)**, chạy `deploy/windows/enable-ssh.ps1` với khóa công khai của máy deploy:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File enable-ssh.ps1 -PublicKey "ssh-ed25519 AAAA... ten-may"
+   ```
+2. **Cloudflare** → tên miền `vuquangphuc.com`:
+   - DNS: bản ghi `A` của `vuquangphuc.com` (và `www` nếu có) trỏ `103.74.100.70`, **Proxied**.
+   - SSL/TLS → Overview → chọn **Flexible** (VPS chỉ chạy HTTP cổng 80; Cloudflare lo HTTPS).
+3. Trên máy deploy, tạo `deploy/.env.production` theo `deploy/.env.production.example` (dùng `BETTER_AUTH_SECRET` mới, `BETTER_AUTH_URL=https://vuquangphuc.com`).
+4. Chạy deploy (mục 0.2).
+
+### 0.2 Deploy / cập nhật
+
+Từ máy Windows có code, tại thư mục dự án:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy/windows/deploy.ps1
+```
+
+Script sẽ: build `standalone` → nén → gửi lên VPS qua SSH → cài Node 24 nếu chưa có → thay thư mục `C:\qpteam\app` → khởi động lại task `qpteam-web` → kiểm tra `/api/health`.
+
+### 0.3 Xử lý sự cố
+
+- Cloudflare báo **522**: VPS tắt, hoặc cổng 80 bị chặn, hoặc web chưa chạy. Vào trang quản lý vpssieutoc kiểm tra trạng thái, rồi trên VPS chạy `Get-ScheduledTask qpteam-web` và `Invoke-WebRequest http://localhost/api/health`.
+- Log web: `C:\qpteam\logs\web.log`.
+- Web mất hiệu ứng/màu sai sau deploy: build đã dùng CSS cũ từ cache Turbopack. `deploy.ps1` luôn xóa `.next\cache\turbopack` trước khi build; nếu build tay thì tự xóa thư mục đó trước.
+- **Không bấm "Install" (cài lại hệ điều hành)** trong trang vpssieutoc: việc này xóa sạch VPS, kể cả file upload.
+- VPS đang chạy **Windows Server 2025 Standard Evaluation** (bản dùng thử, còn 175 ngày tính từ 2026-12-20, tức khoảng **2027-06-13**). Hết hạn, Windows tự tắt máy mỗi giờ → web sập. Cần đổi sang bản có bản quyền trước ngày đó.
 
 ## 1. Kiến trúc khi deploy
 
