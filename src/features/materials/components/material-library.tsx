@@ -1,48 +1,80 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Image as ImageIcon, Images, Pin, Search } from "lucide-react";
+import { Heart, Images, Pin } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
-import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { listMaterialsAction } from "../actions";
+import { listFavoriteMaterialsAction, listMaterialsAction } from "../actions";
+import { FavoriteButton } from "./favorite-button";
+import { MaterialSaveSheet, useLongPress, type SaveTarget } from "./material-save-sheet";
 
-export function MaterialLibrary({ initialQuery = "" }: { initialQuery?: string }) {
-  const [q, setQ] = useState(initialQuery);
-  const debouncedQ = useDebouncedValue(q.trim(), 250);
+type Row = {
+  id: string;
+  processedFileId: string;
+  isPinned: boolean;
+  isFavorite: boolean;
+};
+
+function Tile({ row, onLongPress }: { row: Row; onLongPress: (target: SaveTarget) => void }) {
+  const press = useLongPress(() => onLongPress({ id: row.id, fileId: row.processedFileId, favorite: row.isFavorite }));
+  return (
+    <li className="relative">
+      <div
+        {...press.handlers}
+        className="group relative block overflow-hidden rounded-lg border border-line bg-card shadow-card"
+      >
+        <Link
+          href={`/materials/${row.id}` as Route}
+          aria-label="Xem ảnh tư liệu"
+          className="flex aspect-[9/16] w-full items-center justify-center overflow-hidden bg-surface focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- our own file route */}
+          <img
+            src={`/api/files/${row.processedFileId}`}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          />
+        </Link>
+        {row.isPinned ? (
+          <span className="pointer-events-none absolute top-2 left-2 inline-flex size-7 items-center justify-center rounded-full bg-night/80 text-white">
+            <Pin className="size-3.5" aria-hidden />
+          </span>
+        ) : null}
+      </div>
+      <FavoriteButton
+        materialId={row.id}
+        favorite={row.isFavorite}
+        className="absolute top-2 right-2 size-9 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+      />
+    </li>
+  );
+}
+
+export function MaterialLibrary({ favoritesOnly = false }: { favoritesOnly?: boolean }) {
+  const [target, setTarget] = useState<SaveTarget | null>(null);
   const query = useQuery({
-    queryKey: ["materials", debouncedQ],
-    queryFn: async () => unwrap(await listMaterialsAction({ q: debouncedQ || undefined })),
+    queryKey: ["materials", favoritesOnly ? "favorites" : "all"],
+    queryFn: async () =>
+      unwrap(await (favoritesOnly ? listFavoriteMaterialsAction({}) : listMaterialsAction({}))) as Row[],
   });
-  const rows = useMemo(() => query.data ?? [], [query.data]);
+  const rows = query.data ?? [];
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-h1 font-bold">Kho tư liệu</h1>
-        <p className="mt-1 text-sm text-body">Ảnh sưu tầm giữ nguyên tỉ lệ gốc, sẵn sàng cho công việc sáng tạo.</p>
-      </div>
-
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder="Tìm ảnh tư liệu..."
-          aria-label="Tìm ảnh tư liệu"
-          className="rounded-full pl-11"
-        />
+        <h1 className="text-h1 font-bold">{favoritesOnly ? "Ảnh yêu thích" : "Kho tư liệu"}</h1>
+        <p className="mt-1 text-sm text-body">
+          {favoritesOnly
+            ? "Những ảnh bạn đã thả tim."
+            : "Ảnh sưu tầm, sẵn sàng cho công việc sáng tạo. Giữ nhấn ảnh trên điện thoại để lưu."}
+        </p>
       </div>
 
       {query.isPending ? (
@@ -60,51 +92,19 @@ export function MaterialLibrary({ initialQuery = "" }: { initialQuery?: string }
       ) : rows.length === 0 ? (
         <Card>
           <EmptyState
-            icon={Images}
-            text={debouncedQ ? `Không có ảnh nào khớp “${debouncedQ}”.` : "Kho tư liệu đang được cập nhật."}
+            icon={favoritesOnly ? Heart : Images}
+            text={favoritesOnly ? "Bạn chưa thả tim ảnh nào." : "Kho tư liệu đang được cập nhật."}
           />
         </Card>
       ) : (
         <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
           {rows.map((row) => (
-            <li key={row.id}>
-              <Link
-                href={`/materials/${row.id}` as Route}
-                className="group flex h-full flex-col overflow-hidden rounded-lg border border-line bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:translate-y-0 active:scale-[0.99]"
-              >
-                <span className="relative flex aspect-[9/16] w-full items-center justify-center overflow-hidden bg-surface">
-                  {row.processedFileId ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- our own file route
-                    <img
-                      src={`/api/files/${row.processedFileId}`}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <ImageIcon className="size-8 text-muted" aria-hidden />
-                  )}
-                  {row.isPinned ? (
-                    <span className="absolute top-2 left-2 inline-flex size-7 items-center justify-center rounded-full bg-night/80 text-white">
-                      <Pin className="size-3.5" aria-hidden />
-                    </span>
-                  ) : null}
-                </span>
-                <span className="flex flex-1 flex-col gap-1 p-2.5">
-                  <span className="line-clamp-2 text-sm font-semibold text-ink">{row.title}</span>
-                  <span className="mt-auto flex items-center justify-between gap-1 pt-1">
-                    <Badge variant={row.fitMode === "fit" ? "brand" : "solid"}>
-                      {row.fitMode === "fit" ? "Fit" : "Crop"}
-                    </Badge>
-                    <span className="text-caption text-muted">{formatRelative(row.updatedAt)}</span>
-                  </span>
-                </span>
-              </Link>
-            </li>
+            <Tile key={row.id} row={row} onLongPress={setTarget} />
           ))}
         </ul>
       )}
+
+      <MaterialSaveSheet target={target} onClose={() => setTarget(null)} />
     </div>
   );
 }

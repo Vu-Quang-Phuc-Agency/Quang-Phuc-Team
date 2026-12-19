@@ -3,12 +3,13 @@ import {
   BookOpen,
   Clapperboard,
   Download,
+  Heart,
   House,
   Images,
   LayoutDashboard,
   TrendingUp,
-  UserRound,
   type LucideIcon,
+  UserRound,
 } from "lucide-react";
 
 import type { Route } from "next";
@@ -36,6 +37,7 @@ export const SIDEBAR_MAIN_NAV: NavItem[] = MAIN_NAV.filter((item) => item.href !
 export const LIBRARY_NAV: NavItem[] = [
   { href: "/guides", label: "Hướng dẫn Edit", icon: Clapperboard },
   { href: "/materials", label: "Kho tư liệu", icon: Images },
+  { href: "/materials/yeu-thich", label: "Ảnh yêu thích", icon: Heart },
   { href: "/articles", label: "Chính sách & Kiến thức", icon: BookMarked },
   { href: "/trends", label: "Trend TikTok", icon: TrendingUp },
 ];

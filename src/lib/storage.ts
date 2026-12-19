@@ -10,7 +10,7 @@ import { AppError } from "@/lib/errors";
 export type UploadKind = "image" | "video" | "document";
 
 const LIMITS: Record<UploadKind, number> = {
-  image: 10 * 1024 * 1024,
+  image: 30 * 1024 * 1024,
   video: 200 * 1024 * 1024,
   document: 50 * 1024 * 1024,
 };

@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { BookMarked, BookOpen, Clapperboard, Images, Search } from "lucide-react";
+import { BookMarked, BookOpen, Clapperboard, Search } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -15,7 +15,6 @@ import type { SearchItem } from "../types";
 
 const LIBRARY_LINKS = [
   { href: "/guides" as Route, label: "Hướng dẫn Edit", icon: Clapperboard, hint: "Video thực hành" },
-  { href: "/materials" as Route, label: "Kho tư liệu", icon: Images, hint: "Ảnh sưu tầm" },
   { href: "/articles" as Route, label: "Chính sách & Kiến thức", icon: BookMarked, hint: "Quy định và tài liệu" },
 ];
 
@@ -89,7 +88,6 @@ export function SearchView({ initialQuery = "" }: { initialQuery?: string }) {
         <div className="flex flex-col gap-5">
           <ResultGroup title="Bài học" icon={BookOpen} items={groups.skills} />
           <ResultGroup title="Hướng dẫn Edit" icon={Clapperboard} items={groups.guides} />
-          <ResultGroup title="Kho tư liệu" icon={Images} items={groups.materials} />
           <ResultGroup title="Chính sách & Kiến thức" icon={BookMarked} items={groups.articles} />
         </div>
       ) : null}

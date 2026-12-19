@@ -1,7 +1,7 @@
 import "server-only";
-import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { files, materials } from "@/db/schema";
+import { files, materials, savedMaterials } from "@/db/schema";
 import { buildZip, type ZipEntry } from "@/features/downloader/zip";
 import type { SessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
@@ -11,10 +11,6 @@ import { getPinterestSources } from "@/lib/settings";
 import { readStored } from "@/lib/storage";
 import { PINTEREST_IMPORT_LIMIT, resolvePinterestFeed, type PinterestImage } from "./pinterest";
 import type { MaterialUploadItem } from "./schemas";
-
-function pattern(q: string) {
-  return `%${q.replace(/[%_\\]/g, "\\$&")}%`;
-}
 
 export async function createMaterials(actor: SessionUser, items: MaterialUploadItem[], publishNow: boolean) {
   const sourceKeys = [...new Set(items.flatMap((item) => (item.sourceKey ? [item.sourceKey] : [])))];
@@ -172,26 +168,62 @@ export async function listMaterialsForAdmin() {
     .orderBy(desc(materials.isPinned), desc(materials.updatedAt));
 }
 
-export async function listPublishedMaterials(input: { q?: string }) {
-  const conditions = [eq(materials.status, "published"), isNull(materials.deletedAt)];
-  if (input.q) {
-    const p = pattern(input.q);
-    conditions.push(or(ilike(materials.title, p), ilike(materials.description, p))!);
-  }
-  return db
+/** Member view: never includes title or description. */
+const memberMaterialFields = {
+  id: materials.id,
+  processedFileId: materials.processedFileId,
+  fitMode: materials.fitMode,
+  isPinned: materials.isPinned,
+  publishedAt: materials.publishedAt,
+  updatedAt: materials.updatedAt,
+  favoriteUserId: savedMaterials.userId,
+};
+
+function toMemberMaterial<T extends { favoriteUserId: string | null }>(row: T) {
+  const { favoriteUserId, ...rest } = row;
+  return { ...rest, isFavorite: favoriteUserId !== null };
+}
+
+export async function listPublishedMaterials(actor: SessionUser) {
+  const rows = await db
+    .select(memberMaterialFields)
+    .from(materials)
+    .leftJoin(savedMaterials, and(eq(savedMaterials.materialId, materials.id), eq(savedMaterials.userId, actor.id)))
+    .where(and(eq(materials.status, "published"), isNull(materials.deletedAt)))
+    .orderBy(desc(materials.isPinned), desc(materials.publishedAt));
+  return rows.map(toMemberMaterial);
+}
+
+export async function listFavoriteMaterials(actor: SessionUser) {
+  const rows = await db
     .select({
       id: materials.id,
-      title: materials.title,
-      description: materials.description,
       processedFileId: materials.processedFileId,
       fitMode: materials.fitMode,
       isPinned: materials.isPinned,
       publishedAt: materials.publishedAt,
       updatedAt: materials.updatedAt,
     })
+    .from(savedMaterials)
+    .innerJoin(materials, eq(materials.id, savedMaterials.materialId))
+    .where(and(eq(savedMaterials.userId, actor.id), eq(materials.status, "published"), isNull(materials.deletedAt)))
+    .orderBy(desc(savedMaterials.createdAt));
+  return rows.map((row) => ({ ...row, isFavorite: true }));
+}
+
+export async function setMaterialFavorite(actor: SessionUser, id: string, favorite: boolean) {
+  const [material] = await db
+    .select({ id: materials.id })
     .from(materials)
-    .where(and(...conditions))
-    .orderBy(desc(materials.isPinned), desc(materials.publishedAt));
+    .where(and(eq(materials.id, id), eq(materials.status, "published"), isNull(materials.deletedAt)))
+    .limit(1);
+  if (!material) throw new AppError("NOT_FOUND", "Không tìm thấy ảnh tư liệu này.");
+  if (favorite) {
+    await db.insert(savedMaterials).values({ userId: actor.id, materialId: id }).onConflictDoNothing();
+  } else {
+    await db.delete(savedMaterials).where(and(eq(savedMaterials.userId, actor.id), eq(savedMaterials.materialId, id)));
+  }
+  return { id, favorite };
 }
 
 export async function getPinterestImportCandidates() {
@@ -300,23 +332,17 @@ export async function buildMaterialsArchive(ids: string[]) {
   return { body: buildZip(entries), count: entries.length };
 }
 
-export async function getPublishedMaterial(id: string) {
-  const [material] = await db
+export async function getPublishedMaterial(actor: SessionUser, id: string) {
+  const [row] = await db
     .select({
-      id: materials.id,
-      title: materials.title,
-      description: materials.description,
-      processedFileId: materials.processedFileId,
+      ...memberMaterialFields,
       processedWidth: materials.processedWidth,
       processedHeight: materials.processedHeight,
-      fitMode: materials.fitMode,
-      isPinned: materials.isPinned,
-      publishedAt: materials.publishedAt,
-      updatedAt: materials.updatedAt,
     })
     .from(materials)
+    .leftJoin(savedMaterials, and(eq(savedMaterials.materialId, materials.id), eq(savedMaterials.userId, actor.id)))
     .where(and(eq(materials.id, id), eq(materials.status, "published"), isNull(materials.deletedAt)))
     .limit(1);
-  if (!material) throw new AppError("NOT_FOUND", "Không tìm thấy ảnh tư liệu này.");
-  return material;
+  if (!row) throw new AppError("NOT_FOUND", "Không tìm thấy ảnh tư liệu này.");
+  return toMemberMaterial(row);
 }

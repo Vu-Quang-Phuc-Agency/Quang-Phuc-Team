@@ -43,6 +43,7 @@ export const materialStatusSchema = z.object({
 });
 
 export const materialPinSchema = z.object({ id: z.uuid(), pinned: z.boolean() });
+export const materialFavoriteSchema = z.object({ id: z.uuid(), favorite: z.boolean() });
 export const materialIdSchema = z.object({ id: z.uuid() });
 export const materialListSchema = z.object({ q: z.string().trim().max(80).optional() });
 export const materialArchiveSchema = z.object({

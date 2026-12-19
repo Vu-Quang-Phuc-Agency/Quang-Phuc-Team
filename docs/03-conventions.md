@@ -218,6 +218,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 - Chưa đổi mật khẩu / chưa hoàn thiện hồ sơ: chỉ được gọi action đổi mật khẩu và hoàn thiện hồ sơ; các action khác trả `FORBIDDEN`.
 - Tệp học liệu: chỉ phát khi bài đã đăng **và** level chứa bài đó đã mở; file đính kèm cũng theo luật này.
 - Tệp của Hướng dẫn/Tư liệu/Kiến thức: member chỉ đọc tệp của mục **đã đăng và chưa xóa**; ảnh gốc trong Kho tư liệu chỉ admin đọc. Người có quyền ghi nội dung đọc được mọi tệp.
+- Kho tư liệu với member: không nhận tên ảnh (không trong API, tìm kiếm, `alt` hay tên file tải về — tên tải về là `tu-lieu-9x16-<mã>.jpg`). Chỉ admin thấy tên. Yêu thích lưu trong `saved_materials`, chỉ chủ tài khoản đọc/ghi được.
 - SSE `/api/events`: giới hạn số kết nối mỗi người và toàn tiến trình; vượt giới hạn trả `RATE_LIMITED` (429).
 - Ghi log hành động admin: ai, làm gì, lúc nào (bảng `audit_logs`).
 - Hồ sơ đăng ký công khai: mật khẩu chỉ lưu dạng hash; không tạo tài khoản trước khi admin duyệt. Tra cứu sai mã hoặc mật khẩu trả thông báo chung, không tiết lộ hồ sơ có tồn tại hay không.

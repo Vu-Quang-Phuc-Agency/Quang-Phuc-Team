@@ -11,7 +11,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toaster";
 import { uploadFile } from "@/lib/upload";
 import { createMaterialsAction, resolvePinterestImportAction } from "../actions";
-import { imageDimensions } from "../process-image";
+import { imageDimensions, processImageToJpeg, TARGET_HEIGHT, TARGET_WIDTH } from "../process-image";
 import type { MaterialUploadItem } from "../schemas";
 
 type Summary = { added: number; skipped: number; failed: number; remaining: number; sourceErrors: number };
@@ -89,17 +89,19 @@ export function PinterestImportSheet({ sources }: { sources: string[] }) {
           const originalFile = new File([blob], `pinterest-${key}.${ext}`, { type: blob.type });
           const dimensions = await imageDimensions(originalFile);
           const uploaded = await uploadFile(originalFile, "image");
+          const cropped = await processImageToJpeg(originalFile, "crop", 50);
+          const processed = await uploadFile(new File([cropped], "tu-lieu-9x16.jpg", { type: "image/jpeg" }), "image");
           payload.push({
             title: image.title,
             description: `Nguồn: ${image.sourceUrl}`.slice(0, 1000),
             originalFileId: uploaded.id,
-            processedFileId: uploaded.id,
-            fitMode: "fit",
+            processedFileId: processed.id,
+            fitMode: "crop",
             cropPosition: 50,
             originalWidth: dimensions.width,
             originalHeight: dimensions.height,
-            processedWidth: dimensions.width,
-            processedHeight: dimensions.height,
+            processedWidth: TARGET_WIDTH,
+            processedHeight: TARGET_HEIGHT,
             sourceKey: image.sourceKey,
           });
         } catch {

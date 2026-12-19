@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import { articles, guides, materials, skills } from "@/db/schema";
+import { articles, guides, skills } from "@/db/schema";
 import { formatDate } from "@/lib/format";
 import type { SearchGroups } from "./types";
 
@@ -11,7 +11,7 @@ function pattern(q: string) {
 
 export async function searchContent(q: string): Promise<SearchGroups> {
   const p = pattern(q);
-  const [skillRows, guideRows, materialRows, articleRows] = await Promise.all([
+  const [skillRows, guideRows, articleRows] = await Promise.all([
     db
       .select({
         id: skills.id,
@@ -41,23 +41,6 @@ export async function searchContent(q: string): Promise<SearchGroups> {
         ),
       )
       .orderBy(desc(guides.isPinned), desc(guides.publishedAt))
-      .limit(8),
-    db
-      .select({
-        id: materials.id,
-        title: materials.title,
-        description: materials.description,
-        updatedAt: materials.updatedAt,
-      })
-      .from(materials)
-      .where(
-        and(
-          eq(materials.status, "published"),
-          isNull(materials.deletedAt),
-          or(ilike(materials.title, p), ilike(materials.description, p))!,
-        ),
-      )
-      .orderBy(desc(materials.isPinned), desc(materials.publishedAt))
       .limit(8),
     db
       .select({
@@ -94,13 +77,6 @@ export async function searchContent(q: string): Promise<SearchGroups> {
       href: `/guides/${row.id}`,
       meta: `Hướng dẫn Edit · cập nhật ${formatDate(row.updatedAt)}`,
     })),
-    materials: materialRows.map((row) => ({
-      id: row.id,
-      title: row.title,
-      subtitle: row.description,
-      href: `/materials/${row.id}`,
-      meta: `Tư liệu · cập nhật ${formatDate(row.updatedAt)}`,
-    })),
     articles: articleRows.map((row) => ({
       id: row.id,
       title: row.title,
@@ -112,6 +88,6 @@ export async function searchContent(q: string): Promise<SearchGroups> {
 
   return {
     ...groups,
-    total: groups.skills.length + groups.guides.length + groups.materials.length + groups.articles.length,
+    total: groups.skills.length + groups.guides.length + groups.articles.length,
   };
 }

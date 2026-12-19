@@ -1,35 +1,33 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Download, Image as ImageIcon, Pin } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { ContentReportButton } from "@/components/content-report-button";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { useState } from "react";
 import { getMaterialAction } from "../actions";
-
-function withoutSourceLine(description: string) {
-  return description
-    .split(/\r?\n/)
-    .filter((line) => !/^nguồn:\s*https?:\/\//i.test(line.trim()))
-    .join("\n")
-    .trim();
-}
+import { FavoriteButton } from "./favorite-button";
+import { MaterialSaveSheet, useLongPress, type SaveTarget } from "./material-save-sheet";
 
 export function MaterialDetail({ id }: { id: string }) {
+  const [target, setTarget] = useState<SaveTarget | null>(null);
   const query = useQuery({
     queryKey: ["material", id],
     queryFn: async () => unwrap(await getMaterialAction({ id })),
+  });
+  const press = useLongPress(() => {
+    if (query.data)
+      setTarget({ id: query.data.id, fileId: query.data.processedFileId, favorite: query.data.isFavorite });
   });
 
   if (query.isPending) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-        <Skeleton className="aspect-[3/4] w-full rounded-lg" />
-        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="aspect-[9/16] w-full rounded-lg" />
+        <Skeleton className="h-11 w-full" />
       </div>
     );
   }
@@ -52,7 +50,6 @@ export function MaterialDetail({ id }: { id: string }) {
 
   const material = query.data;
   const fileUrl = `/api/files/${material.processedFileId}`;
-  const description = withoutSourceLine(material.description);
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
@@ -66,46 +63,30 @@ export function MaterialDetail({ id }: { id: string }) {
         <ContentReportButton
           targetType="material"
           targetId={material.id}
-          targetTitle={material.title}
+          targetTitle="Ảnh tư liệu"
           targetHref={`/materials/${material.id}`}
         />
       </div>
 
-      <div className="mx-auto w-fit max-w-full overflow-hidden rounded-lg border border-line bg-surface shadow-card">
-        {material.processedFileId ? (
-          // eslint-disable-next-line @next/next/no-img-element -- our own file route
-          <img src={fileUrl} alt={material.title} className="block max-h-[72vh] w-auto max-w-full object-contain" />
-        ) : (
-          <div className="flex aspect-[3/4] w-72 items-center justify-center text-muted">
-            <ImageIcon className="size-10" aria-hidden />
-          </div>
-        )}
+      <div
+        {...press.handlers}
+        className="mx-auto w-full overflow-hidden rounded-lg border border-line bg-surface shadow-card"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- our own file route */}
+        <img src={fileUrl} alt="" draggable={false} className="block aspect-[9/16] w-full object-cover" />
       </div>
 
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-h1 font-bold">{material.title}</h1>
-          {material.isPinned ? (
-            <Badge variant="warning">
-              <Pin aria-hidden /> Nổi bật
-            </Badge>
-          ) : null}
-          <Badge variant={material.fitMode === "fit" ? "brand" : "solid"}>
-            {material.fitMode === "fit" ? "Fit" : "Crop"}
-          </Badge>
-        </div>
-        <p className="mt-1 text-caption text-muted">
-          {material.processedWidth}×{material.processedHeight} · Cập nhật {formatRelative(material.updatedAt)}
-        </p>
-        {description ? <p className="mt-2 text-sm whitespace-pre-line text-body">{description}</p> : null}
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <Button asChild size="lg" className="w-full">
+          <a href={`${fileUrl}?download=1`} download>
+            <Download aria-hidden />
+            Tải ảnh
+          </a>
+        </Button>
+        <FavoriteButton materialId={material.id} favorite={material.isFavorite} size="icon" />
       </div>
 
-      <Button asChild size="lg" className="w-full">
-        <a href={`${fileUrl}?download=1`} download>
-          <Download aria-hidden />
-          Tải ảnh
-        </a>
-      </Button>
+      <MaterialSaveSheet target={target} onClose={() => setTarget(null)} />
     </div>
   );
 }

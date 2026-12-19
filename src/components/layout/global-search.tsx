@@ -65,10 +65,9 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
   },
 ];
 
-const GROUPS: { key: "skills" | "guides" | "materials" | "articles"; label: string; icon: LucideIcon }[] = [
+const GROUPS: { key: "skills" | "guides" | "articles"; label: string; icon: LucideIcon }[] = [
   { key: "skills", label: "Bài học", icon: BookOpen },
   { key: "guides", label: "Hướng dẫn Edit", icon: Clapperboard },
-  { key: "materials", label: "Tư liệu", icon: Images },
   { key: "articles", label: "Chính sách & Kiến thức", icon: BookMarked },
 ];
 

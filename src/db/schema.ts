@@ -711,3 +711,17 @@ export type ReportStatus = (typeof reportStatus.enumValues)[number];
 export type MemberApplicationStatus = (typeof memberApplicationStatus.enumValues)[number];
 export type FeedbackStatus = (typeof feedbackStatus.enumValues)[number];
 export type FeedbackCategory = (typeof feedbackCategory.enumValues)[number];
+
+export const savedMaterials = pgTable(
+  "saved_materials",
+  {
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    materialId: uuid()
+      .notNull()
+      .references(() => materials.id, { onDelete: "cascade" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.materialId] }), index("saved_materials_material_idx").on(t.materialId)],
+);

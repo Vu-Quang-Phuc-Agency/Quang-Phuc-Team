@@ -10,14 +10,17 @@ import {
   getMaterialForEditor,
   getPinterestImportCandidates,
   getPublishedMaterial,
+  listFavoriteMaterials,
   listMaterialsForAdmin,
   listPublishedMaterials,
+  setMaterialFavorite,
   setMaterialPinned,
   setMaterialStatus,
   updateMaterial,
 } from "./service";
 import {
   createMaterialsSchema,
+  materialFavoriteSchema,
   materialIdSchema,
   materialListSchema,
   materialPinSchema,
@@ -68,15 +71,27 @@ export const listAdminMaterialsAction = action({
 });
 
 export const listMaterialsAction = action({
-  schema: materialListSchema,
+  schema: z.object({}),
   permission: "material:read",
-  handler: (input) => listPublishedMaterials(input),
+  handler: (_input, { user }) => listPublishedMaterials(user),
+});
+
+export const listFavoriteMaterialsAction = action({
+  schema: z.object({}),
+  permission: "material:read",
+  handler: (_input, { user }) => listFavoriteMaterials(user),
 });
 
 export const getMaterialAction = action({
   schema: materialIdSchema,
   permission: "material:read",
-  handler: (input) => getPublishedMaterial(input.id),
+  handler: (input, { user }) => getPublishedMaterial(user, input.id),
+});
+
+export const setMaterialFavoriteAction = action({
+  schema: materialFavoriteSchema,
+  permission: "material:read",
+  handler: (input, { user }) => setMaterialFavorite(user, input.id, input.favorite),
 });
 
 export const resolvePinterestImportAction = action({

@@ -159,4 +159,12 @@
 
 - [ ] Trend Beat & Trend AI (giai đoạn 2 của đặc tả mới)
 - [ ] Sự kiện CapCut (giai đoạn 3)
-- [ ] Thông báo nội dung mới, yêu thích, thống kê view/tải, lên lịch đăng
+- [ ] Thông báo nội dung mới, thống kê view/tải, lên lịch đăng
+
+### Kho tư liệu v2
+
+- [ ] Ẩn tên ảnh với member (API, tìm kiếm, tên file tải về)
+- [ ] Upload không giới hạn số ảnh mỗi lượt, tối đa 30 MB/ảnh
+- [ ] Tự cắt 9:16 cho upload mới, bỏ Fit
+- [ ] Yêu thích (bảng `saved_materials`, trang `/materials/yeu-thich`)
+- [ ] Lưu ảnh: giữ nhấn trên điện thoại; nút tải + tim trên máy tính

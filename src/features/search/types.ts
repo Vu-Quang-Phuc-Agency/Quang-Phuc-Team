@@ -9,7 +9,6 @@ export type SearchItem = {
 export type SearchGroups = {
   skills: SearchItem[];
   guides: SearchItem[];
-  materials: SearchItem[];
   articles: SearchItem[];
   total: number;
 };

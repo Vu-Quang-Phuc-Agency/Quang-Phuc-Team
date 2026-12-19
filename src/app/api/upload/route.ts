@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const MAX_REQUEST_BYTES = 210 * 1024 * 1024; // largest allowed file + form overhead
 const EARLY_LIMITS: Record<string, number> = {
   avatar: 10 * 1024 * 1024,
-  image: 10 * 1024 * 1024,
+  image: 30 * 1024 * 1024,
   video: 200 * 1024 * 1024,
   document: 50 * 1024 * 1024,
 };

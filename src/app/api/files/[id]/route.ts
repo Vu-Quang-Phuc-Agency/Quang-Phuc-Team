@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { isAccountActive } from "@/lib/account";
 import { AppError, ERROR_CODES } from "@/lib/errors";
+import { materialDownloadName } from "@/features/materials/download-name";
 import { computeLevelStatus } from "@/lib/levels";
 import { can } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
@@ -125,6 +126,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       (await memberCanRead(id, session.user.id));
     if (!allowed) return Response.json({ ok: false, error: { code: "NOT_FOUND" } }, { status: 404 });
 
+    // Processed Kho tư liệu images download under a neutral name: the real name is admin-only.
+    let downloadName = file.originalName;
+    const [materialFile] = await db
+      .select({ id: materials.id })
+      .from(materials)
+      .where(eq(materials.processedFileId, id))
+      .limit(1);
+    if (materialFile) downloadName = materialDownloadName(id);
+
     const etag = `"${file.id}"`;
     const cacheControl = "private, max-age=3600";
     if (request.headers.get("if-none-match") === etag) {
@@ -142,7 +152,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       "X-Content-Type-Options": "nosniff",
       "Content-Disposition":
         file.kind === "document" || wantsDownload
-          ? `attachment; filename*=UTF-8''${encodeURIComponent(file.originalName)}`
+          ? `attachment; filename*=UTF-8''${encodeURIComponent(downloadName)}`
           : "inline",
     };
     if (result.status === 416) {

@@ -145,9 +145,9 @@ Cách hoạt động:
 
 **M8. Kho tư liệu**
 
-- Admin: upload một/nhiều ảnh cùng lúc; xử lý về 9:16 (1080×1920) **theo từng ảnh** với hai chế độ **Crop** (cắt lấp đầy) và **Fit** (giữ toàn bộ ảnh + nền), chỉnh vị trí cắt, xem trước; lưu **ảnh gốc + ảnh đã xử lý**; sửa thông tin, đăng, ẩn, xóa mềm, ghim.
+- Admin: upload không giới hạn số ảnh mỗi lượt (gửi theo lô), mỗi ảnh tối đa 30 MB; ảnh không đúng 9:16 được **tự cắt phủ đầy** thành 1080×1920 theo từng ảnh (có thanh chỉnh vị trí cắt dọc, xem trước); lưu **ảnh gốc + ảnh đã xử lý**; sửa thông tin, đăng, ẩn, xóa mềm, ghim.
 - Admin: cấu hình một board Pinterest công khai và đồng bộ hàng loạt ảnh vào kho (tối đa 200 ảnh mới mỗi lượt, tự bỏ qua ảnh đã có); tải nhanh từng ảnh 9:16 hoặc tải tất cả ảnh đang lọc dưới dạng ZIP.
-- Member: xem danh sách/preview ảnh đã đăng, tải ảnh 9:16 về thiết bị (điện thoại + máy tính), tìm kiếm, gửi báo lỗi.
+- Member: xem lưới ảnh đã đăng **không có tên ảnh** (tên chỉ admin thấy; không lộ qua tìm kiếm, tên file tải về hay chữ thay thế); tải ảnh 9:16 về thiết bị — điện thoại: giữ nhấn ảnh để mở menu có nút "Lưu ảnh"; máy tính: nút "Tải ảnh" dưới ảnh; **yêu thích** (tim) để lưu vào mục "Yêu thích" riêng của mình; gửi báo lỗi.
 - Ảnh gốc chỉ admin đọc được; member chỉ đọc ảnh đã xử lý của mục đã đăng.
 
 **M9. Chính sách & Kiến thức**
@@ -169,7 +169,7 @@ Lưu nháp · Ghim nội dung · Ẩn nội dung (trạng thái riêng, không c
 
 - Trend Beat / Trend AI và quản lý trend thủ công (giai đoạn 2).
 - Sự kiện CapCut (giai đoạn 3).
-- Thông báo nội dung mới, yêu thích, lên lịch đăng, thống kê view/tải chi tiết, sao lưu (giai đoạn sau).
+- Thông báo nội dung mới, lên lịch đăng, thống kê view/tải chi tiết, sao lưu (giai đoạn sau).
 
 ### 8.5 Tiêu chí xong của MVP mới
 

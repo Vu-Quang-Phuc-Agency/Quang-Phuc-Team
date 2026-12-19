@@ -3,8 +3,6 @@ import { MaterialLibrary } from "@/features/materials/components/material-librar
 
 export const metadata: Metadata = { title: "Kho tư liệu" };
 
-export default async function MaterialLibraryPage({ searchParams }: PageProps<"/materials">) {
-  const params = await searchParams;
-  const q = typeof params.q === "string" ? params.q : "";
-  return <MaterialLibrary key={q} initialQuery={q} />;
+export default function MaterialLibraryPage() {
+  return <MaterialLibrary />;
 }
