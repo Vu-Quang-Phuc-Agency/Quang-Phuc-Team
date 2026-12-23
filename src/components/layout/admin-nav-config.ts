@@ -40,8 +40,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     label: "Nội dung",
     items: [
-      { href: "/admin/lessons", label: "Bài học", icon: BookOpen },
-      { href: "/admin/levels", label: "Lộ trình", icon: Layers },
       { href: "/admin/guides", label: "Hướng dẫn Edit", icon: Clapperboard },
       { href: "/admin/materials", label: "Tư liệu", icon: Images },
       { href: "/admin/articles", label: "Bài viết", icon: BookMarked },

@@ -47,8 +47,6 @@ const MEMBER_QUICK_LINKS: QuickLink[] = [
 const ADMIN_QUICK_LINKS: QuickLink[] = [
   { href: "/admin", label: "Bảng điều khiển", hint: "Việc quản trị cần xử lý", icon: LayoutDashboard },
   { href: "/admin/members", label: "Thành viên", hint: "Tìm và quản lý thành viên", icon: Users },
-  { href: "/admin/lessons", label: "Bài học", hint: "Soạn và xuất bản bài học", icon: BookOpen },
-  { href: "/admin/levels", label: "Lộ trình", hint: "Quản lý level và bài bắt buộc", icon: Layers },
   { href: "/admin/guides", label: "Hướng dẫn Edit", hint: "Đăng video hướng dẫn", icon: Clapperboard },
   { href: "/admin/materials", label: "Tư liệu", hint: "Quản lý ảnh tư liệu", icon: Images },
   { href: "/admin/articles", label: "Bài viết", hint: "Chính sách và kiến thức", icon: BookMarked },
