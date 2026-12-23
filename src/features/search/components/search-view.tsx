@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { BookMarked, BookOpen, Clapperboard, Search } from "lucide-react";
+import { BookMarked, Clapperboard, Search, type LucideIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -32,7 +32,7 @@ export function SearchView({ initialQuery = "" }: { initialQuery?: string }) {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <div>
         <h1 className="text-h1 font-bold">Tìm kiếm</h1>
-        <p className="mt-1 text-sm text-body">Bài học, hướng dẫn, tư liệu và bài viết trong một chỗ.</p>
+        <p className="mt-1 text-sm text-body">Hướng dẫn và bài viết trong một chỗ.</p>
       </div>
 
       <div className="relative">
@@ -86,7 +86,6 @@ export function SearchView({ initialQuery = "" }: { initialQuery?: string }) {
         </Card>
       ) : groups ? (
         <div className="flex flex-col gap-5">
-          <ResultGroup title="Bài học" icon={BookOpen} items={groups.skills} />
           <ResultGroup title="Hướng dẫn Edit" icon={Clapperboard} items={groups.guides} />
           <ResultGroup title="Mẹo hay & xử lý lỗi" icon={BookMarked} items={groups.articles} />
         </div>
@@ -95,7 +94,7 @@ export function SearchView({ initialQuery = "" }: { initialQuery?: string }) {
   );
 }
 
-function ResultGroup({ title, icon: Icon, items }: { title: string; icon: typeof BookOpen; items: SearchItem[] }) {
+function ResultGroup({ title, icon: Icon, items }: { title: string; icon: LucideIcon; items: SearchItem[] }) {
   if (items.length === 0) return null;
   return (
     <section aria-label={title}>

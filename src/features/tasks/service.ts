@@ -2,7 +2,7 @@
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { fromZonedTime } from "date-fns-tz";
 import { db } from "@/db";
-import { skills, trendItems, users, videoTasks } from "@/db/schema";
+import { trendItems, users, videoTasks } from "@/db/schema";
 import { writeAudit } from "@/lib/audit";
 import type { SessionUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
@@ -25,8 +25,6 @@ const taskColumns = {
   trendId: videoTasks.trendId,
   trendTitle: trendItems.title,
   trendUrl: trendItems.url,
-  skillTitle: skills.title,
-  skillSlug: skills.slug,
   referenceUrl: videoTasks.referenceUrl,
   dueAt: videoTasks.dueAt,
   submissionUrl: videoTasks.submissionUrl,
@@ -43,8 +41,7 @@ function taskQuery() {
     .select(taskColumns)
     .from(videoTasks)
     .innerJoin(users, eq(users.id, videoTasks.assigneeId))
-    .leftJoin(trendItems, eq(trendItems.id, videoTasks.trendId))
-    .leftJoin(skills, and(eq(skills.id, trendItems.skillId), eq(skills.status, "published"), isNull(skills.deletedAt)));
+    .leftJoin(trendItems, eq(trendItems.id, videoTasks.trendId));
 }
 
 function filterCondition(filter: TaskFilter): SQL | undefined {

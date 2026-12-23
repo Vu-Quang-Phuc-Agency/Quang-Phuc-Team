@@ -24,11 +24,6 @@ export function RealtimeBridge() {
         void queryClient.invalidateQueries({ queryKey: ["members"] });
         void queryClient.invalidateQueries({ queryKey: ["member"] });
       }
-      if (type.startsWith("skill.")) {
-        void queryClient.invalidateQueries({ queryKey: ["skills"] });
-        void queryClient.invalidateQueries({ queryKey: ["skill"] });
-        void queryClient.invalidateQueries({ queryKey: ["skills-admin"] });
-      }
       if (type.startsWith("notification.")) {
         void queryClient.invalidateQueries({ queryKey: ["notifications"] });
       }
@@ -75,12 +70,6 @@ export function RealtimeBridge() {
         type.startsWith("report.")
       ) {
         void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      }
-      if (type.startsWith("learning.")) {
-        void queryClient.invalidateQueries({ queryKey: ["my-learning"] });
-        void queryClient.invalidateQueries({ queryKey: ["learning-matrix"] });
-        void queryClient.invalidateQueries({ queryKey: ["levels-progress"] });
-        void queryClient.invalidateQueries({ queryKey: ["levels"] });
       }
     };
     return () => source.close();

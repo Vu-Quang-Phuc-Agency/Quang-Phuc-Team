@@ -5,7 +5,7 @@
 
 ## 1. Định nghĩa sản phẩm (1 câu)
 
-**Web Quang Phúc Team** là app web nội bộ, ưu tiên điện thoại, giúp ~20 (→100) editor CapCut của team **học skill theo lộ trình**, **bắt trend edit + nhạc TikTok mỗi ngày**, **tải video/ảnh TikTok không logo**; và giúp admin **quản lý thành viên** trên cùng một nơi.
+**Web Quang Phúc Team** là app web nội bộ, ưu tiên điện thoại, giúp ~20 (→100) editor CapCut của team **xem video hướng dẫn edit**, **bắt trend edit + nhạc TikTok mỗi ngày**, **tải video/ảnh TikTok không logo**; và giúp admin **quản lý thành viên** trên cùng một nơi.
 
 ## 2. Người dùng
 
@@ -18,19 +18,17 @@
 
 ## 3. Vai trò & quyền (khóa)
 
-| Quyền \ Vai trò                                 | `owner` | `admin` | `member` |
-| ----------------------------------------------- | :-----: | :-----: | :------: |
-| Xem Thư viện Skill, Trend, dùng Tải TikTok      |   ✅    |   ✅    |    ✅    |
-| Đánh dấu bài đã học, lưu bài, làm theo lộ trình |   ✅    |   ✅    |    ✅    |
-| Sửa hồ sơ cá nhân của mình                      |   ✅    |   ✅    |    ✅    |
-| Đăng / sửa / xóa bài Skill, upload tài liệu     |   ✅    |   ✅    |    ❌    |
-| Duyệt / ẩn / ghim Trend                         |   ✅    |   ✅    |    ❌    |
-| Tạo / khóa / xóa / reset mật khẩu member        |   ✅    |   ✅    |    ❌    |
-| Xem tiến độ học + log tải của mọi người         |   ✅    |   ✅    |    ❌    |
-| Nhận việc được giao, bắt đầu làm, gửi video     |   ✅    |   ✅    |    ✅    |
-| Giao việc, duyệt / yêu cầu sửa video            |   ✅    |   ✅    |    ❌    |
-| Tạo / xóa admin, cài đặt hệ thống               |   ✅    |   ❌    |    ❌    |
-| Duyệt hồ sơ, xử lý góp ý, cấu hình `/thongtin`  |   ✅    |   ✅    |    ❌    |
+| Quyền \ Vai trò                                | `owner` | `admin` | `member` |
+| ---------------------------------------------- | :-----: | :-----: | :------: |
+| Xem Trend, dùng Tải TikTok                     |   ✅    |   ✅    |    ✅    |
+| Sửa hồ sơ cá nhân của mình                     |   ✅    |   ✅    |    ✅    |
+| Duyệt / ẩn / ghim Trend                        |   ✅    |   ✅    |    ❌    |
+| Tạo / khóa / xóa / reset mật khẩu member       |   ✅    |   ✅    |    ❌    |
+| Xem log tải của mọi người                      |   ✅    |   ✅    |    ❌    |
+| Nhận việc được giao, bắt đầu làm, gửi video    |   ✅    |   ✅    |    ✅    |
+| Giao việc, duyệt / yêu cầu sửa video           |   ✅    |   ✅    |    ❌    |
+| Tạo / xóa admin, cài đặt hệ thống              |   ✅    |   ❌    |    ❌    |
+| Duyệt hồ sơ, xử lý góp ý, cấu hình `/thongtin` |   ✅    |   ✅    |    ❌    |
 
 > Chỉ 3 vai trò. Không thêm vai trò mới khi chưa sửa tài liệu này.
 
@@ -41,7 +39,7 @@
 - Đăng nhập bằng **tên đăng nhập + mật khẩu** (admin cấp). Lần đầu đăng nhập bắt buộc đổi mật khẩu và **hoàn thiện hồ sơ** (họ tên, số điện thoại, ID CapCut, link TikTok; ảnh đại diện không bắt buộc) trước khi dùng app.
 - Admin: tạo tài khoản (một hoặc nhiều tài khoản từ danh sách), khóa/mở khóa, reset mật khẩu, đổi vai trò.
 - Thành viên tự xem các phiên/thiết bị đang đăng nhập, đăng xuất từng thiết bị hoặc tất cả thiết bị khác.
-- Thông báo trong app (chuông): có bài skill mới, trend mới nổi bật.
+- Thông báo trong app (chuông): có hướng dẫn mới, trend mới nổi bật.
 - Cài được lên màn hình điện thoại như app (PWA).
 
 ### M2. Quản lý thành viên (Creator = editor trong team)
@@ -50,24 +48,18 @@ Hồ sơ **cơ bản**:
 
 - Họ tên, ảnh đại diện, tên đăng nhập, số điện thoại, email liên hệ, Facebook, ID CapCut, ngày vào team, trạng thái (đang làm / tạm nghỉ / đã nghỉ)
 - **Kênh TikTok: 0 → nhiều kênh** (link + @username) — vì chưa biết mỗi người có bao nhiêu kênh. Khi thêm kênh, tự động lấy hồ sơ công khai TikTok: tên hiển thị, avatar, bio, follower/following, lượt thích và số video.
-- Level hiện tại (tự tính theo lộ trình học), số bài đã học
 - Ghi chú nội bộ (chỉ admin thấy)
 - **Khóa tài khoản (ngừng hoạt động)** — cập nhật 2026-12-23: tài khoản và toàn bộ dữ liệu vẫn giữ nguyên, chỉ đăng xuất mọi thiết bị và chặn đăng nhập; mở khóa lại được bất cứ lúc nào.
-- **Xóa tài khoản** — cập nhật 2026-12-23: **xóa cứng** khỏi database cùng dữ liệu cá nhân (phiên, cách đăng nhập, tiến độ học, kênh TikTok, lịch sử tải, thông báo…); nội dung người đó đã đăng (skill, tư liệu, file…) vẫn giữ, chỉ bỏ trống người đăng. Không hoàn tác được, phải gõ lại tên đăng nhập để xác nhận.
+- **Xóa tài khoản** — cập nhật 2026-12-23: **xóa cứng** khỏi database cùng dữ liệu cá nhân (phiên, cách đăng nhập, kênh TikTok, lịch sử tải, thông báo…); nội dung người đó đã đăng (hướng dẫn, tư liệu, file…) vẫn giữ, chỉ bỏ trống người đăng. Không hoàn tác được, phải gõ lại tên đăng nhập để xác nhận.
 - Ai làm được: admin khóa/xóa member; owner khóa/xóa admin **và owner khác**. Không ai tự khóa hay tự xóa chính mình.
 
-**Realtime:** danh sách thành viên, trạng thái online, tiến độ học cập nhật ngay không cần F5.
+**Realtime:** danh sách thành viên, trạng thái online cập nhật ngay không cần F5.
 
 🟡 **"Mẫu đăng"**: chưa đưa vào MVP — xem giải thích ở cuối, chờ bạn xác nhận.
 
-### M3. Thư viện Skill + Lộ trình học
+### M3. Thư viện Skill + Lộ trình học — ĐÃ BỎ (2026-12-24)
 
-- Bài Skill: tiêu đề, ảnh bìa, **video kết quả**, mô tả, các bước (mỗi bước: chữ + ảnh/clip), độ khó, tag, link template CapCut, file đính kèm (font, preset, nhạc…)
-- **Admin upload tài liệu** trực tiếp (video, ảnh, file).
-- 🟡 Video: hỗ trợ **cả 2 cách** — upload file (clip ngắn ≤ 200MB) **hoặc** dán link YouTube/TikTok để nhúng (video dài).
-- **Lộ trình học:** Level 1 → 2 → 3 (admin xếp bài vào level). Học đủ bài bắt buộc của level → mở level tiếp theo.
-- Member: đánh dấu "Đã học", lưu bài, xem tiến độ bản thân.
-- Admin: bảng tiến độ học của cả team (ai học tới đâu).
+Chủ dự án bỏ hoàn toàn phần Học: bài học, level, lộ trình và tiến độ học không còn trên web, API lẫn database. Video hướng dẫn nằm ở **M7. Hướng dẫn Edit**.
 
 ### M4. Radar Xu hướng (tự động quét)
 
@@ -80,7 +72,7 @@ Cách hoạt động:
 
 - **Bộ quét** chạy khi admin bấm **Quét ngay**, lấy video TikTok VN thuộc chiến dịch Pioneer Template; bắt buộc có đủ `#pioneertemplate`, `#capcut`, `#capcutpioneer`, lọc `region = VN` và video trong 30 ngày gần nhất → chấm điểm "độ nóng" theo lượt xem → lưu vào hàng chờ.
 - 🟡 **Admin duyệt nhanh** trước khi hiện cho member (bấm ✅/❌) — tránh rác. Mọi trend quét tự động luôn vào hàng chờ, không tự đăng.
-- Mỗi trend: video/sound, thumbnail, lượt xem hoặc lượt dùng, tốc độ tăng, ngày phát hiện, tag; admin có thể **gắn bài Skill "cách làm"**.
+- Mỗi trend: video/sound, thumbnail, lượt xem hoặc lượt dùng, tốc độ tăng, ngày phát hiện, tag.
 - Member: xem feed trend hôm nay / tuần này, lọc theo loại, lưu trend; mở video TikTok hoặc tải video bằng M5.
 - Admin vẫn có nút **"Thêm trend thủ công"** bằng link — dự phòng khi nguồn tự động lỗi; có thể xóa hẳn trend khỏi hệ thống.
 
@@ -123,10 +115,10 @@ Cách hoạt động:
 ## 7. Tiêu chí thành công của MVP
 
 1. 20 thành viên đăng nhập và dùng được trên điện thoại.
-2. Admin đăng được 1 bài skill có video trong < 5 phút.
+2. Admin đăng được 1 video hướng dẫn trong < 5 phút.
 3. Mỗi sáng có ≥ 5 trend mới trong hàng chờ mà không ai phải đi tìm.
 4. Tải 1 video TikTok không logo trong < 10 giây.
-5. Admin nhìn 1 màn hình là biết ai đang học tới đâu.
+5. Admin nhìn 1 màn hình là biết việc nào đang cần xử lý.
 
 ## 8. Bổ sung 2026-12-11 — Cổng tài nguyên Creator CapCut (Agency Quang Phúc)
 

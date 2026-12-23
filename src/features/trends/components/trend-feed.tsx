@@ -3,7 +3,6 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import {
   Bookmark,
   BookmarkCheck,
-  BookOpen,
   Download,
   ExternalLink,
   Flame,
@@ -67,7 +66,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
     const needle = q.trim().toLowerCase();
     if (!needle) return query.data ?? [];
     return (query.data ?? []).filter((trend) =>
-      [trend.title, trend.author, trend.note, trend.soundName, trend.skillTitle]
+      [trend.title, trend.author, trend.note, trend.soundName]
         .filter(Boolean)
         .some((value) => value!.toLowerCase().includes(needle)),
     );
@@ -90,7 +89,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
             type="search"
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="Tìm trend, tác giả hoặc bài học liên quan"
+            placeholder="Tìm trend, tác giả hoặc tên nhạc"
             aria-label="Tìm trend"
             className="rounded-full pr-11 pl-11"
           />
@@ -208,15 +207,6 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                       {formatRelative(t.firstSeenAt)}
                     </p>
                     {t.note ? <p className="mt-0.5 line-clamp-1 text-caption text-white/80">{t.note}</p> : null}
-                    {t.skillSlug ? (
-                      <Link
-                        href={`/learn/${t.skillSlug}` as Route}
-                        className="mt-1.5 flex items-center gap-1 truncate text-caption font-semibold text-white/90 underline-offset-2 hover:underline"
-                      >
-                        <BookOpen className="size-3.5 shrink-0" aria-hidden />
-                        <span className="truncate">Cách làm: {t.skillTitle}</span>
-                      </Link>
-                    ) : null}
                     <div className="mt-2 flex items-center gap-1.5">
                       {isCapcutUrl(t.url) ? (
                         <Button asChild size="sm" className="min-w-0 flex-1 px-2">

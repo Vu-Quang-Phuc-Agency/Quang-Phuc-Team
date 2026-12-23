@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import { articles, guides, skills } from "@/db/schema";
+import { articles, guides } from "@/db/schema";
 import { formatDate } from "@/lib/format";
 import type { SearchGroups } from "./types";
 
@@ -11,25 +11,7 @@ function pattern(q: string) {
 
 export async function searchContent(q: string): Promise<SearchGroups> {
   const p = pattern(q);
-  const [skillRows, guideRows, articleRows] = await Promise.all([
-    db
-      .select({
-        id: skills.id,
-        slug: skills.slug,
-        title: skills.title,
-        summary: skills.summary,
-        updatedAt: skills.updatedAt,
-      })
-      .from(skills)
-      .where(
-        and(
-          eq(skills.status, "published"),
-          isNull(skills.deletedAt),
-          or(ilike(skills.title, p), ilike(skills.summary, p))!,
-        ),
-      )
-      .orderBy(desc(skills.publishedAt))
-      .limit(8),
+  const [guideRows, articleRows] = await Promise.all([
     db
       .select({ id: guides.id, title: guides.title, description: guides.description, updatedAt: guides.updatedAt })
       .from(guides)
@@ -63,13 +45,6 @@ export async function searchContent(q: string): Promise<SearchGroups> {
   ]);
 
   const groups = {
-    skills: skillRows.map((row) => ({
-      id: row.id,
-      title: row.title,
-      subtitle: row.summary,
-      href: `/learn/${row.slug}`,
-      meta: `Bài học · cập nhật ${formatDate(row.updatedAt)}`,
-    })),
     guides: guideRows.map((row) => ({
       id: row.id,
       title: row.title,
@@ -88,6 +63,6 @@ export async function searchContent(q: string): Promise<SearchGroups> {
 
   return {
     ...groups,
-    total: groups.skills.length + groups.guides.length + groups.articles.length,
+    total: groups.guides.length + groups.articles.length,
   };
 }

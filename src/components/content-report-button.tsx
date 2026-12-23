@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/toaster";
 import { createReportAction } from "@/features/reports/actions";
 import { REPORT_TARGET_LABEL } from "@/features/reports/schemas";
 
-type TargetType = "guide" | "material" | "article" | "skill" | "other";
+type TargetType = "guide" | "material" | "article" | "other";
 
 export function ContentReportButton({
   targetType,

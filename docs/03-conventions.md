@@ -49,7 +49,7 @@ web-quang-phuc-team/
 │  │  ├─ (auth)/login/
 │  │  ├─ (app)/               # Cần đăng nhập, có bottom nav
 │  │  │  ├─ page.tsx          # Trang chủ
-│  │  │  ├─ learn/            # Thư viện skill + lộ trình
+│  │  │  ├─ guides/           # Video hướng dẫn edit
 │  │  │  ├─ trends/
 │  │  │  ├─ download/         # Tải TikTok
 │  │  │  └─ profile/          # Hồ sơ cá nhân
@@ -62,8 +62,7 @@ web-quang-phuc-team/
 │  │  │  ├─ queries.ts        # Hàm đọc dữ liệu (chạy ở server)
 │  │  │  ├─ schemas.ts        # Zod schema của tính năng
 │  │  │  └─ hooks.ts          # Hook client (TanStack Query)
-│  │  ├─ skills/
-│  │  ├─ learning/
+│  │  ├─ guides/
 │  │  ├─ trends/
 │  │  ├─ downloader/
 │  │  └─ notifications/
@@ -96,18 +95,18 @@ web-quang-phuc-team/
 
 | Thứ               | Quy ước                                      | Ví dụ                                         |
 | ----------------- | -------------------------------------------- | --------------------------------------------- |
-| File component    | `kebab-case.tsx`                             | `skill-card.tsx`                              |
-| Tên component     | `PascalCase`                                 | `SkillCard`                                   |
-| Biến, hàm         | `camelCase`                                  | `getSkillById`                                |
+| File component    | `kebab-case.tsx`                             | `guide-card.tsx`                              |
+| Tên component     | `PascalCase`                                 | `GuideCard`                                   |
+| Biến, hàm         | `camelCase`                                  | `getGuideById`                                |
 | Hằng số           | `SCREAMING_SNAKE_CASE`                       | `MAX_UPLOAD_MB`                               |
-| Kiểu / Zod schema | `PascalCase` / `camelCase` + `Schema`        | `Skill` / `skillCreateSchema`                 |
-| Bảng DB           | `snake_case`, **số nhiều**                   | `skills`, `learning_progress`                 |
+| Kiểu / Zod schema | `PascalCase` / `camelCase` + `Schema`        | `Guide` / `guideCreateSchema`                 |
+| Bảng DB           | `snake_case`, **số nhiều**                   | `guides`, `video_tasks`                       |
 | Cột DB            | `snake_case`                                 | `created_at`, `tiktok_username`               |
 | Field trong TS    | `camelCase` (Drizzle tự map)                 | `createdAt`                                   |
 | Enum DB           | `snake_case`, giá trị `snake_case` tiếng Anh | `trend_type: capcut_edit \| sound`            |
 | URL trang         | **tiếng Anh**, `kebab-case`                  | `/learn/chuyen-canh-zoom`                     |
 | API route         | tiếng Anh, `kebab-case`, số nhiều            | `/api/trends`, `/api/downloads`               |
-| Server Action     | động từ + danh từ                            | `createSkill`, `approveTrend`                 |
+| Server Action     | động từ + danh từ                            | `createGuide`, `approveTrend`                 |
 | Sự kiện realtime  | `danh-tu.dong-tu`                            | `member.updated`, `trend.approved`            |
 | Biến môi trường   | `SCREAMING_SNAKE_CASE`, có tiền tố nhóm      | `DB_URL`, `STORAGE_DRIVER`, `TIKTOK_PROVIDER` |
 
@@ -117,7 +116,7 @@ web-quang-phuc-team/
 
 - Khóa chính: `id uuid` (v4 — `gen_random_uuid()` ở DB / `crypto.randomUUID()` ở code; Better Auth cấu hình sinh uuid). Sắp xếp theo `created_at`, không dựa vào id.
 - Bảng nào cũng có: `created_at`, `updated_at` (`timestamptz`, mặc định `now()`).
-- Xóa mềm cho dữ liệu nội dung (`skills`, `trends`): cột `deleted_at`. Log tải thì xóa cứng sau 90 ngày.
+- Xóa mềm cho dữ liệu nội dung (`guides`, `articles`): cột `deleted_at`. Log tải thì xóa cứng sau 90 ngày.
 - `users` xóa **cứng** (từ 2026-12-23, xem docs/01-scope.md M2): mọi khóa ngoại tới `users` là `cascade` (dữ liệu cá nhân) hoặc `set null` (nội dung, người duyệt, audit). Khóa ngoại mới tới `users` phải chọn một trong hai.
 - **Lưu thời gian bằng UTC**, chỉ đổi sang GMT+7 khi hiển thị.
 - Tiền tệ (nếu sau này có): số nguyên đơn vị VNĐ, không dùng số thực.
@@ -167,17 +166,17 @@ type Result<T> =
 ### 6.5 Mẫu Server Action chuẩn
 
 ```ts
-// features/skills/actions.ts
-export const createSkill = action({
-  schema: skillCreateSchema, // Zod — cũng dùng ở form
-  permission: "skill:write", // tra trong lib/permissions.ts
+// features/guides/actions.ts
+export const createGuide = action({
+  schema: guideCreateSchema, // Zod — cũng dùng ở form
+  permission: "guide:write", // tra trong lib/permissions.ts
   handler: async (input, { user }) => {
-    const skill = await db
-      .insert(skills)
+    const guide = await db
+      .insert(guides)
       .values({ ...input, authorId: user.id })
       .returning();
-    await emit("skill.created", { id: skill[0].id }); // realtime
-    return skill[0];
+    await emit("guide.updated", { id: guide[0].id }); // realtime
+    return guide[0];
   },
 });
 ```
@@ -186,9 +185,9 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 
 ## 7. Phân quyền
 
-- Quyền đặt tên `tai-nguyen:hanh-dong`: `skill:read`, `skill:write`, `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `admin:manage`, `system:settings`, `task:use`, `task:manage`, `task:review`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
+- Quyền đặt tên `tai-nguyen:hanh-dong`: `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `admin:manage`, `system:settings`, `task:use`, `task:manage`, `task:review`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
 - `src/lib/permissions.ts` là bảng `role → permissions[]` theo đúng ma trận ở `01-scope.md` mục 3.
-- Giao diện ẩn/hiện theo `can(user, "skill:write")`; server **luôn** kiểm tra lại.
+- Giao diện ẩn/hiện theo `can(user, "guide:write")`; server **luôn** kiểm tra lại.
 - Route công khai `/thongtin` dùng `publicAction` (`lib/public-action.ts`) + `consumeRateLimit` theo IP; không đọc/ghi session, mọi input đi qua Zod và trả cùng hình dạng `Result<T>`.
 
 ## 8. Realtime
@@ -217,7 +216,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 - Bí mật chỉ nằm trong `.env` (không commit). `.env.example` liệt kê đủ tên biến.
 - Tài khoản `paused`/`left` hoặc bị khóa: xóa phiên ngay khi đổi trạng thái, từ chối tạo phiên mới khi đăng nhập (`databaseHooks.session.create.before`); mọi Server Action và API kiểm tra lại trạng thái, không chỉ ẩn giao diện.
 - Chưa đổi mật khẩu / chưa hoàn thiện hồ sơ: chỉ được gọi action đổi mật khẩu và hoàn thiện hồ sơ; các action khác trả `FORBIDDEN`.
-- Tệp học liệu: chỉ phát khi bài đã đăng **và** level chứa bài đó đã mở; file đính kèm cũng theo luật này.
+- Tệp nội dung (hướng dẫn, tư liệu, bài viết): member chỉ đọc được khi nội dung chứa tệp đó đã đăng; file đính kèm cũng theo luật này.
 - Tệp của Hướng dẫn/Tư liệu/Kiến thức: member chỉ đọc tệp của mục **đã đăng và chưa xóa**; ảnh gốc trong Kho tư liệu chỉ admin đọc. Người có quyền ghi nội dung đọc được mọi tệp.
 - Kho tư liệu với member: không nhận tên ảnh (không trong API, tìm kiếm, `alt` hay tên file tải về — tên tải về là `tu-lieu-9x16-<mã>.jpg`). Chỉ admin thấy tên. Yêu thích lưu trong `saved_materials`, chỉ chủ tài khoản đọc/ghi được.
 - SSE `/api/events`: giới hạn số kết nối mỗi người và toàn tiến trình; vượt giới hạn trả `RATE_LIMITED` (429).
@@ -228,7 +227,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 ## 11. Git & quy trình
 
 - Nhánh: `main` (luôn chạy được) · `feat/<ten>` · `fix/<ten>`.
-- Commit theo Conventional Commits: `feat(skills): them lo trinh hoc`, `fix(downloader): ...`.
+- Commit theo Conventional Commits: `feat(guides): them video huong dan`, `fix(downloader): ...`.
 - Trước commit tự chạy: lint + typecheck + format.
 - Mỗi sprint kết thúc bằng 1 tag: `v0.1.0`, `v0.2.0`…
 

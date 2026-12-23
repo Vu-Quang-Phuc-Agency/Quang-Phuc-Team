@@ -1,21 +1,9 @@
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  articleAttachments,
-  articles,
-  feedbackSubmissions,
-  files,
-  guides,
-  materials,
-  skillAttachments,
-  skills,
-  skillSteps,
-  users,
-} from "@/db/schema";
+import { articleAttachments, articles, feedbackSubmissions, files, guides, materials, users } from "@/db/schema";
 import { isAccountActive } from "@/lib/account";
 import { AppError, ERROR_CODES } from "@/lib/errors";
 import { materialDownloadName } from "@/features/materials/download-name";
-import { computeLevelStatus } from "@/lib/levels";
 import { can } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
 import { openStored } from "@/lib/storage";
@@ -25,38 +13,16 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * A member may read a file when it is someone's avatar, or when a published skill uses it
- * and the level containing that skill is unlocked. Editors may read anything.
+ * A member may read a file when it is someone's avatar, or when a published guide, material
+ * or article uses it. Editors may read anything.
  */
-async function memberCanRead(fileId: string, userId: string): Promise<boolean> {
+async function memberCanRead(fileId: string): Promise<boolean> {
   const [avatar] = await db
     .select({ id: users.id })
     .from(users)
     .where(eq(users.image, `/api/files/${fileId}`))
     .limit(1);
   if (avatar) return true;
-
-  const { levels } = await computeLevelStatus(userId);
-  const unlockedIds = levels.filter((level) => level.unlocked).map((level) => level.id);
-
-  const [match] = await db
-    .select({ id: skills.id })
-    .from(skills)
-    .where(
-      and(
-        eq(skills.status, "published"),
-        isNull(skills.deletedAt),
-        or(isNull(skills.levelId), inArray(skills.levelId, unlockedIds)),
-        or(
-          eq(skills.coverFileId, fileId),
-          eq(skills.videoFileId, fileId),
-          sql`exists (select 1 from ${skillSteps} where ${skillSteps.skillId} = ${skills.id} and ${skillSteps.mediaFileId} = ${fileId})`,
-          sql`exists (select 1 from ${skillAttachments} where ${skillAttachments.skillId} = ${skills.id} and ${skillAttachments.fileId} = ${fileId})`,
-        ),
-      ),
-    )
-    .limit(1);
-  if (match) return true;
 
   const [guideMatch] = await db
     .select({ id: guides.id })
@@ -96,9 +62,7 @@ async function memberCanRead(fileId: string, userId: string): Promise<boolean> {
 }
 
 function isContentEditor(user: Parameters<typeof can>[0]): boolean {
-  return (
-    can(user, "skill:write") || can(user, "guide:write") || can(user, "material:write") || can(user, "article:write")
-  );
+  return can(user, "guide:write") || can(user, "material:write") || can(user, "article:write");
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -123,7 +87,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       isContentEditor(session.user) ||
       can(session.user, "feedback:manage") ||
       Boolean(feedbackAttachment) ||
-      (await memberCanRead(id, session.user.id));
+      (await memberCanRead(id));
     if (!allowed) return Response.json({ ok: false, error: { code: "NOT_FOUND" } }, { status: 404 });
 
     // Processed Kho tư liệu images download under a neutral name: the real name is admin-only.

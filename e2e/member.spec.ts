@@ -3,7 +3,7 @@
 test.use({ storageState: "e2e/.auth/e2emember.json" });
 
 const MEMBER_PAGES = [
-  { path: "/learn", heading: "Học" },
+  { path: "/guides", heading: "Hướng dẫn Edit" },
   { path: "/trends", heading: "Trend" },
   { path: "/download", heading: "Tải TikTok" },
   { path: "/profile", heading: "Tôi" },
@@ -16,6 +16,11 @@ test.describe("Khu thành viên", () => {
       await expect(page.getByRole("heading", { name: item.heading, level: 1 })).toBeVisible();
     });
   }
+
+  test("trang Học đã xóa trả về 404", async ({ page }) => {
+    const response = await page.goto("/learn");
+    expect(response?.status()).toBe(404);
+  });
 
   test("Cập nhật ID CapCut trong hồ sơ", async ({ page }) => {
     await page.goto("/profile");

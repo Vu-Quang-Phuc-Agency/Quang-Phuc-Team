@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -23,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { Input, Label } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
@@ -94,14 +92,13 @@ export function MemberDetail({
     );
   }
 
-  const { member, channels, learning, downloads, history } = query.data;
+  const { member, channels, downloads, history } = query.data;
   const isSelf = member.id === viewerId;
   const isOwnerTarget = member.role === "owner";
   const canManage = !isSelf && !isOwnerTarget && (viewerIsOwner || member.role !== "admin");
   // Lock and delete also reach other owners when the viewer is an owner (docs/01-scope.md M2).
   const canRemove = canManage || (!isSelf && isOwnerTarget && viewerIsOwner);
   const roleLabel = isRole(member.role) ? ROLE_LABELS[member.role] : "";
-  const currentLevel = learning.levels.find((l) => l.id === learning.currentLevelId) ?? null;
   const failedDownloads = downloads.stats.total - downloads.stats.ok;
 
   const refresh = () => {
@@ -218,17 +215,7 @@ export function MemberDetail({
         </>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <StatCard
-          label="Level hiện tại"
-          value={currentLevel ? `L${currentLevel.number}` : "—"}
-          hint={currentLevel?.name ?? "Chưa có lộ trình"}
-        />
-        <StatCard
-          label="Bài đã học"
-          value={`${learning.stats.completed}/${learning.stats.published}`}
-          hint={`${learning.stats.saved} bài đã lưu`}
-        />
+      <div className="grid grid-cols-2 gap-2">
         <StatCard
           label="Lượt tải"
           value={formatNumber(downloads.stats.total)}
@@ -302,69 +289,6 @@ export function MemberDetail({
           </div>
         </dl>
         {member.adminNote ? <p className="rounded-md bg-surface/70 p-3 text-sm text-body">{member.adminNote}</p> : null}
-      </Card>
-
-      <Card className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-h3 font-semibold text-ink">Tiến độ học</h2>
-          {currentLevel ? (
-            <Badge variant="brand">
-              Level {currentLevel.number}: {currentLevel.name}
-            </Badge>
-          ) : null}
-        </div>
-
-        {learning.levels.length === 0 ? (
-          <p className="text-sm text-muted">Chưa có lộ trình học nào.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {learning.levels.map((level) => {
-              const pct = level.requiredTotal > 0 ? (level.requiredDone / level.requiredTotal) * 100 : 100;
-              return (
-                <li key={level.id} className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate font-medium text-ink">
-                      Level {level.number}: {level.name}
-                    </span>
-                    <span className="shrink-0 text-caption text-muted tabular-nums">
-                      {level.requiredDone}/{level.requiredTotal} bài
-                    </span>
-                  </div>
-                  <Progress
-                    value={pct}
-                    label={`Tiến độ level ${level.number}`}
-                    className={level.unlocked ? undefined : "opacity-40"}
-                  />
-                  {!level.unlocked ? <p className="text-caption text-muted">Chưa mở khóa</p> : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold text-ink">Bài học gần đây</h3>
-          {learning.recentCompleted.length === 0 ? (
-            <p className="text-sm text-muted">Chưa hoàn thành bài học nào.</p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-line">
-              {learning.recentCompleted.map((skill) => (
-                <li key={skill.id}>
-                  <Link
-                    href={`/learn/${skill.slug}` as Route}
-                    className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm"
-                  >
-                    <span className="min-w-0 truncate font-medium text-ink">{skill.title}</span>
-                    <span className="shrink-0 text-caption text-muted">
-                      {skill.levelNumber ? `L${skill.levelNumber} · ` : ""}
-                      {skill.completedAt ? formatRelative(skill.completedAt) : ""}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
       </Card>
 
       <Card className="flex flex-col gap-3">
@@ -529,8 +453,8 @@ export function MemberDetail({
             <div>
               <h2 className="text-h3 font-semibold text-danger-ink">Xóa tài khoản vĩnh viễn</h2>
               <p className="mt-1 text-sm text-body">
-                Xóa hẳn khỏi hệ thống cùng tiến độ học, kênh TikTok, lịch sử tải và thông báo. Không thể khôi phục. Nội
-                dung người này đã đăng vẫn được giữ lại.
+                Xóa hẳn khỏi hệ thống cùng kênh TikTok, lịch sử tải và thông báo. Không thể khôi phục. Nội dung người
+                này đã đăng vẫn được giữ lại.
               </p>
               <p className="mt-1 text-sm text-muted">
                 Chỉ muốn tạm cho nghỉ? Dùng nút Ngừng hoạt động — tài khoản và dữ liệu vẫn còn, mở lại được.

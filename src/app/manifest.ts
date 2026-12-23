@@ -19,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Học skill", short_name: "Học", url: "/learn" },
+      { name: "Hướng dẫn Edit", short_name: "Hướng dẫn", url: "/guides" },
       { name: "Xem trend", short_name: "Trend", url: "/trends" },
       { name: "Tải TikTok", short_name: "Tải", url: "/download" },
     ],

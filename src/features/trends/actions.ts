@@ -6,10 +6,8 @@ import {
   getScanStatus,
   listFeed,
   listQueue,
-  listSkillOptions,
   runScan,
   setTrendPinned,
-  setTrendSkill,
   setTrendStatus,
   toggleSavedTrend,
 } from "./service";
@@ -20,8 +18,7 @@ import {
   queueSchema,
   savedTrendSchema,
   trendPinSchema,
-  trendSkillListSchema,
-  trendSkillSchema,
+  emptySchema,
   trendStatusSchema,
 } from "./schemas";
 
@@ -61,28 +58,16 @@ export const listTrendQueueAction = action({
   handler: (input) => listQueue(input.status),
 });
 
-export const listTrendSkillOptionsAction = action({
-  schema: trendSkillListSchema,
-  permission: "trend:approve",
-  handler: () => listSkillOptions(),
-});
-
 export const runTrendScanAction = action({
-  schema: trendSkillListSchema,
+  schema: emptySchema,
   permission: "trend:approve",
   handler: () => runScan(),
 });
 
 export const getTrendScanStatusAction = action({
-  schema: trendSkillListSchema,
+  schema: emptySchema,
   permission: "trend:approve",
   handler: () => getScanStatus(),
-});
-
-export const setTrendSkillAction = action({
-  schema: trendSkillSchema,
-  permission: "trend:approve",
-  handler: (input, { user }) => setTrendSkill(user, input.id, input.skillId),
 });
 
 export const toggleSavedTrendAction = action({

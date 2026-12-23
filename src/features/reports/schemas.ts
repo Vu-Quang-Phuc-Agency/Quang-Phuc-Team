@@ -4,7 +4,6 @@ export const REPORT_TARGET_LABEL = {
   guide: "Hướng dẫn Edit",
   material: "Tư liệu",
   article: "Bài viết",
-  skill: "Bài học",
   other: "Khác",
 } as const;
 
@@ -14,7 +13,7 @@ export const REPORT_STATUS_LABEL = {
 } as const;
 
 export const createReportSchema = z.object({
-  targetType: z.enum(["guide", "material", "article", "skill", "other"]),
+  targetType: z.enum(["guide", "material", "article", "other"]),
   targetId: z.uuid().nullable().optional(),
   targetTitle: z.string().trim().min(1).max(200),
   targetHref: z.string().trim().max(300).default(""),

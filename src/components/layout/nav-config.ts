@@ -1,6 +1,5 @@
 import {
   BookMarked,
-  BookOpen,
   Clapperboard,
   Download,
   Heart,
@@ -25,13 +24,16 @@ export type NavItem = {
 /** 🔒 Bottom nav — exactly 5 tabs (docs/02-design-system.md §5). */
 export const MAIN_NAV: NavItem[] = [
   { href: "/overview", label: "Trang chủ", icon: House },
-  { href: "/learn", label: "Học tập", shortLabel: "Học", icon: BookOpen },
+  { href: "/guides", label: "Hướng dẫn Edit", shortLabel: "Hướng dẫn", icon: Clapperboard },
   { href: "/trends", label: "Xu hướng", shortLabel: "Trend", icon: TrendingUp },
   { href: "/download", label: "Tải xuống", shortLabel: "Tải", icon: Download },
   { href: "/profile", label: "Hồ sơ của tôi", shortLabel: "Tôi", icon: UserRound },
 ];
 
-export const SIDEBAR_MAIN_NAV: NavItem[] = MAIN_NAV.filter((item) => item.href !== "/trends" && item.href !== "/learn");
+/** The desktop sidebar lists /guides and /trends under the library group instead. */
+export const SIDEBAR_MAIN_NAV: NavItem[] = MAIN_NAV.filter(
+  (item) => item.href !== "/trends" && item.href !== "/guides",
+);
 
 /** Shared library modules — desktop sidebar group + home shortcuts + global search. */
 export const LIBRARY_NAV: NavItem[] = [

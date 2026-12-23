@@ -195,14 +195,9 @@ export const downloads = pgTable(
   ],
 );
 
-/* ---------- Skill library (Sprint 3) & learning path (Sprint 4) ---------- */
+/* ---------- Files ---------- */
 
 export const fileKind = pgEnum("file_kind", ["image", "video", "document"]);
-export const skillStatus = pgEnum("skill_status", ["draft", "published"]);
-export const skillDifficulty = pgEnum("skill_difficulty", ["basic", "intermediate", "advanced"]);
-export const skillVideoKind = pgEnum("skill_video_kind", ["upload", "embed"]);
-export const learningStatus = pgEnum("learning_status", ["saved", "completed"]);
-
 export const files = pgTable(
   "files",
   {
@@ -223,98 +218,6 @@ export const fileBlobs = pgTable("file_blobs", {
   data: bytea().notNull(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
-
-export const levels = pgTable("levels", {
-  id: uuid().primaryKey().defaultRandom(),
-  number: integer().notNull().unique(),
-  name: text().notNull(),
-  description: text().notNull().default(""),
-  sortOrder: integer().notNull().default(0),
-  ...timestamps,
-});
-
-export const skills = pgTable(
-  "skills",
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    slug: text().notNull().unique(),
-    title: text().notNull(),
-    summary: text().notNull().default(""),
-    coverFileId: uuid().references(() => files.id, { onDelete: "set null" }),
-    videoKind: skillVideoKind(),
-    videoFileId: uuid().references(() => files.id, { onDelete: "set null" }),
-    videoEmbedUrl: text(),
-    difficulty: skillDifficulty().notNull().default("basic"),
-    durationMin: integer().notNull().default(0),
-    levelId: uuid().references(() => levels.id, { onDelete: "set null" }),
-    isRequired: boolean().notNull().default(false),
-    capcutTemplateUrl: text(),
-    tags: text().array().notNull().default([]),
-    status: skillStatus().notNull().default("draft"),
-    authorId: uuid().references(() => users.id, { onDelete: "set null" }),
-    publishedAt: timestamp({ withTimezone: true }),
-    deletedAt: timestamp({ withTimezone: true }),
-    ...timestamps,
-  },
-  (t) => [
-    index("skills_status_published_idx").on(t.status, t.publishedAt),
-    index("skills_level_status_idx").on(t.levelId, t.status),
-    index("skills_author_idx").on(t.authorId),
-    index("skills_cover_file_idx").on(t.coverFileId),
-    index("skills_video_file_idx").on(t.videoFileId),
-  ],
-);
-
-export const skillSteps = pgTable(
-  "skill_steps",
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    skillId: uuid()
-      .notNull()
-      .references(() => skills.id, { onDelete: "cascade" }),
-    position: integer().notNull(),
-    title: text().notNull(),
-    body: text().notNull().default(""),
-    mediaFileId: uuid().references(() => files.id, { onDelete: "set null" }),
-    ...timestamps,
-  },
-  (t) => [
-    index("skill_steps_skill_idx").on(t.skillId, t.position),
-    index("skill_steps_media_file_idx").on(t.mediaFileId),
-  ],
-);
-
-export const skillAttachments = pgTable(
-  "skill_attachments",
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    skillId: uuid()
-      .notNull()
-      .references(() => skills.id, { onDelete: "cascade" }),
-    fileId: uuid()
-      .notNull()
-      .references(() => files.id, { onDelete: "cascade" }),
-    label: text().notNull(),
-    ...timestamps,
-  },
-  (t) => [index("skill_attachments_skill_idx").on(t.skillId), index("skill_attachments_file_idx").on(t.fileId)],
-);
-
-export const learningProgress = pgTable(
-  "learning_progress",
-  {
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    skillId: uuid()
-      .notNull()
-      .references(() => skills.id, { onDelete: "cascade" }),
-    status: learningStatus().notNull(),
-    completedAt: timestamp({ withTimezone: true }),
-    ...timestamps,
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.skillId] }), index("learning_progress_skill_idx").on(t.skillId)],
-);
 
 /* ---------- Trend radar (Sprint 5) ---------- */
 
@@ -338,7 +241,6 @@ export const trendItems = pgTable(
     status: trendStatus().notNull().default("pending"),
     isPinned: boolean().notNull().default(false),
     note: text().notNull().default(""),
-    skillId: uuid().references(() => skills.id, { onDelete: "set null" }),
     addedBy: uuid().references(() => users.id, { onDelete: "set null" }),
     firstSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     publishedAt: timestamp({ withTimezone: true }),
@@ -347,7 +249,6 @@ export const trendItems = pgTable(
   (t) => [
     index("trend_items_type_status_idx").on(t.type, t.status, t.firstSeenAt),
     index("trend_items_status_first_seen_idx").on(t.status, t.firstSeenAt),
-    index("trend_items_skill_idx").on(t.skillId),
     index("trend_items_added_by_idx").on(t.addedBy),
   ],
 );
@@ -441,7 +342,7 @@ export const guideVideoKind = pgEnum("guide_video_kind", ["upload", "embed"]);
 export const materialFitMode = pgEnum("material_fit_mode", ["crop", "fit"]);
 export const materialCategory = pgEnum("material_category", ["person", "scenery"]);
 export const articleCategory = pgEnum("article_category", ["policy", "knowledge", "faq", "other"]);
-export const reportTargetType = pgEnum("report_target_type", ["guide", "material", "article", "skill", "other"]);
+export const reportTargetType = pgEnum("report_target_type", ["guide", "material", "article", "other"]);
 export const reportStatus = pgEnum("report_status", ["open", "resolved"]);
 
 export const guides = pgTable(

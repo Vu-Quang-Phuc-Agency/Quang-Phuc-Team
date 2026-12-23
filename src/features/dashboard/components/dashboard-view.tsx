@@ -2,7 +2,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   BookMarked,
-  BookOpen,
   CalendarCheck,
   CheckCircle2,
   ChevronRight,
@@ -16,7 +15,6 @@ import {
   TriangleAlert,
   UserCheck,
   UserPlus,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -202,7 +200,6 @@ export function DashboardView() {
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <QuickAction href="/admin/tasks" icon={ClipboardList} label="Giao việc" />
           <QuickAction href="/admin/trends" icon={TrendingUp} label="Duyệt trend" />
-          <QuickAction href="/admin/lessons/new" icon={BookOpen} label="Thêm bài học" />
           <QuickAction href="/admin/guides/new" icon={Clapperboard} label="Thêm hướng dẫn" />
           <QuickAction href="/admin/materials/new" icon={Images} label="Thêm tư liệu" />
           <QuickAction href="/admin/articles/new" icon={BookMarked} label="Viết bài" />
@@ -221,15 +218,9 @@ export function DashboardView() {
           <TodayMetric value={d.members} label="Thành viên đang hoạt động" />
           <TodayMetric value={d.onlineNow} label="Đang online" />
           <TodayMetric value={d.downloadsToday} label="Lượt tải thành công" />
-          <TodayMetric value={d.completionsToday} label="Bài hoàn thành" />
+          <TodayMetric value={d.newMembers} label="Thành viên mới (30 ngày)" />
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <BookOpen className="size-3.5" aria-hidden /> {d.publishedSkills} bài đã đăng
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Users className="size-3.5" aria-hidden /> {d.newMembers} thành viên mới trong 30 ngày
-          </span>
           <span className="inline-flex items-center gap-1.5">
             <UserCheck className="size-3.5" aria-hidden /> {d.approvedApplications} hồ sơ đã duyệt
           </span>

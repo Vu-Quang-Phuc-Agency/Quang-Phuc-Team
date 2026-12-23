@@ -10,6 +10,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "member.channel_synced": "Cập nhật hồ sơ TikTok",
   "member.channel_removed": "Xóa kênh TikTok",
   "member.avatar_changed": "Đổi ảnh đại diện",
+  // Lessons and levels were removed on 2026-12-24; labels stay so old log entries read well.
   "skill.created": "Tạo bài học",
   "skill.updated": "Cập nhật bài học",
   "skill.published": "Đăng bài học",

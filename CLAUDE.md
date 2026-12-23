@@ -1,6 +1,6 @@
 # Web Quang Phúc Team
 
-Internal mobile-first web app for a CapCut editing team (~20 → 100 users): skill library + learning path, daily TikTok trend radar (CapCut edits + sounds), watermark-free TikTok downloader, member management. Vietnamese UI.
+Internal mobile-first web app for a CapCut editing team (~20 → 100 users): edit guide videos + content library, daily TikTok trend radar (CapCut edits + sounds), watermark-free TikTok downloader, member management. Vietnamese UI.
 
 ## Source of truth — read before changing anything
 

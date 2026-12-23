@@ -7,7 +7,6 @@ describe("permissions (docs/01-scope.md §3)", () => {
     expect(can(member, "download:use")).toBe(true);
     expect(can(member, "task:use")).toBe(true);
     expect(can(member, "task:manage")).toBe(false);
-    expect(can(member, "skill:write")).toBe(false);
     expect(can(member, "member:manage")).toBe(false);
     expect(can(member, "guide:read")).toBe(true);
     expect(can(member, "material:read")).toBe(true);
@@ -19,7 +18,6 @@ describe("permissions (docs/01-scope.md §3)", () => {
 
   it("admins manage content and members but not other admins", () => {
     const admin = { role: "admin" };
-    expect(can(admin, "skill:write")).toBe(true);
     expect(can(admin, "member:manage")).toBe(true);
     expect(can(admin, "task:manage")).toBe(true);
     expect(can(admin, "task:review")).toBe(true);
@@ -33,7 +31,7 @@ describe("permissions (docs/01-scope.md §3)", () => {
 
   it("owner can do everything; unknown roles nothing", () => {
     expect(can({ role: "owner" }, "system:settings")).toBe(true);
-    expect(can({ role: "hacker" }, "skill:read")).toBe(false);
-    expect(can(null, "skill:read")).toBe(false);
+    expect(can({ role: "hacker" }, "guide:read")).toBe(false);
+    expect(can(null, "guide:read")).toBe(false);
   });
 });

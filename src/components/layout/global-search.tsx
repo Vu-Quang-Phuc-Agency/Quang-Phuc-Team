@@ -2,7 +2,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   BookMarked,
-  BookOpen,
   Clapperboard,
   ClipboardList,
   Download,
@@ -10,7 +9,6 @@ import {
   House,
   Images,
   LayoutDashboard,
-  ListChecks,
   Search,
   Settings,
   TrendingUp,
@@ -32,8 +30,7 @@ import { cn } from "@/lib/utils";
 type QuickLink = { href: Route; label: string; hint: string; icon: LucideIcon; ownerOnly?: boolean };
 
 const MEMBER_QUICK_LINKS: QuickLink[] = [
-  { href: "/overview", label: "Trang chủ", hint: "Việc cần làm và tiến độ của bạn", icon: House },
-  { href: "/learn", label: "Học tập", hint: "Tìm bài học theo tên hoặc level", icon: BookOpen },
+  { href: "/overview", label: "Trang chủ", hint: "Việc cần làm và trend hôm nay", icon: House },
   { href: "/guides", label: "Hướng dẫn Edit", hint: "Video thực hành cho creator", icon: Clapperboard },
   { href: "/materials", label: "Kho tư liệu", hint: "Ảnh sưu tầm", icon: Images },
   { href: "/articles", label: "Mẹo hay & xử lý lỗi", hint: "Mẹo và cách xử lý lỗi thường gặp", icon: BookMarked },
@@ -47,8 +44,10 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
   { href: "/admin", label: "Bảng điều khiển", hint: "Việc quản trị cần xử lý", icon: LayoutDashboard },
   { href: "/admin/members", label: "Thành viên", hint: "Tìm và quản lý thành viên", icon: Users },
   { href: "/admin/guides", label: "Hướng dẫn Edit", hint: "Đăng video hướng dẫn", icon: Clapperboard },
+  { href: "/admin/materials", label: "Kho tư liệu", hint: "Quản lý ảnh tư liệu", icon: Images },
+  { href: "/admin/articles", label: "Mẹo hay & xử lý lỗi", hint: "Soạn mẹo và cách xử lý lỗi", icon: BookMarked },
+  { href: "/admin/trends", label: "Trend xu hướng", hint: "Hàng chờ và nguồn quét trend", icon: TrendingUp },
   { href: "/admin/tasks", label: "Giao việc", hint: "Tạo và duyệt việc cho thành viên", icon: ClipboardList },
-  { href: "/admin/progress", label: "Tiến độ học", hint: "Bảng ma trận người × level", icon: ListChecks },
   { href: "/admin/reports", label: "Báo lỗi", hint: "Xử lý phản hồi của thành viên", icon: Flag },
   { href: "/admin/downloads", label: "Nhật ký tải", hint: "Lịch sử tải toàn team", icon: Download },
   {
@@ -59,8 +58,7 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
   },
 ];
 
-const GROUPS: { key: "skills" | "guides" | "articles"; label: string; icon: LucideIcon }[] = [
-  { key: "skills", label: "Bài học", icon: BookOpen },
+const GROUPS: { key: "guides" | "articles"; label: string; icon: LucideIcon }[] = [
   { key: "guides", label: "Hướng dẫn Edit", icon: Clapperboard },
   { key: "articles", label: "Mẹo hay & xử lý lỗi", icon: BookMarked },
 ];
@@ -139,7 +137,7 @@ export function GlobalSearch({ scope = "member", isOwner = false }: { scope?: "m
         >
           <Search className="size-5 shrink-0 lg:size-4" strokeWidth={1.75} aria-hidden />
           <span className="hidden truncate text-sm lg:inline">
-            {isAdminScope ? "Tìm chức năng quản trị..." : "Tìm kiếm bài học, thư viện..."}
+            {isAdminScope ? "Tìm chức năng quản trị..." : "Tìm kiếm hướng dẫn, thư viện..."}
           </span>
           <kbd className="ml-auto hidden shrink-0 rounded-xs border border-line bg-card px-1.5 py-0.5 text-caption font-medium text-muted lg:block">
             Ctrl K
@@ -153,7 +151,7 @@ export function GlobalSearch({ scope = "member", isOwner = false }: { scope?: "m
           <Dialog.Description className="sr-only">
             {isAdminScope
               ? "Tìm nhanh trang và chức năng trong không gian quản trị."
-              : "Tìm bài học, hướng dẫn, tư liệu, bài viết, trang và chức năng trong ứng dụng."}
+              : "Tìm hướng dẫn, tư liệu, bài viết, trang và chức năng trong ứng dụng."}
           </Dialog.Description>
           <form
             onSubmit={(event) => {
@@ -170,9 +168,7 @@ export function GlobalSearch({ scope = "member", isOwner = false }: { scope?: "m
               type="search"
               value={q}
               onChange={(event) => setQ(event.target.value)}
-              placeholder={
-                isAdminScope ? "Tìm thành viên, bài học, cài đặt..." : "Tìm bài học, hướng dẫn, tư liệu, bài viết..."
-              }
+              placeholder={isAdminScope ? "Tìm thành viên, tư liệu, cài đặt..." : "Tìm hướng dẫn, tư liệu, bài viết..."}
               aria-label="Tìm kiếm"
               className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none"
             />
@@ -270,7 +266,7 @@ export function GlobalSearch({ scope = "member", isOwner = false }: { scope?: "m
               <p className="px-3 py-8 text-center text-sm text-muted">
                 {isAdminScope
                   ? "Không tìm thấy chức năng phù hợp. Thử từ khóa ngắn hơn."
-                  : "Không tìm thấy kết quả. Thử từ khóa ngắn hơn hoặc mở mục Học tập."}
+                  : "Không tìm thấy kết quả. Thử từ khóa ngắn hơn hoặc mở mục Hướng dẫn Edit."}
               </p>
             ) : null}
           </div>

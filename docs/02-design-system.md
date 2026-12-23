@@ -17,18 +17,18 @@
 
 v5 thay palette cyan cũ bằng bảng màu xanh dương đã khóa. Bo góc, bóng, bề mặt và các quy tắc còn lại của v3 giữ nguyên.
 
-| Token                                       | Light                             | Dark                                          | Dùng cho                                         |
-| ------------------------------------------- | --------------------------------- | --------------------------------------------- | ------------------------------------------------ |
-| `brand` / `brand-strong`                    | `#38BDF8` / `#0284C7`             | giữ nguyên                                    | Nút chính, tab chọn, tiến độ, nền nhãn đặc       |
-| `brand-ink`                                 | `#0B0B0F`                         | `#7DD3FC`                                     | Chữ/link/nhãn nhấn trên nền sáng (đen than)      |
-| `brand-tint` / `brand-tint-strong`          | `#E0F2FE` / `#BAE6FD`             | `#0C2A3D` / `#0E3F5C`                         | Nền phụ: mục đang chọn, badge, khối nhấn nhẹ     |
-| `bg`                                        | `#F7F7F2`                         | `#0B0B0F`                                     | Nền trang (kem xám nhạt / trắng)                 |
-| `ink` / `body` / `muted`                    | `#0B0B0F` / `#3D3D45` / `#6E6E77` | `#F5F5F2` / `#C9C9C4` / `#94949E`             | Tiêu đề / nội dung / chú thích                   |
-| `line` / `line-soft`                        | `#E4E4DD` / `#EDEDE7`             | `#2A2A33` / `#212129`                         | Viền card, input, đường kẻ                       |
-| `surface` / `surface-2`                     | `#EFEFEA` / `#E4E4DD`             | `#16161C` / `#1E1E26`                         | Nền input, khối xám, skeleton                    |
-| `card` / `card-soft` / `card-hover`         | `#FFFFFF` / `#FBFBF7` / `#FFFFFF` | `rgb(22 22 28 / .94)` / `#17171D` / `#1C1C24` | Card, pill, hover                                |
-| `night` / `night-soft`                      | `#0B0B0F` / `#33333B`             | giữ nguyên                                    | Ô icon tối, overlay ảnh, chữ trên nền xanh dương |
-| `success` / `warning` / `danger` (variants) | giữ nguyên                        | giữ nguyên                                    | Chỉ trạng thái chức năng: đã học, chờ, lỗi khóa  |
+| Token                                       | Light                             | Dark                                          | Dùng cho                                            |
+| ------------------------------------------- | --------------------------------- | --------------------------------------------- | --------------------------------------------------- |
+| `brand` / `brand-strong`                    | `#38BDF8` / `#0284C7`             | giữ nguyên                                    | Nút chính, tab chọn, tiến độ, nền nhãn đặc          |
+| `brand-ink`                                 | `#0B0B0F`                         | `#7DD3FC`                                     | Chữ/link/nhãn nhấn trên nền sáng (đen than)         |
+| `brand-tint` / `brand-tint-strong`          | `#E0F2FE` / `#BAE6FD`             | `#0C2A3D` / `#0E3F5C`                         | Nền phụ: mục đang chọn, badge, khối nhấn nhẹ        |
+| `bg`                                        | `#F7F7F2`                         | `#0B0B0F`                                     | Nền trang (kem xám nhạt / trắng)                    |
+| `ink` / `body` / `muted`                    | `#0B0B0F` / `#3D3D45` / `#6E6E77` | `#F5F5F2` / `#C9C9C4` / `#94949E`             | Tiêu đề / nội dung / chú thích                      |
+| `line` / `line-soft`                        | `#E4E4DD` / `#EDEDE7`             | `#2A2A33` / `#212129`                         | Viền card, input, đường kẻ                          |
+| `surface` / `surface-2`                     | `#EFEFEA` / `#E4E4DD`             | `#16161C` / `#1E1E26`                         | Nền input, khối xám, skeleton                       |
+| `card` / `card-soft` / `card-hover`         | `#FFFFFF` / `#FBFBF7` / `#FFFFFF` | `rgb(22 22 28 / .94)` / `#17171D` / `#1C1C24` | Card, pill, hover                                   |
+| `night` / `night-soft`                      | `#0B0B0F` / `#33333B`             | giữ nguyên                                    | Ô icon tối, overlay ảnh, chữ trên nền xanh dương    |
+| `success` / `warning` / `danger` (variants) | giữ nguyên                        | giữ nguyên                                    | Chỉ trạng thái chức năng: hoàn thành, chờ, lỗi khóa |
 
 Không còn `accent-blue`, `accent-violet`, `accent-pink`, `violet-tint`, `pink-tint`. Mọi ô icon, badge và nền nhấn khu vực chỉ dùng họ xanh dương (`brand`, `brand-strong`, `brand-tint`, `brand-tint-strong`) hoặc `night`. Các ô icon trong cùng một nhóm lối tắt dùng **cùng một tone** để không lẫn màu; lối tắt trang chủ dùng tone `brand`.
 
@@ -85,7 +85,7 @@ Không còn `accent-blue`, `accent-cyan`, `accent-violet`, `accent-pink`. Mọi 
 | `glass-strong`                             | `rgba(255,255,255,0.90)`          | Kính đậm hơn cho thanh điều hướng                |
 | `glass-line`                               | `rgba(255,255,255,0.70)`          | Viền sáng của lớp kính                           |
 | `scrim`                                    | `rgba(11,11,15,0.42)`             | Lớp phủ tối phía sau bottom sheet / dialog       |
-| `success` / `success-tint` / `success-ink` | `#12B76A` / `#E8F8F0` / `#067647` | Thành công, “Đã học”                             |
+| `success` / `success-tint` / `success-ink` | `#12B76A` / `#E8F8F0` / `#067647` | Thành công, “Đã duyệt”                           |
 | `warning` / `warning-tint` / `warning-ink` | `#F79009` / `#FEF4E6` / `#B54708` | Cảnh báo, “Chờ duyệt”                            |
 | `danger` / `danger-tint` / `danger-ink`    | `#F04438` / `#FEECEB` / `#B42318` | Lỗi, xóa, “Đã khóa”                              |
 
@@ -233,7 +233,7 @@ Letter-spacing: `display`/`h1` là `-0.02em`, còn lại `0`. Không viết HOA 
 - Bộ icon duy nhất: **Lucide**. Cỡ 20px (mặc định), 24px (thanh điều hướng), 16px (trong badge). Nét `1.75`.
 - Màu icon: `ink` (chính) hoặc `muted` (phụ). Icon trong ô màu dùng `night` trên nền `brand`/`brand-tint-strong`, dùng trắng trên nền `brand-strong`/`night`.
 - ❌ Không dùng emoji trong giao diện.
-- Video/ảnh TikTok hiển thị tỉ lệ **9:16**; ảnh bìa bài Skill **16:9**; avatar hình tròn.
+- Video/ảnh TikTok hiển thị tỉ lệ **9:16**; ảnh bìa video hướng dẫn **16:9**; avatar hình tròn.
 - Ảnh luôn có nền `surface` khi đang tải + skeleton.
 - Ảnh trong card dùng `radius-md`; ảnh tràn viền (hero, trend) dùng `radius-lg`/`radius-xl`.
 - Lớp phủ chữ trên ảnh: gradient từ `night/90` lên trong suốt; chữ trắng.
@@ -249,7 +249,7 @@ Letter-spacing: `display`/`h1` là `-0.02em`, còn lại `0`. Không viết HOA 
 | `lg`       | ≥ 1024px | **Sidebar trái 240px** thay thanh tab, nội dung full chiều rộng còn lại (padding 32px) |
 
 **Thanh tab dưới (member) — 5 mục, cố định:**
-`Trang chủ` · `Học` · `Trend` · `Tải` · `Tôi`
+`Trang chủ` · `Hướng dẫn` · `Trend` · `Tải` · `Tôi`
 (Admin dùng shell quản trị riêng tại `/admin`, không thêm mục vào thanh tab hoặc sidebar thành viên; có link **Về trang thành viên** trong shell quản trị.)
 
 **Nhóm Thư viện (bổ sung v3.1):** desktop sidebar có `Trend xu hướng` (trỏ `/trends`) cùng `Hướng dẫn` · `Tư liệu` · `Kiến thức`; thanh tab dưới giữ đúng 5 mục. Trên mobile, truy cập qua khối lối tắt trang chủ, qua tìm kiếm toàn cục và qua liên kết trong trang chi tiết liên quan.

@@ -63,6 +63,8 @@
 
 ## Sprint 3 — Thư viện Skill
 
+> **Đã bỏ hoàn toàn 2026-12-24** theo yêu cầu chủ dự án (web, API, database). Giữ lại để tra lịch sử.
+
 - [x] Bảng `files`, `skills`, `skill_steps`, `skill_attachments`
 - [x] Upload video/ảnh/tài liệu (giới hạn dung lượng, kiểm tra định dạng); thumbnail video để giai đoạn sau
 - [x] Video: chọn **upload** hoặc **dán link nhúng** YouTube/TikTok
@@ -72,6 +74,8 @@
 **Xong khi:** admin đăng 1 bài có video + 3 bước trong < 5 phút, member xem mượt trên điện thoại.
 
 ## Sprint 4 — Lộ trình học
+
+> **Đã bỏ hoàn toàn 2026-12-24** cùng Sprint 3.
 
 - [x] Bảng `levels`, `learning_progress`; admin tạo level, xếp bài, đánh dấu bài bắt buộc
 - [x] Member: màn lộ trình (level khóa/mở), nút "Đã học", % tiến độ, level hiện tại trên hồ sơ

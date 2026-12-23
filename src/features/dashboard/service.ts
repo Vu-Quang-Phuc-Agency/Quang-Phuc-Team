@@ -8,10 +8,8 @@ import {
   downloads,
   feedbackSubmissions,
   guides,
-  learningProgress,
   materials,
   memberApplications,
-  skills,
   trendItems,
   users,
   videoTasks,
@@ -29,9 +27,7 @@ export async function getDashboard() {
     [members],
     [pendingTrends],
     [pendingTasks],
-    [publishedSkills],
     [downloadsToday],
-    [completionsToday],
     [newMembers],
     activity,
     [publishedGuides],
@@ -57,20 +53,12 @@ export async function getDashboard() {
       .from(videoTasks)
       .where(eq(videoTasks.status, "submitted")),
     db
-      .select({ value: sql<number>`count(*)::int` })
-      .from(skills)
-      .where(and(eq(skills.status, "published"), isNull(skills.deletedAt))),
-    db
       .select({
         ok: sql<number>`count(*) filter (where ${downloads.status} = 'ok')::int`,
         failed: sql<number>`count(*) filter (where ${downloads.status} = 'failed')::int`,
       })
       .from(downloads)
       .where(gte(downloads.createdAt, today)),
-    db
-      .select({ value: sql<number>`count(*)::int` })
-      .from(learningProgress)
-      .where(and(eq(learningProgress.status, "completed"), gte(learningProgress.completedAt, today))),
     db
       .select({ value: sql<number>`count(*)::int` })
       .from(users)
@@ -118,10 +106,8 @@ export async function getDashboard() {
     onlineNow: members?.online ?? 0,
     pendingTrends: pendingTrends?.value ?? 0,
     pendingTasks: pendingTasks?.value ?? 0,
-    publishedSkills: publishedSkills?.value ?? 0,
     downloadsToday: downloadsToday?.ok ?? 0,
     failedDownloadsToday: downloadsToday?.failed ?? 0,
-    completionsToday: completionsToday?.value ?? 0,
     newMembers: newMembers?.value ?? 0,
     publishedGuides: publishedGuides?.value ?? 0,
     publishedMaterials: publishedMaterials?.value ?? 0,

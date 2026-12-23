@@ -4,8 +4,6 @@ export const EVENT_CHANNEL = "events";
 export const EVENT_TYPES = [
   "member.created",
   "member.updated",
-  "skill.updated",
-  "learning.updated",
   "trend.updated",
   "task.updated",
   "guide.updated",

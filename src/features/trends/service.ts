@@ -1,7 +1,7 @@
 import "server-only";
-import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { savedTrends, skills, trendItems, trendRuns, trendSnapshots, users } from "@/db/schema";
+import { savedTrends, trendItems, trendRuns, trendSnapshots, users } from "@/db/schema";
 import { writeAudit } from "@/lib/audit";
 import { AppError } from "@/lib/errors";
 import { startOfTodayInVietnam } from "@/lib/format";
@@ -144,13 +144,9 @@ export async function listFeed(
       isPinned: trendItems.isPinned,
       firstSeenAt: trendItems.firstSeenAt,
       note: trendItems.note,
-      skillId: trendItems.skillId,
-      skillTitle: skills.title,
-      skillSlug: skills.slug,
       saved: sql<boolean>`exists (select 1 from ${savedTrends} where ${savedTrends.trendId} = ${trendItems.id} and ${savedTrends.userId} = ${userId})`,
     })
     .from(trendItems)
-    .leftJoin(skills, and(eq(skills.id, trendItems.skillId), eq(skills.status, "published"), isNull(skills.deletedAt)))
     .where(and(...conditions))
     .orderBy(desc(trendItems.isPinned), desc(trendItems.heatScore), desc(trendItems.firstSeenAt))
     .limit(take);
@@ -170,53 +166,13 @@ export async function listQueue(status: "pending" | "published" | "rejected") {
       note: trendItems.note,
       source: trendItems.source,
       firstSeenAt: trendItems.firstSeenAt,
-      skillId: trendItems.skillId,
-      skillTitle: skills.title,
       addedByName: users.name,
     })
     .from(trendItems)
     .leftJoin(users, eq(users.id, trendItems.addedBy))
-    .leftJoin(skills, eq(skills.id, trendItems.skillId))
     .where(eq(trendItems.status, status))
     .orderBy(desc(trendItems.isPinned), desc(trendItems.heatScore), desc(trendItems.firstSeenAt))
     .limit(200);
-}
-
-/** Published lessons an admin can attach to a trend as its how-to guide. */
-export async function listSkillOptions() {
-  return db
-    .select({ id: skills.id, title: skills.title })
-    .from(skills)
-    .where(and(eq(skills.status, "published"), isNull(skills.deletedAt)))
-    .orderBy(skills.title)
-    .limit(200);
-}
-
-export async function setTrendSkill(actor: { id: string }, id: string, skillId: string | null) {
-  const [trend] = await db.select({ id: trendItems.id }).from(trendItems).where(eq(trendItems.id, id)).limit(1);
-  if (!trend) throw new AppError("NOT_FOUND");
-
-  if (skillId) {
-    const [skill] = await db
-      .select({ id: skills.id })
-      .from(skills)
-      .where(and(eq(skills.id, skillId), eq(skills.status, "published"), isNull(skills.deletedAt)))
-      .limit(1);
-    if (!skill)
-      throw new AppError("VALIDATION_ERROR", "Bài học không tồn tại hoặc chưa đăng.", {
-        skillId: "Chọn một bài học đã đăng.",
-      });
-  }
-
-  await db.update(trendItems).set({ skillId, updatedAt: new Date() }).where(eq(trendItems.id, id));
-  await writeAudit({
-    actorId: actor.id,
-    action: skillId ? "trend.skill_linked" : "trend.skill_unlinked",
-    targetType: "trend",
-    targetId: id,
-  });
-  await emit("trend.updated", { id });
-  return { id, skillId };
 }
 
 export async function toggleSavedTrend(userId: string, trendId: string) {

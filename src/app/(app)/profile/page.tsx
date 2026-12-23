@@ -6,7 +6,6 @@ import { Card } from "@/components/ui/card";
 import { PendingTrailing } from "@/components/ui/pending-trailing";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { MyChannels } from "@/features/profile/components/my-channels";
-import { CompletedLessonsCard, MyLearningCard, SavedLessonsCard } from "@/features/profile/components/my-learning-card";
 import { ProfileCard } from "@/features/profile/components/profile-card";
 import { getMyProfileOverview } from "@/features/profile/service";
 import { InstallAppCard } from "@/features/pwa/components/install-app-card";
@@ -51,7 +50,7 @@ export default async function MePage() {
   const roleLabel = isRole(user.role) ? ROLE_LABELS[user.role] : "";
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Tôi" description="Hồ sơ, tiến độ học và tài khoản của bạn." />
+      <PageHeader title="Tôi" description="Hồ sơ và tài khoản của bạn." />
       <ProfileCard
         name={user.name}
         username={user.username ?? ""}
@@ -100,17 +99,6 @@ export default async function MePage() {
           ) : null}
         </div>
       </Card>
-
-      <MyLearningCard
-        levels={overview.levels}
-        currentLevelId={overview.currentLevelId}
-        completedCount={overview.completedCount}
-        savedCount={overview.saved.length}
-      />
-
-      <SavedLessonsCard lessons={overview.saved} />
-
-      <CompletedLessonsCard lessons={overview.completed} />
 
       <MyChannels />
 

@@ -37,7 +37,6 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: "name", label: "Tên A→Z" },
   { value: "newest", label: "Mới vào trước" },
   { value: "online", label: "Online trước" },
-  { value: "level", label: "Level cao nhất" },
 ];
 
 const STATUS_LABEL: Record<string, { label: string; variant: "success" | "warning" | "neutral" }> = {
@@ -154,10 +153,6 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
         <ul className="flex flex-col gap-2">
           {members.map((m) => {
             const online = m.isOnline;
-            const level =
-              m.level?.currentLevelNumber != null
-                ? `L${m.level.currentLevelNumber} · ${m.level.requiredDone}/${m.level.requiredTotal} bài`
-                : "Chưa xếp level";
             const status = m.banned
               ? { label: "Đã khóa", variant: "danger" as const }
               : (STATUS_LABEL[m.status] ?? STATUS_LABEL.active);
@@ -180,7 +175,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{m.name}</p>
                     <p className="truncate text-caption text-muted">
-                      @{m.username} · {level} · {m.lastSeenAt ? formatRelative(m.lastSeenAt) : "Chưa đăng nhập"}
+                      @{m.username} · {m.lastSeenAt ? formatRelative(m.lastSeenAt) : "Chưa đăng nhập"}
                       {m.mustCompleteProfile ? " · Chưa hoàn thiện hồ sơ" : ""}
                     </p>
                   </div>

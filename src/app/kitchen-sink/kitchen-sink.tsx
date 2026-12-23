@@ -70,7 +70,7 @@ export function KitchenSink() {
 
       <Section title="Chữ">
         <p className="text-display font-bold text-ink">Display 34 — Chào bạn</p>
-        <p className="text-h1 font-bold text-ink">H1 28 — Thư viện Skill</p>
+        <p className="text-h1 font-bold text-ink">H1 28 — Hướng dẫn Edit</p>
         <p className="text-h2 font-semibold text-ink">H2 22 — Trend nóng hôm nay</p>
         <p className="text-h3 font-semibold text-ink">H3 18 — Chuyển cảnh zoom theo beat</p>
         <p className="text-base">Base 16 — Dấu tiếng Việt: ắ ặ ẫ ở ữ ỹ Đ đ.</p>
@@ -112,8 +112,8 @@ export function KitchenSink() {
       <Section title="Nhãn">
         <div className="flex flex-wrap gap-2">
           <Badge>Cơ bản</Badge>
-          <Badge variant="brand">Level 2</Badge>
-          <Badge variant="success">Đã học</Badge>
+          <Badge variant="brand">Nổi bật</Badge>
+          <Badge variant="success">Đã đăng</Badge>
           <Badge variant="warning">Chờ duyệt</Badge>
           <Badge variant="danger">Đã khóa</Badge>
           <Badge variant="brand">CapCut</Badge>
@@ -192,8 +192,8 @@ export function KitchenSink() {
           <Avatar name="Minh Anh" size={40} />
           <div className="flex-1">
             <CardTitle>Minh Anh</CardTitle>
-            <CardDescription>Level 2 · 8/13 bài</CardDescription>
-            <Progress value={62} className="mt-2" label="Tiến độ học" />
+            <CardDescription>8/13 việc</CardDescription>
+            <Progress value={62} className="mt-2" label="Tiến độ" />
           </div>
         </Card>
         <div className="flex items-end gap-3">
@@ -220,7 +220,7 @@ export function KitchenSink() {
           <EmptyState
             icon={Inbox}
             text="Chưa có bài nào được lưu."
-            action={<Button variant="secondary">Khám phá bài học</Button>}
+            action={<Button variant="secondary">Xem hướng dẫn</Button>}
           />
         </Card>
       </Section>

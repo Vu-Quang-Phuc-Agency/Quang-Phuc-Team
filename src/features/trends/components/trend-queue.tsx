@@ -35,10 +35,8 @@ import {
   deleteTrendAction,
   getTrendScanStatusAction,
   listTrendQueueAction,
-  listTrendSkillOptionsAction,
   runTrendScanAction,
   setTrendPinAction,
-  setTrendSkillAction,
   setTrendStatusAction,
 } from "../actions";
 import { addTrendSchema, TREND_TYPES } from "../schemas";
@@ -72,11 +70,6 @@ export function TrendQueue() {
   const query = useQuery({
     queryKey: ["trend-queue", status],
     queryFn: async () => unwrap(await listTrendQueueAction({ status })),
-  });
-  const skillOptions = useQuery({
-    queryKey: ["trend-skill-options"],
-    queryFn: async () => unwrap(await listTrendSkillOptionsAction({})),
-    staleTime: 60_000,
   });
   const scanStatus = useQuery({
     queryKey: ["trend-scan-status"],
@@ -212,31 +205,6 @@ export function TrendQueue() {
                       <Pin aria-hidden /> Đã ghim
                     </Badge>
                   ) : null}
-                  <div className="mt-2">
-                    <Label htmlFor={`trend-skill-${t.id}`} className="text-caption">
-                      Bài cách làm
-                    </Label>
-                    <Select
-                      id={`trend-skill-${t.id}`}
-                      value={t.skillId ?? ""}
-                      disabled={skillOptions.isPending}
-                      onChange={async (e) => {
-                        const skillId = e.target.value || null;
-                        const r = await setTrendSkillAction({ id: t.id, skillId });
-                        if (r.ok) {
-                          toast.success(skillId ? "Đã gắn bài cách làm." : "Đã bỏ bài cách làm.");
-                          refresh();
-                        } else toast.error(r.error.message);
-                      }}
-                    >
-                      <option value="">Chưa gắn bài</option>
-                      {(skillOptions.data ?? []).map((skill) => (
-                        <option key={skill.id} value={skill.id}>
-                          {skill.title}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Button asChild size="sm" variant="secondary">
                       <a href={t.url} target="_blank" rel="noopener noreferrer">

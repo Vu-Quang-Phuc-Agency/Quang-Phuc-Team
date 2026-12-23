@@ -11,8 +11,6 @@ export type TaskItem = {
   trendId: string | null;
   trendTitle: string | null;
   trendUrl: string | null;
-  skillTitle: string | null;
-  skillSlug: string | null;
   referenceUrl: string | null;
   dueAt: Date | null;
   submissionUrl: string | null;

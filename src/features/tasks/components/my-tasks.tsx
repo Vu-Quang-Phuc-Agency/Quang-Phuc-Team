@@ -1,9 +1,7 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, BookOpen, CalendarDays, ClipboardList, ExternalLink, Play, RotateCcw, Send } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import { AlertCircle, CalendarDays, ClipboardList, ExternalLink, Play, RotateCcw, Send } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -150,15 +148,6 @@ export function MyTasks() {
                         Link tham khảo
                         <ExternalLink className="size-3.5" aria-hidden />
                       </a>
-                    ) : null}
-                    {task.skillSlug ? (
-                      <Link
-                        href={`/learn/${task.skillSlug}` as Route}
-                        className="inline-flex items-center gap-1 font-semibold text-brand-ink"
-                      >
-                        <BookOpen className="size-3.5" aria-hidden />
-                        {task.skillTitle ?? "Bài cách làm"}
-                      </Link>
                     ) : null}
                   </div>
 

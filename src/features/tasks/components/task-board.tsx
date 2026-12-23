@@ -1,8 +1,6 @@
 "use client";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ClipboardList, ExternalLink, Pencil, Plus, RotateCcw, Search, XCircle } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -199,15 +197,6 @@ export function TaskBoard() {
                       Link tham khảo
                       <ExternalLink className="size-3.5" aria-hidden />
                     </a>
-                  ) : null}
-                  {task.skillSlug ? (
-                    <Link
-                      href={`/learn/${task.skillSlug}` as Route}
-                      target="_blank"
-                      className="font-semibold text-brand-ink"
-                    >
-                      {task.skillTitle ?? "Bài cách làm"}
-                    </Link>
                   ) : null}
                 </div>
 

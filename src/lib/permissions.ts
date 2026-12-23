@@ -5,14 +5,10 @@
 import type { UserRole } from "@/db/schema";
 
 export const PERMISSIONS = [
-  "skill:read",
-  "skill:write",
   "trend:read",
   "trend:approve",
   "download:use",
   "download:view_all",
-  "learning:use",
-  "learning:view_all",
   "profile:edit_own",
   "member:manage",
   "admin:manage",
@@ -36,10 +32,8 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 const MEMBER: Permission[] = [
-  "skill:read",
   "trend:read",
   "download:use",
-  "learning:use",
   "profile:edit_own",
   "task:use",
   "guide:read",
@@ -50,10 +44,8 @@ const MEMBER: Permission[] = [
 
 const ADMIN: Permission[] = [
   ...MEMBER,
-  "skill:write",
   "trend:approve",
   "download:view_all",
-  "learning:view_all",
   "member:manage",
   "task:manage",
   "task:review",

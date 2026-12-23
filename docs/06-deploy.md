@@ -125,7 +125,7 @@ Không chạy worker nền và không dùng cron. Admin vào `/admin/trends`, b�
 
 - [ ] Đăng nhập bằng tài khoản owner, đổi mật khẩu lần đầu được.
 - [ ] Mở trang trên điện thoại (không cần cùng wifi), cài lên màn hình chính được.
-- [ ] Tạo bài học, tải ảnh, xem video trên điện thoại.
+- [ ] Tạo hướng dẫn, tải ảnh, xem video trên điện thoại.
 - [ ] Thêm trend bằng link, duyệt, xem trên trang Trend.
 - [ ] Tải một video TikTok (nếu nguồn đang hoạt động).
 - [ ] `GET /api/health` trả `200` với `checks.database = "ok"`.

@@ -1,15 +1,17 @@
 import {
+  BookMarked,
   Clapperboard,
   ClipboardList,
   Download,
   Flag,
+  Images,
   LayoutDashboard,
-  ListChecks,
   MessagesSquare,
   Settings,
   SlidersHorizontal,
   UserCheck,
   Users,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -34,14 +36,18 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     label: "Nội dung",
-    items: [{ href: "/admin/guides", label: "Hướng dẫn Edit", icon: Clapperboard }],
+    items: [
+      { href: "/admin/guides", label: "Hướng dẫn Edit", icon: Clapperboard },
+      { href: "/admin/materials", label: "Kho tư liệu", icon: Images },
+      { href: "/admin/articles", label: "Mẹo hay & xử lý lỗi", icon: BookMarked },
+      { href: "/admin/trends", label: "Trend xu hướng", icon: TrendingUp },
+    ],
   },
   {
     label: "Vận hành",
     items: [
       { href: "/admin/members", label: "Thành viên", icon: Users },
       { href: "/admin/applications", label: "Hồ sơ đăng ký", icon: UserCheck },
-      { href: "/admin/progress", label: "Tiến độ học", icon: ListChecks },
       { href: "/admin/tasks", label: "Giao việc", icon: ClipboardList },
       { href: "/admin/reports", label: "Báo lỗi", icon: Flag },
       { href: "/admin/feedback", label: "Góp ý", icon: MessagesSquare },
