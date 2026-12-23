@@ -11,7 +11,6 @@ import {
   Images,
   LayoutDashboard,
   ListChecks,
-  Layers,
   Search,
   Settings,
   TrendingUp,

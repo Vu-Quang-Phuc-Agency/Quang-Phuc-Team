@@ -1,12 +1,10 @@
 import {
   BookMarked,
-  BookOpen,
   Clapperboard,
   ClipboardList,
   Download,
   Flag,
   Images,
-  Layers,
   LayoutDashboard,
   ListChecks,
   MessagesSquare,
