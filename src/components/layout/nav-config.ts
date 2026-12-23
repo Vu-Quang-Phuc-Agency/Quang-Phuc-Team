@@ -31,7 +31,7 @@ export const MAIN_NAV: NavItem[] = [
   { href: "/profile", label: "Hồ sơ của tôi", shortLabel: "Tôi", icon: UserRound },
 ];
 
-export const SIDEBAR_MAIN_NAV: NavItem[] = MAIN_NAV.filter((item) => item.href !== "/trends");
+export const SIDEBAR_MAIN_NAV: NavItem[] = MAIN_NAV.filter((item) => item.href !== "/trends" && item.href !== "/learn");
 
 /** Shared library modules — desktop sidebar group + home shortcuts + global search. */
 export const LIBRARY_NAV: NavItem[] = [
