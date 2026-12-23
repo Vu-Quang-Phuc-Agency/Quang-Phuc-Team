@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const MEMBER_STATUSES = ["active", "paused", "left"] as const;
-export const LIST_FILTERS = ["all", "active", "paused", "left", "banned"] as const;
+/** "active" means not locked; work status (paused / left) shows on each row instead. */
+export const LIST_FILTERS = ["all", "active", "banned"] as const;
 export const MEMBER_SORTS = ["name", "newest", "online", "level"] as const;
 
 const username = z

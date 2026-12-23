@@ -29,9 +29,7 @@ type Sort = (typeof MEMBER_SORTS)[number];
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "Tất cả" },
-  { value: "active", label: "Đang làm" },
-  { value: "paused", label: "Tạm nghỉ" },
-  { value: "left", label: "Đã nghỉ" },
+  { value: "active", label: "Đang hoạt động" },
   { value: "banned", label: "Đã khóa" },
 ];
 
@@ -70,8 +68,6 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
     const map: Record<Filter, number> = {
       all: counts?.total ?? 0,
       active: counts?.active ?? 0,
-      paused: counts?.paused ?? 0,
-      left: counts?.left ?? 0,
       banned: counts?.banned ?? 0,
     };
     return map;

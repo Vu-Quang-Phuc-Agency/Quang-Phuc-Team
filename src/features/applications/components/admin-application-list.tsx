@@ -44,16 +44,22 @@ import {
   type ApplicationUpdateField,
 } from "../schemas";
 
-type StatusFilter = "all" | keyof typeof APPLICATION_STATUS_LABEL;
+type ApplicationStatus = keyof typeof APPLICATION_STATUS_LABEL;
+type StatusFilter = "all" | "open" | "APPROVED" | "REJECTED";
 
 const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Tất cả" },
-  { value: "PENDING_APPROVAL", label: "Chờ duyệt" },
-  { value: "UNDER_REVIEW", label: "Đang xem xét" },
-  { value: "NEED_MORE_INFO", label: "Cần bổ sung" },
+  { value: "open", label: "Chờ duyệt" },
   { value: "APPROVED", label: "Đã duyệt" },
   { value: "REJECTED", label: "Từ chối" },
 ];
+
+/** "Chờ duyệt" groups every application that still needs a decision. */
+function matchesFilter(status: ApplicationStatus, filter: StatusFilter) {
+  if (filter === "all") return true;
+  if (filter === "open") return status !== "APPROVED" && status !== "REJECTED";
+  return status === filter;
+}
 
 const REJECT_REASONS = [
   "Hồ sơ chưa phù hợp với nhu cầu hiện tại của team.",
@@ -89,22 +95,17 @@ export function AdminApplicationList() {
 
   const rows = useMemo(() => list.data ?? [], [list.data]);
   const counts = useMemo(() => {
-    const base: Record<StatusFilter, number> = {
-      all: rows.length,
-      PENDING_APPROVAL: 0,
-      UNDER_REVIEW: 0,
-      NEED_MORE_INFO: 0,
-      APPROVED: 0,
-      REJECTED: 0,
-    };
-    for (const row of rows) base[row.status] += 1;
+    const base: Record<StatusFilter, number> = { all: 0, open: 0, APPROVED: 0, REJECTED: 0 };
+    for (const row of rows) {
+      for (const filter of FILTERS) if (matchesFilter(row.status, filter.value)) base[filter.value] += 1;
+    }
     return base;
   }, [rows]);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((row) => {
-      if (filter !== "all" && row.status !== filter) return false;
+      if (!matchesFilter(row.status, filter)) return false;
       if (!needle) return true;
       return [row.code, row.fullName, row.username, row.phone, row.capcutId].join(" ").toLowerCase().includes(needle);
     });
@@ -165,7 +166,7 @@ export function AdminApplicationList() {
         title="Hồ sơ đăng ký"
         description={
           rows.length > 0
-            ? `${counts.PENDING_APPROVAL} chờ duyệt · ${counts.UNDER_REVIEW} đang xem xét · ${counts.NEED_MORE_INFO} cần bổ sung`
+            ? `${counts.open} chờ duyệt · ${counts.APPROVED} đã duyệt · ${counts.REJECTED} từ chối`
             : "Hồ sơ thành viên gửi từ trang /thongtin."
         }
       />

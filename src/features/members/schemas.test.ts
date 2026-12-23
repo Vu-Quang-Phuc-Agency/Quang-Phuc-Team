@@ -117,7 +117,8 @@ describe("listMembersSchema", () => {
   });
 
   it("accepts known filters and sort modes", () => {
-    expect(listMembersSchema.safeParse({ filter: "paused", sort: "level" }).success).toBe(true);
+    expect(listMembersSchema.safeParse({ filter: "banned", sort: "level" }).success).toBe(true);
+    expect(listMembersSchema.safeParse({ filter: "paused", sort: "name" }).success).toBe(false);
     expect(listMembersSchema.safeParse({ filter: "admin", sort: "name" }).success).toBe(false);
     expect(listMembersSchema.safeParse({ filter: "all", sort: "popular" }).success).toBe(false);
   });

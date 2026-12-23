@@ -234,7 +234,7 @@ export async function listMemberRows(input: {
     );
   }
   if (input.filter === "banned") conditions.push(eq(users.banned, true));
-  else if (input.filter !== "all") conditions.push(eq(users.status, input.filter as UserStatus));
+  else if (input.filter === "active") conditions.push(sql`coalesce(${users.banned}, false) = false`);
 
   const now = Date.now();
   const onlineSince = new Date(now - ONLINE_WINDOW_MS);
@@ -259,7 +259,7 @@ export async function listMemberRows(input: {
     db
       .select({
         total: sql<number>`count(*)::int`,
-        active: sql<number>`count(*) filter (where ${users.status} = 'active')::int`,
+        active: sql<number>`count(*) filter (where coalesce(${users.banned}, false) = false)::int`,
         paused: sql<number>`count(*) filter (where ${users.status} = 'paused')::int`,
         left: sql<number>`count(*) filter (where ${users.status} = 'left')::int`,
         banned: sql<number>`count(*) filter (where ${users.banned} = true)::int`,

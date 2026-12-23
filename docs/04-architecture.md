@@ -233,23 +233,23 @@ Quy tắc mở khóa level: member mở được Level N+1 khi đã `completed` 
 
 > Admin shell riêng: sidebar/top bar quản trị, menu mobile bằng `Sheet`, không có thanh tab thành viên. Nav thành viên và tìm kiếm thành viên không hiển thị mục quản trị; trang `Tôi` có mục **Quản trị** (chỉ owner/admin thấy), admin quay lại app qua link **Về trang thành viên**. `member:manage` là điều kiện vào toàn bộ khu vực này.
 
-| Mục             | Màn hình                                                                                                                                  |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Tổng quan       | Số thành viên · Đang online · Trend chờ duyệt · Lượt tải hôm nay · Hoạt động gần đây (realtime)                                           |
-| Thành viên      | Bảng danh sách + lọc trạng thái · Tạo tài khoản · Tạo nhanh từ danh sách · Chi tiết: hồ sơ, kênh, tiến độ học, lịch sử tải                |
-| Skill           | Danh sách bài · Trình soạn bài (upload video/ảnh/file, kéo thả sắp bước) · Quản lý Level                                                  |
-| Trend           | Hàng chờ duyệt (vuốt/duyệt nhanh) · Đã đăng · Thêm thủ công · Xóa trend · Tình trạng nguồn quét                                           |
-| Giao việc       | Tạo việc cho thành viên · Lọc theo trạng thái · Duyệt / yêu cầu sửa video · Hủy việc                                                      |
-| Tiến độ học     | Bảng ma trận người × level                                                                                                                |
-| Nhật ký         | Audit log · Log tải                                                                                                                       |
-| Cài đặt (owner) | Giới hạn tải, lịch quét, quản lý admin                                                                                                    |
-| Hồ sơ đăng ký   | Danh sách/lọc/tìm kiếm · Chi tiết hồ sơ, lịch sử xử lý · Bắt đầu xem xét, yêu cầu bổ sung, duyệt (tạo tài khoản), từ chối, ghi chú nội bộ |
-| Góp ý           | Danh sách/lọc/tìm kiếm · Chi tiết, tệp đính kèm · Cập nhật trạng thái + ghi chú nội bộ                                                    |
-| Biểu mẫu        | Chọn chế độ đang mở · Bật/tắt form · Sửa lời giới thiệu/thông báo · Danh sách nhóm/bộ phận · Trường không bắt buộc                        |
-| Hướng dẫn Edit  | Danh sách + trạng thái · Soạn video upload/nhúng, thumbnail, xem trước, nháp/đăng/ẩn, ghim, xóa                                           |
-| Kho tư liệu     | Upload nhiều ảnh, xử lý Crop/Fit 9:16 + vị trí cắt, xem trước, nháp/đăng/ẩn, ghim, xóa, đồng bộ Pinterest, tải nhanh từng ảnh/ZIP         |
-| Kiến thức       | Danh sách · Soạn bài có định dạng, media/tài liệu, nguồn, ngày cập nhật, nháp/đăng/ẩn, ghim, xóa                                          |
-| Báo lỗi         | Danh sách báo lỗi, lọc mở/đã xử lý, xem người gửi + nội dung, đánh dấu đã xử lý kèm ghi chú                                               |
+| Mục             | Màn hình                                                                                                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tổng quan       | Số thành viên · Đang online · Trend chờ duyệt · Lượt tải hôm nay · Hoạt động gần đây (realtime)                                                                                                                        |
+| Thành viên      | Bảng danh sách + lọc Tất cả / Đang hoạt động (chưa khóa) / Đã khóa · Tạo tài khoản · Tạo nhanh từ danh sách · Chi tiết: hồ sơ, kênh, tiến độ học, lịch sử tải                                                          |
+| Skill           | Danh sách bài · Trình soạn bài (upload video/ảnh/file, kéo thả sắp bước) · Quản lý Level                                                                                                                               |
+| Trend           | Hàng chờ duyệt (vuốt/duyệt nhanh) · Đã đăng · Thêm thủ công · Xóa trend · Tình trạng nguồn quét                                                                                                                        |
+| Giao việc       | Tạo việc cho thành viên · Lọc theo trạng thái · Duyệt / yêu cầu sửa video · Hủy việc                                                                                                                                   |
+| Tiến độ học     | Bảng ma trận người × level                                                                                                                                                                                             |
+| Nhật ký         | Audit log · Log tải                                                                                                                                                                                                    |
+| Cài đặt (owner) | Giới hạn tải, lịch quét, quản lý admin                                                                                                                                                                                 |
+| Hồ sơ đăng ký   | Danh sách/tìm kiếm + lọc Tất cả / Chờ duyệt (gồm cả đang xem xét, cần bổ sung) / Đã duyệt / Từ chối · Chi tiết hồ sơ, lịch sử xử lý · Bắt đầu xem xét, yêu cầu bổ sung, duyệt (tạo tài khoản), từ chối, ghi chú nội bộ |
+| Góp ý           | Danh sách/lọc/tìm kiếm · Chi tiết, tệp đính kèm · Cập nhật trạng thái + ghi chú nội bộ                                                                                                                                 |
+| Biểu mẫu        | Chọn chế độ đang mở · Bật/tắt form · Sửa lời giới thiệu/thông báo · Danh sách nhóm/bộ phận · Trường không bắt buộc                                                                                                     |
+| Hướng dẫn Edit  | Danh sách + trạng thái · Soạn video upload/nhúng, thumbnail, xem trước, nháp/đăng/ẩn, ghim, xóa                                                                                                                        |
+| Kho tư liệu     | Upload nhiều ảnh, xử lý Crop/Fit 9:16 + vị trí cắt, xem trước, nháp/đăng/ẩn, ghim, xóa, đồng bộ Pinterest, tải nhanh từng ảnh/ZIP                                                                                      |
+| Kiến thức       | Danh sách · Soạn bài có định dạng, media/tài liệu, nguồn, ngày cập nhật, nháp/đăng/ẩn, ghim, xóa                                                                                                                       |
+| Báo lỗi         | Danh sách báo lỗi, lọc mở/đã xử lý, xem người gửi + nội dung, đánh dấu đã xử lý kèm ghi chú                                                                                                                            |
 
 ## 6. Vận hành & bảo mật
 
