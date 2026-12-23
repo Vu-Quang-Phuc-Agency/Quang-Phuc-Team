@@ -1,16 +1,13 @@
 import {
-  BookMarked,
   Clapperboard,
   ClipboardList,
   Download,
   Flag,
-  Images,
   LayoutDashboard,
   ListChecks,
   MessagesSquare,
   Settings,
   SlidersHorizontal,
-  TrendingUp,
   UserCheck,
   Users,
   type LucideIcon,
@@ -37,12 +34,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
   {
     label: "Nội dung",
-    items: [
-      { href: "/admin/guides", label: "Hướng dẫn Edit", icon: Clapperboard },
-      { href: "/admin/materials", label: "Tư liệu", icon: Images },
-      { href: "/admin/articles", label: "Bài viết", icon: BookMarked },
-      { href: "/admin/trends", label: "Duyệt xu hướng", icon: TrendingUp },
-    ],
+    items: [{ href: "/admin/guides", label: "Hướng dẫn Edit", icon: Clapperboard }],
   },
   {
     label: "Vận hành",
