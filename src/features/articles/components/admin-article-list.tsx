@@ -54,7 +54,7 @@ export function AdminArticleList() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Mẹo hay & mẹo xử lý lỗi"
+        title="Mẹo hay & xử lý lỗi"
         description={
           rows.length > 0
             ? `${rows.length} bài viết · ${counts.published} đã đăng · ${counts.draft} nháp`

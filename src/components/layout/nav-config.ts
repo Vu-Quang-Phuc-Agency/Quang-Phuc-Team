@@ -38,8 +38,8 @@ export const LIBRARY_NAV: NavItem[] = [
   { href: "/guides", label: "Hướng dẫn Edit", icon: Clapperboard },
   { href: "/materials", label: "Kho tư liệu", icon: Images },
   { href: "/materials/yeu-thich", label: "Ảnh yêu thích", icon: Heart },
-  { href: "/articles", label: "Mẹo hay & mẹo xử lý lỗi", icon: BookMarked },
-  { href: "/trends", label: "Trend TikTok", icon: TrendingUp },
+  { href: "/articles", label: "Mẹo hay & xử lý lỗi", icon: BookMarked },
+  { href: "/trends", label: "Trend xu hướng", icon: TrendingUp },
 ];
 
 /** Extra desktop sidebar entry for accounts that can reach the management area. */

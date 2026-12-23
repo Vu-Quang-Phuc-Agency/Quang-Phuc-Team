@@ -252,7 +252,7 @@ Letter-spacing: `display`/`h1` là `-0.02em`, còn lại `0`. Không viết HOA 
 `Trang chủ` · `Học` · `Trend` · `Tải` · `Tôi`
 (Admin dùng shell quản trị riêng tại `/admin`, không thêm mục vào thanh tab hoặc sidebar thành viên; có link **Về trang thành viên** trong shell quản trị.)
 
-**Nhóm Thư viện (bổ sung v3.1):** desktop sidebar có `Trend TikTok` (trỏ `/trends`) cùng `Hướng dẫn` · `Tư liệu` · `Kiến thức`; thanh tab dưới giữ đúng 5 mục. Trên mobile, truy cập qua khối lối tắt trang chủ, qua tìm kiếm toàn cục và qua liên kết trong trang chi tiết liên quan.
+**Nhóm Thư viện (bổ sung v3.1):** desktop sidebar có `Trend xu hướng` (trỏ `/trends`) cùng `Hướng dẫn` · `Tư liệu` · `Kiến thức`; thanh tab dưới giữ đúng 5 mục. Trên mobile, truy cập qua khối lối tắt trang chủ, qua tìm kiếm toàn cục và qua liên kết trong trang chi tiết liên quan.
 
 | Phần tử              | Kích thước                                                               |
 | -------------------- | ------------------------------------------------------------------------ |
