@@ -44,7 +44,7 @@ const SHORTCUTS: Shortcut[] = [
   { href: "/learn", label: "Học tập", hint: "Bài học theo lộ trình", icon: BookOpen },
   { href: "/guides", label: "Hướng dẫn Edit", hint: "Video thực hành", icon: Clapperboard },
   { href: "/materials", label: "Tư liệu", hint: "Ảnh sưu tầm", icon: Images },
-  { href: "/articles", label: "Chính sách", hint: "Quy định & kiến thức", icon: BookMarked },
+  { href: "/articles", label: "Mẹo hay & mẹo xử lý lỗi", hint: "Mẹo và cách xử lý lỗi thường gặp", icon: BookMarked },
   {
     href: "/trends?type=capcut_edit" as Route,
     label: "Trend CapCut",

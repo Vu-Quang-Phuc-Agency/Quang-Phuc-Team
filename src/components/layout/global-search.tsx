@@ -36,7 +36,7 @@ const MEMBER_QUICK_LINKS: QuickLink[] = [
   { href: "/learn", label: "Học tập", hint: "Tìm bài học theo tên hoặc level", icon: BookOpen },
   { href: "/guides", label: "Hướng dẫn Edit", hint: "Video thực hành cho creator", icon: Clapperboard },
   { href: "/materials", label: "Kho tư liệu", hint: "Ảnh sưu tầm", icon: Images },
-  { href: "/articles", label: "Chính sách & Kiến thức", hint: "Quy định và tài liệu nội bộ", icon: BookMarked },
+  { href: "/articles", label: "Mẹo hay & mẹo xử lý lỗi", hint: "Mẹo và cách xử lý lỗi thường gặp", icon: BookMarked },
   { href: "/trends", label: "Xu hướng", hint: "Trend CapCut và nhạc đang hot", icon: TrendingUp },
   { href: "/download", label: "Tải TikTok", hint: "Tải video, ảnh, nhạc không logo", icon: Download },
   { href: "/tasks", label: "Việc của tôi", hint: "Việc được giao và video đã gửi", icon: ClipboardList },
@@ -62,7 +62,7 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
 const GROUPS: { key: "skills" | "guides" | "articles"; label: string; icon: LucideIcon }[] = [
   { key: "skills", label: "Bài học", icon: BookOpen },
   { key: "guides", label: "Hướng dẫn Edit", icon: Clapperboard },
-  { key: "articles", label: "Chính sách & Kiến thức", icon: BookMarked },
+  { key: "articles", label: "Mẹo hay & mẹo xử lý lỗi", icon: BookMarked },
 ];
 
 function normalize(value: string) {

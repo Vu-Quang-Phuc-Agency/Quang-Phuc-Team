@@ -1,6 +1,6 @@
 # 04 — Kiến trúc & Database
 
-> Cập nhật: 2026-12-11 · Trạng thái: v1.1 (thêm Thư viện nội dung: Hướng dẫn Edit, Kho tư liệu, Chính sách & Kiến thức, Báo lỗi)
+> Cập nhật: 2026-12-11 · Trạng thái: v1.1 (thêm Thư viện nội dung: Hướng dẫn Edit, Kho tư liệu, Mẹo hay & mẹo xử lý lỗi, Báo lỗi)
 
 ## 1. Sơ đồ tổng
 
@@ -116,7 +116,7 @@ Nguyên tắc:
 - **Kho tư liệu** (`materials`): Admin chọn ảnh → client xử lý canvas về 1080×1920 với chế độ `crop` hoặc `fit` và vị trí cắt `crop_position` (0–100). Upload **cả ảnh gốc lẫn ảnh đã xử lý**; lưu cả hai `file_id`. Member chỉ tải ảnh đã xử lý của mục `published`. Không kéo giãn ảnh. Từ v2: upload mới luôn dùng crop phủ đầy 9:16 (bỏ fit cho upload mới; ảnh cũ fit vẫn hiển thị); không giới hạn số ảnh mỗi lượt, mỗi ảnh tối đa 30 MB. Member không nhận `title`/`description`; tên tải về là `tu-lieu-9x16-<8 ký tự id>.jpg`. Yêu thích lưu bảng `saved_materials` (`user_id`, `material_id`, `created_at`, khóa `(user_id, material_id)`), mẫu như `saved_trends`.
 - **Đồng bộ Pinterest**: owner/admin lưu một link Pinterest công khai (board, trang cá nhân hoặc link rút gọn `pin.it`) trong `settings`; server follow redirect, đọc board qua BoardFeedResource hoặc profile qua UserPinsResource (fallback RSS/HTML), trả tối đa 1.000 ảnh gần nhất. Client tải từng ảnh qua proxy `/api/pinterest/image` (allow-list `i.pinimg.com`), xử lý canvas 9:16, upload ảnh gốc + processed rồi tạo material theo lô 10. `materials.source_key` unique giúp bỏ qua ảnh đã nhập; xóa mềm material sẽ giải phóng `source_key`. Mỗi lượt nhập tối đa 200 ảnh mới, các lượt sau lấy tiếp phần còn lại.
 - **Tải nhanh admin**: mỗi thẻ có link tải ảnh processed; nút “Tải tất cả” gọi `/api/materials/archive?ids=…` để đóng ZIP (tối đa 100 ảnh, 150 MB) bằng `fflate`.
-- **Chính sách & Kiến thức** (`articles`): bài viết dạng text có định dạng nhẹ (`##`, `###`, `-`, `1.`, `>`, `**đậm**`, `` `mã` ``), ảnh bìa, media/tài liệu đính kèm (`article_attachments`), nguồn tham khảo, `content_updated_at` do admin đặt, trạng thái như trên.
+- **Mẹo hay & mẹo xử lý lỗi** (`articles`): bài viết dạng text có định dạng nhẹ (`##`, `###`, `-`, `1.`, `>`, `**đậm**`, `` `mã` ``), ảnh bìa, media/tài liệu đính kèm (`article_attachments`), nguồn tham khảo, `content_updated_at` do admin đặt, trạng thái như trên.
 - **Báo lỗi** (`content_reports`): member gửi từ trang chi tiết (`target_type`, `target_id`, `target_href` snapshot); admin đánh dấu `resolved` kèm ghi chú. Không gửi thông báo đẩy trong MVP.
 - **Tìm kiếm**: một Server Action tìm song song 4 bảng nội dung (`skills`, `guides`, `materials`, `articles`) và trả nhóm kết quả cho ô tìm kiếm toàn cục.
 - **Quyền tệp** (`/api/files/[id]`): mở rộng cho thumbnail/video guide đã đăng, ảnh processed của material đã đăng, cover/attachment của article đã đăng; `?download=1` trả `Content-Disposition: attachment` với tên gốc.
@@ -220,12 +220,12 @@ Quy tắc mở khóa level: member mở được Level N+1 khi đã `completed` 
 
 **Thư viện Creator (member) — bổ sung 2026-12-11**
 
-| Mục                    | Màn hình / Route                                                                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hướng dẫn Edit         | `/guides` danh sách + tìm kiếm · `/guides/[id]` phát video, toàn màn hình, mở link ngoài, báo lỗi                                                              |
-| Kho tư liệu            | `/materials` lưới ảnh 9:16 (không tên, không tìm kiếm theo tên) · `/materials/[id]` xem ảnh, lưu/tải ảnh, tim, báo lỗi · `/materials/yeu-thich` mục ảnh đã tim |
-| Chính sách & Kiến thức | `/articles` danh sách + tìm kiếm + lọc loại · `/articles/[slug]` đọc bài, media, tải tài liệu, báo lỗi                                                         |
-| Tìm kiếm toàn cục      | `/search` gộp kết quả bài học, hướng dẫn, tư liệu, bài viết · hộp thoại Ctrl K gợi ý nhanh                                                                     |
+| Mục                     | Màn hình / Route                                                                                                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hướng dẫn Edit          | `/guides` danh sách + tìm kiếm · `/guides/[id]` phát video, toàn màn hình, mở link ngoài, báo lỗi                                                              |
+| Kho tư liệu             | `/materials` lưới ảnh 9:16 (không tên, không tìm kiếm theo tên) · `/materials/[id]` xem ảnh, lưu/tải ảnh, tim, báo lỗi · `/materials/yeu-thich` mục ảnh đã tim |
+| Mẹo hay & mẹo xử lý lỗi | `/articles` danh sách + tìm kiếm + lọc loại · `/articles/[slug]` đọc bài, media, tải tài liệu, báo lỗi                                                         |
+| Tìm kiếm toàn cục       | `/search` gộp kết quả bài học, hướng dẫn, tư liệu, bài viết · hộp thoại Ctrl K gợi ý nhanh                                                                     |
 
 > Sidebar desktop có thêm nhóm **Thư viện** (3 mục trên, kèm **Trend TikTok** trỏ `/trends`). Mobile vào qua khối lối tắt **Thư viện Creator** ở trang chủ, tìm kiếm toàn cục, hoặc liên kết từ nội dung.
 

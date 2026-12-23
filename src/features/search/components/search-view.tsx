@@ -15,7 +15,7 @@ import type { SearchItem } from "../types";
 
 const LIBRARY_LINKS = [
   { href: "/guides" as Route, label: "Hướng dẫn Edit", icon: Clapperboard, hint: "Video thực hành" },
-  { href: "/articles" as Route, label: "Chính sách & Kiến thức", icon: BookMarked, hint: "Quy định và tài liệu" },
+  { href: "/articles" as Route, label: "Mẹo hay & mẹo xử lý lỗi", icon: BookMarked, hint: "Mẹo và cách xử lý lỗi" },
 ];
 
 export function SearchView({ initialQuery = "" }: { initialQuery?: string }) {
@@ -88,7 +88,7 @@ export function SearchView({ initialQuery = "" }: { initialQuery?: string }) {
         <div className="flex flex-col gap-5">
           <ResultGroup title="Bài học" icon={BookOpen} items={groups.skills} />
           <ResultGroup title="Hướng dẫn Edit" icon={Clapperboard} items={groups.guides} />
-          <ResultGroup title="Chính sách & Kiến thức" icon={BookMarked} items={groups.articles} />
+          <ResultGroup title="Mẹo hay & mẹo xử lý lỗi" icon={BookMarked} items={groups.articles} />
         </div>
       ) : null}
     </div>

@@ -42,7 +42,7 @@ export function ArticleLibrary({ initialQuery = "" }: { initialQuery?: string })
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-h1 font-bold">Chính sách &amp; Kiến thức</h1>
+        <h1 className="text-h1 font-bold">Mẹo hay & mẹo xử lý lỗi</h1>
         <p className="mt-1 text-sm text-body">Quy định nội bộ, kiến thức nghề và tài liệu tham khảo cho creator.</p>
       </div>
 

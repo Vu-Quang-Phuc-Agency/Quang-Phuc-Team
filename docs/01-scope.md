@@ -156,7 +156,7 @@ Cách hoạt động:
   - Admin: chọn loại cho cả lô khi upload (sửa được từng ảnh trong lô) và khi nhập Pinterest; đổi loại trong trang sửa ảnh; lọc danh sách theo loại; chọn nhiều ảnh để chuyển loại hàng loạt. Mỗi lần đổi loại ghi nhật ký.
   - Ảnh có trước ngày 2026-12-23 mặc định là Ảnh người; admin tự chuyển các ảnh cảnh.
 
-**M9. Chính sách & Kiến thức**
+**M9. Mẹo hay & mẹo xử lý lỗi**
 
 - Admin: soạn bài viết có định dạng cơ bản, ảnh bìa, thêm ảnh/video minh họa, đính kèm tài liệu (PDF…), nguồn tham khảo, ngày cập nhật, lưu nháp, đăng, ẩn, xóa mềm, ghim.
 - Member: danh sách + tìm kiếm, đọc chi tiết, xem media, tải tài liệu, xem ngày cập nhật + nguồn, gửi báo lỗi.

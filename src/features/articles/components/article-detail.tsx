@@ -53,7 +53,7 @@ export function ArticleDetail({ slug }: { slug: string }) {
           href="/articles"
           className="inline-flex w-fit items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold text-brand-ink transition-colors hover:border-brand/30 focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
         >
-          <ArrowLeft className="size-4" aria-hidden /> Chính sách &amp; Kiến thức
+          <ArrowLeft className="size-4" aria-hidden /> Mẹo hay & mẹo xử lý lỗi
         </Link>
         <ContentReportButton
           targetType="article"
