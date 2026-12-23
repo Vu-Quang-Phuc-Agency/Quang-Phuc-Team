@@ -25,7 +25,7 @@
 | Sửa hồ sơ cá nhân của mình                      |   ✅    |   ✅    |    ✅    |
 | Đăng / sửa / xóa bài Skill, upload tài liệu     |   ✅    |   ✅    |    ❌    |
 | Duyệt / ẩn / ghim Trend                         |   ✅    |   ✅    |    ❌    |
-| Tạo / khóa / xóa mềm / reset mật khẩu member    |   ✅    |   ✅    |    ❌    |
+| Tạo / khóa / xóa / reset mật khẩu member        |   ✅    |   ✅    |    ❌    |
 | Xem tiến độ học + log tải của mọi người         |   ✅    |   ✅    |    ❌    |
 | Nhận việc được giao, bắt đầu làm, gửi video     |   ✅    |   ✅    |    ✅    |
 | Giao việc, duyệt / yêu cầu sửa video            |   ✅    |   ✅    |    ❌    |
@@ -52,7 +52,9 @@ Hồ sơ **cơ bản**:
 - **Kênh TikTok: 0 → nhiều kênh** (link + @username) — vì chưa biết mỗi người có bao nhiêu kênh. Khi thêm kênh, tự động lấy hồ sơ công khai TikTok: tên hiển thị, avatar, bio, follower/following, lượt thích và số video.
 - Level hiện tại (tự tính theo lộ trình học), số bài đã học
 - Ghi chú nội bộ (chỉ admin thấy)
-- **Xóa tài khoản**: xóa mềm — ẩn khỏi danh sách, khóa đăng nhập, xóa phiên, giữ dữ liệu học tập; owner có thể xóa admin. Không thể tự xóa mình hoặc xóa owner.
+- **Khóa tài khoản (ngừng hoạt động)** — cập nhật 2026-12-23: tài khoản và toàn bộ dữ liệu vẫn giữ nguyên, chỉ đăng xuất mọi thiết bị và chặn đăng nhập; mở khóa lại được bất cứ lúc nào.
+- **Xóa tài khoản** — cập nhật 2026-12-23: **xóa cứng** khỏi database cùng dữ liệu cá nhân (phiên, cách đăng nhập, tiến độ học, kênh TikTok, lịch sử tải, thông báo…); nội dung người đó đã đăng (skill, tư liệu, file…) vẫn giữ, chỉ bỏ trống người đăng. Không hoàn tác được, phải gõ lại tên đăng nhập để xác nhận.
+- Ai làm được: admin khóa/xóa member; owner khóa/xóa admin **và owner khác**. Không ai tự khóa hay tự xóa chính mình.
 
 **Realtime:** danh sách thành viên, trạng thái online, tiến độ học cập nhật ngay không cần F5.
 

@@ -22,7 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
-import { Input } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,6 +62,7 @@ export function MemberDetail({
   const [editing, setEditing] = useState(false);
   const [banOpen, setBanOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
   const [resetResult, setResetResult] = useState<{ username: string; tempPassword: string } | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -97,6 +98,8 @@ export function MemberDetail({
   const isSelf = member.id === viewerId;
   const isOwnerTarget = member.role === "owner";
   const canManage = !isSelf && !isOwnerTarget && (viewerIsOwner || member.role !== "admin");
+  // Lock and delete also reach other owners when the viewer is an owner (docs/01-scope.md M2).
+  const canRemove = canManage || (!isSelf && isOwnerTarget && viewerIsOwner);
   const roleLabel = isRole(member.role) ? ROLE_LABELS[member.role] : "";
   const currentLevel = learning.levels.find((l) => l.id === learning.currentLevelId) ?? null;
   const failedDownloads = downloads.stats.total - downloads.stats.ok;
@@ -171,30 +174,34 @@ export function MemberDetail({
         </div>
       </Card>
 
-      {canManage ? (
+      {canRemove ? (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil aria-hidden />
-              Sửa thông tin
-            </Button>
-            <Button variant="secondary" loading={uploadingAvatar} onClick={() => avatarInputRef.current?.click()}>
-              <Camera aria-hidden />
-              Đổi ảnh
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setResetResult(null);
-                setResetOpen(true);
-              }}
-            >
-              <KeyRound aria-hidden />
-              Đặt lại mật khẩu
-            </Button>
+            {canManage ? (
+              <>
+                <Button variant="secondary" onClick={() => setEditing(true)}>
+                  <Pencil aria-hidden />
+                  Sửa thông tin
+                </Button>
+                <Button variant="secondary" loading={uploadingAvatar} onClick={() => avatarInputRef.current?.click()}>
+                  <Camera aria-hidden />
+                  Đổi ảnh
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setResetResult(null);
+                    setResetOpen(true);
+                  }}
+                >
+                  <KeyRound aria-hidden />
+                  Đặt lại mật khẩu
+                </Button>
+              </>
+            ) : null}
             <Button variant={member.banned ? "secondary" : "danger"} onClick={() => setBanOpen(true)}>
               {member.banned ? <LockOpen aria-hidden /> : <Lock aria-hidden />}
-              {member.banned ? "Mở khóa" : "Khóa tài khoản"}
+              {member.banned ? "Mở khóa" : "Ngừng hoạt động"}
             </Button>
           </div>
           <input
@@ -516,40 +523,45 @@ export function MemberDetail({
         )}
       </Card>
 
-      {canManage ? (
+      {canRemove ? (
         <>
           <Card className="flex flex-col gap-3 border-danger/30">
             <div>
-              <h2 className="text-h3 font-semibold text-danger-ink">Xóa tài khoản</h2>
+              <h2 className="text-h3 font-semibold text-danger-ink">Xóa tài khoản vĩnh viễn</h2>
               <p className="mt-1 text-sm text-body">
-                Tài khoản sẽ bị xóa khỏi danh sách, đăng xuất mọi thiết bị và không thể đăng nhập lại.
+                Xóa hẳn khỏi hệ thống cùng tiến độ học, kênh TikTok, lịch sử tải và thông báo. Không thể khôi phục. Nội
+                dung người này đã đăng vẫn được giữ lại.
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                Chỉ muốn tạm cho nghỉ? Dùng nút Ngừng hoạt động — tài khoản và dữ liệu vẫn còn, mở lại được.
               </p>
             </div>
-            <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setDeleteConfirmText("");
+                setDeleteOpen(true);
+              }}
+            >
               <Trash2 aria-hidden />
-              Xóa tài khoản
+              Xóa vĩnh viễn
             </Button>
           </Card>
+        </>
+      ) : null}
 
-          <Sheet open={editing} onOpenChange={setEditing} title="Sửa thông tin">
-            <EditMemberForm
-              member={{ ...member, role: member.role }}
-              canChangeRole={viewerIsOwner}
-              canChangeStatus
-              onDone={() => setEditing(false)}
-            />
-          </Sheet>
-
+      {canRemove ? (
+        <>
           <ConfirmSheet
             open={banOpen}
             onOpenChange={setBanOpen}
-            title={member.banned ? "Mở khóa tài khoản?" : "Khóa tài khoản?"}
+            title={member.banned ? "Mở khóa tài khoản?" : "Ngừng hoạt động tài khoản?"}
             description={
               member.banned
                 ? `${member.name} sẽ đăng nhập lại được.`
-                : `${member.name} sẽ bị đăng xuất và không đăng nhập được cho đến khi được mở khóa.`
+                : `${member.name} sẽ bị đăng xuất và không đăng nhập được cho đến khi được mở khóa. Tài khoản và dữ liệu vẫn được giữ nguyên.`
             }
-            confirmLabel={member.banned ? "Mở khóa" : "Khóa tài khoản"}
+            confirmLabel={member.banned ? "Mở khóa" : "Ngừng hoạt động"}
             danger={!member.banned}
             onConfirm={async () => {
               const result = await setMemberBanned({ id, banned: !member.banned });
@@ -561,11 +573,14 @@ export function MemberDetail({
           <ConfirmSheet
             open={deleteOpen}
             onOpenChange={setDeleteOpen}
-            title="Xóa tài khoản?"
-            description={`${member.name} sẽ bị xóa khỏi danh sách, đăng xuất mọi thiết bị và không thể đăng nhập lại.`}
-            confirmLabel="Xóa tài khoản"
+            title="Xóa vĩnh viễn tài khoản?"
+            description={`${member.name} sẽ bị xóa hẳn khỏi hệ thống. Thao tác này không thể hoàn tác.`}
+            confirmLabel="Xóa vĩnh viễn"
             danger
             onConfirm={async () => {
+              if (deleteConfirmText.trim().toLowerCase() !== (member.username ?? "").toLowerCase()) {
+                return { ok: false, message: "Tên đăng nhập không khớp." };
+              }
               const result = await deleteMember({ id });
               if (!result.ok) return { ok: false, message: result.error.message };
               toast.success("Đã xóa tài khoản.");
@@ -573,7 +588,32 @@ export function MemberDetail({
               router.push("/admin/members");
               return { ok: true };
             }}
-          />
+          >
+            <div className="mb-4 flex flex-col gap-1.5">
+              <Label htmlFor="delete-confirm">
+                Gõ <span className="font-semibold">{member.username}</span> để xác nhận
+              </Label>
+              <Input
+                id="delete-confirm"
+                autoComplete="off"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+              />
+            </div>
+          </ConfirmSheet>
+        </>
+      ) : null}
+
+      {canManage ? (
+        <>
+          <Sheet open={editing} onOpenChange={setEditing} title="Sửa thông tin">
+            <EditMemberForm
+              member={{ ...member, role: member.role }}
+              canChangeRole={viewerIsOwner}
+              canChangeStatus
+              onDone={() => setEditing(false)}
+            />
+          </Sheet>
 
           <Sheet
             open={resetOpen}

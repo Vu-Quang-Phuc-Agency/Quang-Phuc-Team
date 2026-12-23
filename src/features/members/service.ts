@@ -54,6 +54,12 @@ function assertCanManage(actor: SessionUser, target: Target) {
   }
 }
 
+/** 🔒 Lock / delete (docs/01-scope.md M2): like assertCanManage, but an owner may also act on another owner. */
+function assertCanRemove(actor: SessionUser, target: Target) {
+  if (target.role === "owner" && actor.role === "owner") return;
+  assertCanManage(actor, target);
+}
+
 async function loadMember(id: string) {
   const [row] = await db
     .select({
@@ -463,7 +469,7 @@ export async function updateMemberRecord(
 export async function setMemberBannedRecord(actor: SessionUser, id: string, banned: boolean) {
   if (id === actor.id) throw new AppError("FORBIDDEN", "Không thể tự khóa tài khoản của bạn.");
   const target = await loadMember(id);
-  assertCanManage(actor, target);
+  assertCanRemove(actor, target);
 
   await db
     .update(users)
@@ -481,37 +487,23 @@ export async function setMemberBannedRecord(actor: SessionUser, id: string, bann
   return { id, banned };
 }
 
+/**
+ * Hard delete (docs/01-scope.md M2): personal rows cascade, authored content keeps the row with a null author.
+ * The audit entry keeps the name and username because the user row is gone afterwards.
+ */
 export async function deleteMemberRecord(actor: SessionUser, id: string) {
   if (id === actor.id) throw new AppError("FORBIDDEN", "Không thể tự xóa tài khoản của bạn.");
   const target = await loadMember(id);
-  assertCanManage(actor, target);
+  assertCanRemove(actor, target);
 
-  await db
-    .update(users)
-    .set({
-      deletedAt: new Date(),
-      status: "left",
-      banned: true,
-      banReason: "Tài khoản đã bị xóa",
-      banExpires: null,
-      username: null,
-      displayUsername: null,
-      email: `deleted-${id}@qpteam.local`,
-      phone: null,
-      contactEmail: null,
-      facebookUrl: null,
-      capcutId: null,
-      adminNote: null,
-    })
-    .where(eq(users.id, id));
-  await db.delete(sessions).where(eq(sessions.userId, id));
+  await db.delete(users).where(eq(users.id, id));
 
   await writeAudit({
     actorId: actor.id,
     action: "member.deleted",
     targetType: "user",
     targetId: id,
-    meta: { username: target.username, name: target.name },
+    meta: { username: target.username, name: target.name, role: target.role },
   });
   await emit("member.updated", { id });
   return { id };

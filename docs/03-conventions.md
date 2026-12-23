@@ -117,7 +117,8 @@ web-quang-phuc-team/
 
 - Khóa chính: `id uuid` (v4 — `gen_random_uuid()` ở DB / `crypto.randomUUID()` ở code; Better Auth cấu hình sinh uuid). Sắp xếp theo `created_at`, không dựa vào id.
 - Bảng nào cũng có: `created_at`, `updated_at` (`timestamptz`, mặc định `now()`).
-- Xóa mềm cho dữ liệu nội dung (`skills`, `trends`, `users`): cột `deleted_at`. Log tải thì xóa cứng sau 90 ngày.
+- Xóa mềm cho dữ liệu nội dung (`skills`, `trends`): cột `deleted_at`. Log tải thì xóa cứng sau 90 ngày.
+- `users` xóa **cứng** (từ 2026-12-23, xem docs/01-scope.md M2): mọi khóa ngoại tới `users` là `cascade` (dữ liệu cá nhân) hoặc `set null` (nội dung, người duyệt, audit). Khóa ngoại mới tới `users` phải chọn một trong hai.
 - **Lưu thời gian bằng UTC**, chỉ đổi sang GMT+7 khi hiển thị.
 - Tiền tệ (nếu sau này có): số nguyên đơn vị VNĐ, không dùng số thực.
 - Đổi cấu trúc DB **chỉ qua migration** (`pnpm db:generate` → `pnpm db:migrate`). Không sửa DB bằng tay.
