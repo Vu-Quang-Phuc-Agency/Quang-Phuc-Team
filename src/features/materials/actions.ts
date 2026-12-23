@@ -15,12 +15,14 @@ import {
   listPublishedMaterials,
   setMaterialFavorite,
   setMaterialPinned,
+  setMaterialsCategory,
   setMaterialStatus,
   updateMaterial,
 } from "./service";
 import {
   createMaterialsSchema,
   materialFavoriteSchema,
+  materialCategoryUpdateSchema,
   materialIdSchema,
   materialListSchema,
   materialPinSchema,
@@ -44,6 +46,12 @@ export const setMaterialStatusAction = action({
   schema: materialStatusSchema,
   permission: "material:write",
   handler: (input, { user }) => setMaterialStatus(user, input.id, input.status),
+});
+
+export const setMaterialsCategoryAction = action({
+  schema: materialCategoryUpdateSchema,
+  permission: "material:write",
+  handler: (input, { user }) => setMaterialsCategory(user, input.ids, input.category),
 });
 
 export const setMaterialPinnedAction = action({

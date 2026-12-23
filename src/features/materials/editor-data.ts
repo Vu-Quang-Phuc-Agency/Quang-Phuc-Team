@@ -7,6 +7,7 @@ export async function loadMaterialEditorInitial(id: string) {
   return {
     id: material.id,
     status: material.status,
+    category: material.category,
     isPinned: material.isPinned,
     processedFileId: material.processedFileId,
     processedName,

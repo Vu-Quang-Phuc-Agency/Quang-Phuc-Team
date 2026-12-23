@@ -57,6 +57,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "material.deleted": "Xóa tư liệu",
   "material.pinned": "Ghim tư liệu",
   "material.unpinned": "Bỏ ghim tư liệu",
+  "material.category_changed": "Đổi loại ảnh tư liệu",
   "article.created": "Tạo bài viết",
   "article.updated": "Cập nhật bài viết",
   "article.published": "Đăng bài viết",

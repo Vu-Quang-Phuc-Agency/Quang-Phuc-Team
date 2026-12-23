@@ -151,6 +151,10 @@ Cách hoạt động:
 - Admin: cấu hình một board Pinterest công khai và đồng bộ hàng loạt ảnh vào kho (tối đa 200 ảnh mới mỗi lượt, tự bỏ qua ảnh đã có); tải nhanh từng ảnh 9:16 hoặc tải tất cả ảnh đang lọc dưới dạng ZIP.
 - Member: xem lưới ảnh đã đăng **không có tên ảnh** (tên chỉ admin thấy; không lộ qua tìm kiếm, tên file tải về hay chữ thay thế); tải ảnh 9:16 về thiết bị — điện thoại: giữ nhấn ảnh để mở menu có nút "Lưu ảnh"; máy tính: nút "Tải ảnh" dưới ảnh; **yêu thích** (tim) để lưu vào mục "Yêu thích" riêng của mình; gửi báo lỗi.
 - Ảnh gốc chỉ admin đọc được; member chỉ đọc ảnh đã xử lý của mục đã đăng.
+- **Loại ảnh** — cập nhật 2026-12-23: mỗi ảnh thuộc đúng 1 trong 2 loại **Ảnh người** (người là chủ thể chính: chân dung, tạo dáng, outfit) hoặc **Ảnh cảnh** (phong cảnh, kiến trúc, đường phố, thiên nhiên, đồ vật).
+  - Member: thanh chọn **Tất cả · Ảnh người · Ảnh cảnh** (kèm số ảnh) ở Kho tư liệu và Ảnh yêu thích; lựa chọn lưu trên URL (`?loai=nguoi` / `?loai=canh`), mặc định Tất cả.
+  - Admin: chọn loại cho cả lô khi upload (sửa được từng ảnh trong lô) và khi nhập Pinterest; đổi loại trong trang sửa ảnh; lọc danh sách theo loại; chọn nhiều ảnh để chuyển loại hàng loạt. Mỗi lần đổi loại ghi nhật ký.
+  - Ảnh có trước ngày 2026-12-23 mặc định là Ảnh người; admin tự chuyển các ảnh cảnh.
 
 **M9. Chính sách & Kiến thức**
 

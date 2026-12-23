@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { files, materials, savedMaterials } from "@/db/schema";
 import { buildZip, type ZipEntry } from "@/features/downloader/zip";
@@ -10,7 +10,7 @@ import { emit } from "@/lib/realtime";
 import { getPinterestSources } from "@/lib/settings";
 import { readStored } from "@/lib/storage";
 import { PINTEREST_IMPORT_LIMIT, resolvePinterestFeed, type PinterestImage } from "./pinterest";
-import type { MaterialUploadItem } from "./schemas";
+import type { MaterialCategory, MaterialUploadItem } from "./schemas";
 
 export async function createMaterials(actor: SessionUser, items: MaterialUploadItem[], publishNow: boolean) {
   const sourceKeys = [...new Set(items.flatMap((item) => (item.sourceKey ? [item.sourceKey] : [])))];
@@ -42,6 +42,7 @@ export async function createMaterials(actor: SessionUser, items: MaterialUploadI
       newItems.map((item) => ({
         title: item.title,
         description: item.description ?? "",
+        category: item.category,
         originalFileId: item.originalFileId,
         processedFileId: item.processedFileId,
         fitMode: item.fitMode,
@@ -103,6 +104,27 @@ export async function setMaterialStatus(actor: SessionUser, id: string, status: 
   return { id, status };
 }
 
+/** Moves one or many materials to a category; only rows that actually change are logged. */
+export async function setMaterialsCategory(actor: SessionUser, ids: string[], category: MaterialCategory) {
+  const uniqueIds = [...new Set(ids)];
+  const changed = await db
+    .update(materials)
+    .set({ category, updatedAt: new Date() })
+    .where(and(inArray(materials.id, uniqueIds), isNull(materials.deletedAt), ne(materials.category, category)))
+    .returning({ id: materials.id });
+  if (changed.length > 0) {
+    await writeAudit({
+      actorId: actor.id,
+      action: "material.category_changed",
+      targetType: "material",
+      targetId: changed[0]?.id ?? "",
+      meta: { category, count: changed.length, ids: changed.map((row) => row.id) },
+    });
+    await emit("material.updated", { id: changed[0]?.id ?? "" });
+  }
+  return { count: changed.length, category };
+}
+
 export async function setMaterialPinned(actor: SessionUser, id: string, pinned: boolean) {
   const result = await db
     .update(materials)
@@ -157,6 +179,7 @@ export async function listMaterialsForAdmin() {
       id: materials.id,
       title: materials.title,
       status: materials.status,
+      category: materials.category,
       isPinned: materials.isPinned,
       processedFileId: materials.processedFileId,
       fitMode: materials.fitMode,
@@ -171,6 +194,7 @@ export async function listMaterialsForAdmin() {
 /** Member view: never includes title or description. */
 const memberMaterialFields = {
   id: materials.id,
+  category: materials.category,
   processedFileId: materials.processedFileId,
   fitMode: materials.fitMode,
   isPinned: materials.isPinned,
@@ -198,6 +222,7 @@ export async function listFavoriteMaterials(actor: SessionUser) {
   const rows = await db
     .select({
       id: materials.id,
+      category: materials.category,
       processedFileId: materials.processedFileId,
       fitMode: materials.fitMode,
       isPinned: materials.isPinned,

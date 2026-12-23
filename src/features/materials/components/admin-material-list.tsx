@@ -1,6 +1,6 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Image as ImageIcon, Images, Pin, Plus, Search, Trash2 } from "lucide-react";
+import { Check, Download, Image as ImageIcon, Images, ListChecks, Pin, Plus, Search, Trash2, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -16,8 +16,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
-import { deleteMaterialAction, listAdminMaterialsAction } from "../actions";
-import { MATERIAL_STATUS_LABEL } from "../schemas";
+import { cn } from "@/lib/utils";
+import { deleteMaterialAction, listAdminMaterialsAction, setMaterialsCategoryAction } from "../actions";
+import {
+  MATERIAL_CATEGORY_LABEL,
+  MATERIAL_STATUS_LABEL,
+  type MaterialCategory,
+  type MaterialCategoryFilter,
+} from "../schemas";
 import { PinterestImportSheet } from "./pinterest-import-sheet";
 
 type StatusFilter = "all" | "published" | "draft" | "hidden";
@@ -29,10 +35,20 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "hidden", label: "Đã ẩn" },
 ];
 
+const CATEGORY_FILTERS: { value: MaterialCategoryFilter; label: string }[] = [
+  { value: "all", label: "Mọi loại" },
+  { value: "person", label: MATERIAL_CATEGORY_LABEL.person },
+  { value: "scenery", label: MATERIAL_CATEGORY_LABEL.scenery },
+];
+
 export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?: string[] }) {
   const queryClient = useQueryClient();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [category, setCategory] = useState<MaterialCategoryFilter>("all");
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [moving, setMoving] = useState<MaterialCategory | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const query = useQuery({
     queryKey: ["materials-admin"],
@@ -48,13 +64,54 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
     }),
     [rows],
   );
+  const categoryCounts = useMemo(
+    () => ({
+      all: rows.length,
+      person: rows.filter((row) => row.category === "person").length,
+      scenery: rows.filter((row) => row.category === "scenery").length,
+    }),
+    [rows],
+  );
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((row) => {
       if (status !== "all" && row.status !== status) return false;
+      if (category !== "all" && row.category !== category) return false;
       return !needle || row.title.toLowerCase().includes(needle);
     });
-  }, [rows, q, status]);
+  }, [rows, q, status, category]);
+
+  function toggleSelected(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function stopSelecting() {
+    setSelecting(false);
+    setSelected(new Set());
+  }
+
+  async function moveSelected(next: MaterialCategory) {
+    if (selected.size === 0) return;
+    setMoving(next);
+    const result = await setMaterialsCategoryAction({ ids: [...selected], category: next });
+    setMoving(null);
+    if (!result.ok) {
+      toast.error(result.error.message);
+      return;
+    }
+    toast.success(
+      result.data.count > 0
+        ? `Đã chuyển ${result.data.count} ảnh sang ${MATERIAL_CATEGORY_LABEL[next]}.`
+        : `Các ảnh đã chọn đều là ${MATERIAL_CATEGORY_LABEL[next]}.`,
+    );
+    stopSelecting();
+    await queryClient.invalidateQueries({ queryKey: ["materials-admin"] });
+  }
 
   function downloadAll() {
     if (filtered.length === 0) return;
@@ -129,6 +186,58 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
                 </Chip>
               ))}
             </div>
+            <div role="group" aria-label="Lọc theo loại ảnh" className="flex flex-wrap gap-2">
+              {CATEGORY_FILTERS.map((filter) => (
+                <Chip key={filter.value} active={category === filter.value} onClick={() => setCategory(filter.value)}>
+                  {filter.label}
+                  <span className={category === filter.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
+                    {categoryCounts[filter.value]}
+                  </span>
+                </Chip>
+              ))}
+            </div>
+            {selecting ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface/60 p-2">
+                <span className="text-sm font-semibold text-ink">Đã chọn {selected.size}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelected(new Set(filtered.map((row) => row.id)))}
+                >
+                  Chọn tất cả đang lọc ({filtered.length})
+                </Button>
+                <div className="flex flex-wrap gap-2 sm:ml-auto">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={selected.size === 0 || moving !== null}
+                    loading={moving === "person"}
+                    onClick={() => void moveSelected("person")}
+                  >
+                    Chuyển sang Ảnh người
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={selected.size === 0 || moving !== null}
+                    loading={moving === "scenery"}
+                    onClick={() => void moveSelected("scenery")}
+                  >
+                    Chuyển sang Ảnh cảnh
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" onClick={stopSelecting}>
+                    <X aria-hidden />
+                    Hủy
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button type="button" variant="secondary" size="sm" className="w-fit" onClick={() => setSelecting(true)}>
+                <ListChecks aria-hidden />
+                Chọn nhiều để đổi loại
+              </Button>
+            )}
           </div>
 
           {filtered.length === 0 ? (
@@ -164,11 +273,35 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
                           <Pin className="size-3.5" aria-hidden />
                         </span>
                       ) : null}
+                      <span className="absolute right-2 bottom-2 rounded-full bg-night/80 px-2 py-0.5 text-caption font-semibold text-white">
+                        {MATERIAL_CATEGORY_LABEL[row.category]}
+                      </span>
                     </span>
                     <span className="line-clamp-2 px-2.5 pt-2 text-sm font-semibold text-ink transition-colors group-hover:text-brand-ink">
                       {row.title}
                     </span>
                   </Link>
+                  {selecting ? (
+                    <button
+                      type="button"
+                      aria-pressed={selected.has(row.id)}
+                      aria-label={`${selected.has(row.id) ? "Bỏ chọn" : "Chọn"} ảnh ${row.title}`}
+                      onClick={() => toggleSelected(row.id)}
+                      className={cn(
+                        "absolute inset-0 z-10 flex items-start justify-end p-2 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none focus-visible:ring-inset",
+                        selected.has(row.id) ? "bg-brand/15 ring-2 ring-brand ring-inset" : "bg-transparent",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "inline-flex size-7 items-center justify-center rounded-full border-2",
+                          selected.has(row.id) ? "border-brand bg-brand text-night" : "border-white bg-night/60",
+                        )}
+                      >
+                        {selected.has(row.id) ? <Check className="size-4" aria-hidden /> : null}
+                      </span>
+                    </button>
+                  ) : null}
 
                   <div className="flex flex-1 flex-col gap-1.5 px-2.5 pt-1.5 pb-2.5">
                     <div className="flex items-center gap-1.5">

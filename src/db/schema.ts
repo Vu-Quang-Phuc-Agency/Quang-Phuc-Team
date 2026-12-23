@@ -439,6 +439,7 @@ export const videoTasks = pgTable(
 export const contentStatus = pgEnum("content_status", ["draft", "published", "hidden"]);
 export const guideVideoKind = pgEnum("guide_video_kind", ["upload", "embed"]);
 export const materialFitMode = pgEnum("material_fit_mode", ["crop", "fit"]);
+export const materialCategory = pgEnum("material_category", ["person", "scenery"]);
 export const articleCategory = pgEnum("article_category", ["policy", "knowledge", "faq", "other"]);
 export const reportTargetType = pgEnum("report_target_type", ["guide", "material", "article", "skill", "other"]);
 export const reportStatus = pgEnum("report_status", ["open", "resolved"]);
@@ -482,6 +483,7 @@ export const materials = pgTable(
     processedFileId: uuid()
       .notNull()
       .references(() => files.id),
+    category: materialCategory().notNull().default("person"),
     fitMode: materialFitMode().notNull().default("crop"),
     cropPosition: integer().notNull().default(50),
     originalWidth: integer().notNull().default(0),
@@ -498,6 +500,7 @@ export const materials = pgTable(
   },
   (t) => [
     index("materials_status_published_idx").on(t.status, t.publishedAt),
+    index("materials_category_status_published_idx").on(t.category, t.status, t.publishedAt),
     index("materials_pinned_idx").on(t.isPinned),
     index("materials_uploaded_by_idx").on(t.uploadedBy),
     index("materials_original_file_idx").on(t.originalFileId),
@@ -705,6 +708,7 @@ export type VideoTaskStatus = (typeof videoTaskStatus.enumValues)[number];
 export type ContentStatus = (typeof contentStatus.enumValues)[number];
 export type GuideVideoKind = (typeof guideVideoKind.enumValues)[number];
 export type MaterialFitMode = (typeof materialFitMode.enumValues)[number];
+export type MaterialCategory = (typeof materialCategory.enumValues)[number];
 export type ArticleCategory = (typeof articleCategory.enumValues)[number];
 export type ReportTargetType = (typeof reportTargetType.enumValues)[number];
 export type ReportStatus = (typeof reportStatus.enumValues)[number];

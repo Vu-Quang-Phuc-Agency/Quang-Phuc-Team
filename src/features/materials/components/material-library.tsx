@@ -3,17 +3,25 @@ import { useQuery } from "@tanstack/react-query";
 import { Heart, Images, Pin } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { unwrap } from "@/lib/result";
 import { listFavoriteMaterialsAction, listMaterialsAction } from "../actions";
+import {
+  MATERIAL_CATEGORY_LABEL,
+  MATERIAL_CATEGORY_PARAM,
+  type MaterialCategory,
+  type MaterialCategoryFilter,
+} from "../schemas";
 import { FavoriteButton } from "./favorite-button";
 import { MaterialSaveSheet, useLongPress, type SaveTarget } from "./material-save-sheet";
 
 type Row = {
   id: string;
+  category: MaterialCategory;
   processedFileId: string;
   isPinned: boolean;
   isFavorite: boolean;
@@ -57,14 +65,48 @@ function Tile({ row, onLongPress }: { row: Row; onLongPress: (target: SaveTarget
   );
 }
 
-export function MaterialLibrary({ favoritesOnly = false }: { favoritesOnly?: boolean }) {
+export function MaterialLibrary({
+  favoritesOnly = false,
+  initialCategory = "all",
+}: {
+  favoritesOnly?: boolean;
+  initialCategory?: MaterialCategoryFilter;
+}) {
   const [target, setTarget] = useState<SaveTarget | null>(null);
   const query = useQuery({
     queryKey: ["materials", favoritesOnly ? "favorites" : "all"],
     queryFn: async () =>
       unwrap(await (favoritesOnly ? listFavoriteMaterialsAction({}) : listMaterialsAction({}))) as Row[],
   });
-  const rows = query.data ?? [];
+  const allRows = useMemo(() => query.data ?? [], [query.data]);
+
+  // The category is mirrored to the URL so a shared link or a reload keeps the same tab.
+  const [category, setCategory] = useState<MaterialCategoryFilter>(initialCategory);
+  const counts = useMemo(
+    () => ({
+      all: allRows.length,
+      person: allRows.filter((row) => row.category === "person").length,
+      scenery: allRows.filter((row) => row.category === "scenery").length,
+    }),
+    [allRows],
+  );
+  const rows = useMemo(
+    () => (category === "all" ? allRows : allRows.filter((row) => row.category === category)),
+    [allRows, category],
+  );
+  const categoryOptions = [
+    { value: "all" as const, label: `Tất cả (${counts.all})` },
+    { value: "person" as const, label: `${MATERIAL_CATEGORY_LABEL.person} (${counts.person})` },
+    { value: "scenery" as const, label: `${MATERIAL_CATEGORY_LABEL.scenery} (${counts.scenery})` },
+  ];
+
+  function changeCategory(next: MaterialCategoryFilter) {
+    setCategory(next);
+    const url = new URL(window.location.href);
+    if (next === "all") url.searchParams.delete("loai");
+    else url.searchParams.set("loai", MATERIAL_CATEGORY_PARAM[next]);
+    window.history.replaceState(null, "", url);
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -76,6 +118,14 @@ export function MaterialLibrary({ favoritesOnly = false }: { favoritesOnly?: boo
             : "Ảnh sưu tầm, sẵn sàng cho công việc sáng tạo. Giữ nhấn ảnh trên điện thoại để lưu."}
         </p>
       </div>
+
+      <SegmentedControl
+        label="Loại ảnh"
+        options={categoryOptions}
+        value={category}
+        onChange={changeCategory}
+        className="w-full max-w-md"
+      />
 
       {query.isPending ? (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
@@ -93,7 +143,13 @@ export function MaterialLibrary({ favoritesOnly = false }: { favoritesOnly?: boo
         <Card>
           <EmptyState
             icon={favoritesOnly ? Heart : Images}
-            text={favoritesOnly ? "Bạn chưa thả tim ảnh nào." : "Kho tư liệu đang được cập nhật."}
+            text={
+              allRows.length > 0
+                ? `Chưa có ${MATERIAL_CATEGORY_LABEL[category === "all" ? "person" : category].toLowerCase()} nào${favoritesOnly ? " trong mục yêu thích" : ""}.`
+                : favoritesOnly
+                  ? "Bạn chưa thả tim ảnh nào."
+                  : "Kho tư liệu đang được cập nhật."
+            }
           />
         </Card>
       ) : (
