@@ -7,14 +7,15 @@ import {
   ClipboardCheck,
   Clock3,
   Inbox,
+  Pencil,
   Search,
-  Send,
   UserCheck,
   UserX,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CredentialsPanel } from "@/components/credentials-panel";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,24 +26,21 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
+import { regionLabel } from "@/lib/creator-fields";
 import { formatDateTime, formatRelative } from "@/lib/format";
+import type { Result } from "@/lib/errors";
 import { unwrap } from "@/lib/result";
 import {
   approveApplicationAction,
   getApplicationAction,
   listApplicationsAction,
   rejectApplicationAction,
-  requestApplicationInfoAction,
   startReviewAction,
   updateApplicationNoteAction,
 } from "../actions";
-import {
-  APPLICATION_FIELD_LABEL,
-  APPLICATION_STATUS_LABEL,
-  APPLICATION_STATUS_VARIANT,
-  APPLICATION_UPDATE_FIELDS,
-  type ApplicationUpdateField,
-} from "../schemas";
+import { APPLICATION_STATUS_LABEL, APPLICATION_STATUS_VARIANT } from "../schemas";
+import { ApplicationEditForm } from "./application-edit-form";
+import { ApplicationSummary } from "./application-summary";
 
 type ApplicationStatus = keyof typeof APPLICATION_STATUS_LABEL;
 type StatusFilter = "all" | "open" | "APPROVED" | "REJECTED";
@@ -64,11 +62,12 @@ function matchesFilter(status: ApplicationStatus, filter: StatusFilter) {
 const REJECT_REASONS = [
   "Hồ sơ chưa phù hợp với nhu cầu hiện tại của team.",
   "Thông tin trong hồ sơ chưa đủ rõ ràng để xét duyệt.",
-  "Kinh nghiệm hiện tại chưa phù hợp với nhóm/bộ phận đã chọn.",
+  "Chưa xác minh được tài khoản CapCut trong hồ sơ.",
   "Đợt tuyển hiện tại đã đủ số lượng.",
 ];
 
-type Panel = "approve" | "reject" | "request" | null;
+type Panel = "approve" | "reject" | "edit" | null;
+type Credentials = { username: string; tempPassword: string };
 
 export function AdminApplicationList() {
   const queryClient = useQueryClient();
@@ -77,10 +76,18 @@ export function AdminApplicationList() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [actionMessage, setActionMessage] = useState("");
-  const [requestedFields, setRequestedFields] = useState<ApplicationUpdateField[] | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
+  /** Kept only while the sheet is open: the server never returns the password again. */
+  const [credentials, setCredentials] = useState<Credentials | null>(null);
+  const credentialsRef = useRef<HTMLDivElement>(null);
   const [internalNote, setInternalNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // The approve button sits far below: bring the one-time password into view once.
+  useEffect(() => {
+    if (credentials) credentialsRef.current?.scrollIntoView({ block: "center" });
+  }, [credentials]);
 
   const list = useQuery({
     queryKey: ["applications-admin"],
@@ -107,7 +114,7 @@ export function AdminApplicationList() {
     return rows.filter((row) => {
       if (!matchesFilter(row.status, filter)) return false;
       if (!needle) return true;
-      return [row.code, row.fullName, row.username, row.phone, row.capcutId].join(" ").toLowerCase().includes(needle);
+      return [row.code, row.fullName, row.phone, row.capcutId, row.capcutUid].join(" ").toLowerCase().includes(needle);
     });
   }, [rows, filter, q]);
 
@@ -115,13 +122,16 @@ export function AdminApplicationList() {
     setSelectedId(id);
     setPanel(null);
     setActionMessage("");
-    setRequestedFields(null);
+    setUsername(null);
+    setCredentials(null);
     setInternalNote(null);
     setError(null);
   }
 
   function closeDetail(open: boolean) {
-    if (!busy && !open) setSelectedId(null);
+    if (busy || open) return;
+    setSelectedId(null);
+    setCredentials(null);
   }
 
   async function refresh() {
@@ -132,10 +142,7 @@ export function AdminApplicationList() {
     ]);
   }
 
-  async function run(
-    action: () => Promise<{ ok: true } | { ok: false; error: { message: string; fields?: Record<string, string> } }>,
-    message: string,
-  ) {
+  async function run<T>(action: () => Promise<Result<T>>, message: string, onSuccess?: (data: T) => void) {
     setBusy(true);
     setError(null);
     try {
@@ -145,6 +152,7 @@ export function AdminApplicationList() {
         setError(fieldMessage ?? result.error.message);
         return;
       }
+      onSuccess?.(result.data);
       toast.success(message);
       setPanel(null);
       setActionMessage("");
@@ -157,7 +165,8 @@ export function AdminApplicationList() {
   }
 
   const data = detail.data;
-  const effectiveRequested = requestedFields ?? data?.requestedFields ?? [];
+  const isOpen = data ? matchesFilter(data.status, "open") : false;
+  const usernameValue = username ?? data?.suggestedUsername ?? "";
   const noteValue = internalNote ?? data?.internalNote ?? "";
 
   return (
@@ -180,7 +189,7 @@ export function AdminApplicationList() {
           <Input
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="Tìm theo mã, tên, tài khoản, SĐT hoặc CapCut ID"
+            placeholder="Tìm theo mã, tên, SĐT, CapCut ID hoặc UID"
             aria-label="Tìm hồ sơ"
             className="pl-12"
           />
@@ -231,11 +240,9 @@ export function AdminApplicationList() {
                       </Badge>
                       <span className="font-mono text-caption text-muted">{row.code}</span>
                     </div>
-                    <p className="mt-2 truncate text-sm font-semibold text-ink">
-                      {row.fullName} <span className="font-normal text-muted">@{row.username}</span>
-                    </p>
+                    <p className="mt-2 truncate text-sm font-semibold text-ink">{row.fullName}</p>
                     <p className="mt-0.5 truncate text-caption text-muted">
-                      {row.phone} · {row.capcutId ? `CapCut ${row.capcutId} · ` : ""}
+                      {row.phone} · CapCut {row.capcutId} · {regionLabel(row.region)} ·{" "}
                       {formatRelative(row.submittedAt)}
                     </p>
                   </div>
@@ -266,32 +273,52 @@ export function AdminApplicationList() {
               <span className="text-caption text-muted">Cập nhật {formatRelative(data.updatedAt)}</span>
             </div>
 
+            {credentials ? (
+              <div ref={credentialsRef}>
+                <CredentialsPanel {...credentials} profileReady />
+              </div>
+            ) : null}
+
             {data.adminMessage ? (
               <div className="rounded-md bg-surface/70 px-3 py-2 text-sm">
-                <p className="text-caption font-semibold text-muted">Lời nhắn đã gửi người đăng ký</p>
+                <p className="text-caption font-semibold text-muted">Lý do từ chối</p>
                 <p className="mt-1 whitespace-pre-line text-body">{data.adminMessage}</p>
               </div>
             ) : null}
 
-            <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
-              <Info label="Tên đăng nhập" value={`@${data.username}`} />
-              <Info label="Số điện thoại" value={data.phone} />
-              <Info label="Zalo" value={`${data.zaloName} · ${data.zaloPhone}`} />
-              <Info label="CapCut ID" value={data.capcutId || "Chưa cập nhật"} />
-              <Info label="TikTok" value={data.tiktok || "Chưa cập nhật"} />
-              <Info label="Email" value={data.contactEmail || "Không có"} />
-            </dl>
+            {panel === "edit" ? (
+              <ApplicationEditForm
+                id={data.id}
+                details={data}
+                onCancel={() => setPanel(null)}
+                onSaved={async () => {
+                  setUsername(null);
+                  await refresh();
+                  setPanel(null);
+                }}
+              />
+            ) : (
+              <>
+                <ApplicationSummary details={data} />
+                {isOpen ? (
+                  <Button type="button" variant="secondary" disabled={busy} onClick={() => setPanel("edit")}>
+                    <Pencil aria-hidden />
+                    Sửa thông tin
+                  </Button>
+                ) : null}
+              </>
+            )}
 
             {data.status === "APPROVED" && data.userId ? (
               <Button asChild variant="secondary" className="justify-start">
                 <Link href={`/admin/members/${data.userId}` as Route}>
                   <UserCheck aria-hidden />
-                  Mở hồ sơ thành viên
+                  Mở hồ sơ thành viên{data.memberUsername ? ` @${data.memberUsername}` : ""}
                 </Link>
               </Button>
             ) : null}
 
-            <div className="border-t border-line-soft pt-4">
+            <div className={isOpen || error ? "border-t border-line-soft pt-4" : "hidden"}>
               <div className="flex flex-wrap gap-2">
                 {data.status === "PENDING_APPROVAL" ? (
                   <Button
@@ -304,7 +331,7 @@ export function AdminApplicationList() {
                     Bắt đầu xem xét
                   </Button>
                 ) : null}
-                {data.status !== "APPROVED" && data.status !== "REJECTED" ? (
+                {isOpen && panel !== "edit" ? (
                   <>
                     <Button
                       type="button"
@@ -313,15 +340,6 @@ export function AdminApplicationList() {
                     >
                       <CheckCircle2 aria-hidden />
                       Duyệt hồ sơ
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => setPanel(panel === "request" ? null : "request")}
-                    >
-                      <Send aria-hidden />
-                      Yêu cầu bổ sung
                     </Button>
                     <Button
                       type="button"
@@ -340,19 +358,21 @@ export function AdminApplicationList() {
                 <div className="mt-3 rounded-md border border-line bg-surface/50 p-3">
                   <p className="text-sm font-semibold text-ink">Duyệt và tạo tài khoản</p>
                   <p className="mt-1 text-caption text-body">
-                    Hệ thống sẽ tạo tài khoản <strong>@{data.username}</strong> với mật khẩu người đăng ký đã đặt. Họ có
-                    thể đăng nhập ngay sau khi hồ sơ được duyệt.
+                    Hệ thống tạo tài khoản và một mật khẩu tạm, chỉ hiện một lần để bạn gửi qua Zalo. Hãy chắc chắn
+                    thông tin phía trên đã đúng.
                   </p>
-                  <Label htmlFor="approve-message" className="mt-3">
-                    Lời nhắn (không bắt buộc)
+                  <Label htmlFor="approve-username" className="mt-3">
+                    Tên đăng nhập
                   </Label>
-                  <Textarea
-                    id="approve-message"
-                    rows={3}
-                    value={actionMessage}
-                    maxLength={1_000}
-                    onChange={(event) => setActionMessage(event.target.value)}
-                    placeholder="Chào mừng bạn đến với team…"
+                  <Input
+                    id="approve-username"
+                    value={usernameValue}
+                    maxLength={32}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(event) => setUsername(event.target.value)}
                   />
                   <Button
                     type="button"
@@ -360,75 +380,14 @@ export function AdminApplicationList() {
                     loading={busy}
                     onClick={() =>
                       run(
-                        () => approveApplicationAction({ id: data.id, message: actionMessage }),
+                        () => approveApplicationAction({ id: data.id, username: usernameValue }),
                         "Đã duyệt hồ sơ và tạo tài khoản.",
+                        (created) => setCredentials({ username: created.username, tempPassword: created.tempPassword }),
                       )
                     }
                   >
                     <Check aria-hidden />
                     Xác nhận duyệt
-                  </Button>
-                </div>
-              ) : null}
-
-              {panel === "request" ? (
-                <div className="mt-3 rounded-md border border-line bg-surface/50 p-3">
-                  <p className="text-sm font-semibold text-ink">Yêu cầu bổ sung thông tin</p>
-                  <p className="mt-1 text-caption text-body">
-                    Người đăng ký chỉ có thể sửa các mục được chọn, sau đó hồ sơ chuyển lại “Đang xem xét”.
-                  </p>
-                  <fieldset className="mt-3">
-                    <legend className="mb-2 text-sm font-semibold text-ink">Thông tin cần bổ sung</legend>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {APPLICATION_UPDATE_FIELDS.map((field) => (
-                        <label key={field} className="flex items-center gap-2 text-sm text-body">
-                          <input
-                            type="checkbox"
-                            className="size-4 accent-[var(--color-brand-strong)]"
-                            checked={effectiveRequested.includes(field)}
-                            onChange={() =>
-                              setRequestedFields(
-                                effectiveRequested.includes(field)
-                                  ? effectiveRequested.filter((item) => item !== field)
-                                  : [...effectiveRequested, field],
-                              )
-                            }
-                          />
-                          {APPLICATION_FIELD_LABEL[field]}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                  <Label htmlFor="request-message" className="mt-3">
-                    Nội dung cần bổ sung
-                  </Label>
-                  <Textarea
-                    id="request-message"
-                    rows={3}
-                    value={actionMessage}
-                    maxLength={1_000}
-                    onChange={(event) => setActionMessage(event.target.value)}
-                    placeholder="Ví dụ: Em gửi lại số Zalo đang dùng và bổ sung link sản phẩm đã làm."
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="mt-3 w-full"
-                    loading={busy}
-                    onClick={() =>
-                      run(
-                        () =>
-                          requestApplicationInfoAction({
-                            id: data.id,
-                            requestedFields: effectiveRequested,
-                            message: actionMessage,
-                          }),
-                        "Đã gửi yêu cầu bổ sung.",
-                      )
-                    }
-                  >
-                    <Send aria-hidden />
-                    Gửi yêu cầu
                   </Button>
                 </div>
               ) : null}
@@ -444,7 +403,7 @@ export function AdminApplicationList() {
                     ))}
                   </div>
                   <Label htmlFor="reject-message" className="mt-3">
-                    Lý do gửi người đăng ký
+                    Lý do từ chối
                   </Label>
                   <Textarea
                     id="reject-message"
@@ -452,7 +411,7 @@ export function AdminApplicationList() {
                     value={actionMessage}
                     maxLength={1_000}
                     onChange={(event) => setActionMessage(event.target.value)}
-                    placeholder="Nêu rõ lý do để người đăng ký hiểu và có thể thử lại sau."
+                    placeholder="Lưu trong hồ sơ. Bạn báo lại cho người đăng ký qua Zalo."
                   />
                   <Button
                     type="button"
@@ -477,7 +436,7 @@ export function AdminApplicationList() {
             </div>
 
             <div className="border-t border-line-soft pt-4">
-              <Label htmlFor="internal-note">Ghi chú nội bộ (người đăng ký không thấy)</Label>
+              <Label htmlFor="internal-note">Ghi chú nội bộ</Label>
               <Textarea
                 id="internal-note"
                 rows={3}
@@ -519,15 +478,6 @@ export function AdminApplicationList() {
           </div>
         ) : null}
       </Sheet>
-    </div>
-  );
-}
-
-function Info({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-muted">{label}</dt>
-      <dd className="mt-0.5 font-medium break-words text-ink">{value}</dd>
     </div>
   );
 }

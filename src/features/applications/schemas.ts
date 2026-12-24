@@ -1,10 +1,16 @@
 import { z } from "zod";
-import { parseTikTokHandle } from "@/lib/tiktok-link";
+import {
+  requiredBirthDate,
+  requiredCapcutId,
+  requiredCapcutUid,
+  requiredPhone,
+  requiredRegion,
+} from "@/lib/creator-fields";
+import { usernameSchema } from "@/lib/username";
 
 export const APPLICATION_STATUS_LABEL = {
   PENDING_APPROVAL: "Chờ duyệt",
   UNDER_REVIEW: "Đang xem xét",
-  NEED_MORE_INFO: "Cần bổ sung",
   APPROVED: "Đã duyệt",
   REJECTED: "Từ chối",
 } as const;
@@ -12,109 +18,66 @@ export const APPLICATION_STATUS_LABEL = {
 export const APPLICATION_STATUS_VARIANT = {
   PENDING_APPROVAL: "warning",
   UNDER_REVIEW: "brand",
-  NEED_MORE_INFO: "warning",
   APPROVED: "success",
   REJECTED: "danger",
 } as const;
 
-export const APPLICATION_UPDATE_FIELDS = [
+/** Creator identity collected by the public form and editable by admins until approval. */
+export const applicationDetailsSchema = z.object({
+  fullName: z.string().trim().min(2, "Hãy nhập họ và tên.").max(80, "Họ và tên tối đa 80 ký tự."),
+  phone: requiredPhone,
+  capcutId: requiredCapcutId,
+  capcutUid: requiredCapcutUid,
+  birthDate: requiredBirthDate,
+  region: requiredRegion,
+  contactEmail: z
+    .string()
+    .trim()
+    .min(1, "Hãy nhập email liên hệ.")
+    .max(120, "Email tối đa 120 ký tự.")
+    .refine((value) => value === "" || z.email().safeParse(value).success, "Email chưa đúng định dạng."),
+});
+
+export type ApplicationDetails = z.output<typeof applicationDetailsSchema>;
+export type ApplicationField = keyof ApplicationDetails;
+
+/** Display order for the form, the confirmation step and the admin view. */
+export const APPLICATION_FIELDS = [
   "fullName",
   "phone",
-  "zaloPhone",
-  "zaloName",
-  "contactEmail",
   "capcutId",
-  "tiktok",
-] as const;
+  "capcutUid",
+  "birthDate",
+  "region",
+  "contactEmail",
+] as const satisfies readonly ApplicationField[];
 
-export type ApplicationUpdateField = (typeof APPLICATION_UPDATE_FIELDS)[number];
-
-export const APPLICATION_FIELD_LABEL: Record<ApplicationUpdateField, string> = {
+export const APPLICATION_FIELD_LABEL: Record<ApplicationField, string> = {
   fullName: "Họ và tên",
-  phone: "Số điện thoại",
-  zaloPhone: "Số Zalo",
-  zaloName: "Tên Zalo",
-  contactEmail: "Email liên hệ",
+  phone: "Số điện thoại (Zalo)",
   capcutId: "CapCut ID",
-  tiktok: "TikTok",
+  capcutUid: "CapCut UID",
+  birthDate: "Ngày tháng năm sinh",
+  region: "Khu vực đang ở",
+  contactEmail: "Email liên hệ",
 };
 
-const email = z
-  .string()
-  .trim()
-  .max(120, "Email tối đa 120 ký tự.")
-  .refine((value) => value === "" || z.email().safeParse(value).success, "Email chưa đúng định dạng.")
-  .default("");
+export const createApplicationSchema = applicationDetailsSchema.extend({
+  confirmed: z.boolean().refine((value) => value, "Bạn cần xác nhận thông tin là chính xác."),
+  agreed: z.boolean().refine((value) => value, "Bạn cần đồng ý cho ban quản trị xử lý hồ sơ."),
+  website: z.string().max(200),
+});
 
-const phone = z
-  .string()
-  .trim()
-  .min(8, "Số điện thoại cần ít nhất 8 chữ số.")
-  .max(20, "Số điện thoại tối đa 20 ký tự.")
-  .regex(/^[+0-9().\s-]+$/, "Số điện thoại chỉ gồm số và ký tự + ( ) . -");
-
-const password = z
-  .string()
-  .min(8, "Mật khẩu cần ít nhất 8 ký tự.")
-  .max(100, "Mật khẩu tối đa 100 ký tự.")
-  .regex(/[A-Za-z]/, "Mật khẩu cần ít nhất một chữ cái.")
-  .regex(/\d/, "Mật khẩu cần ít nhất một chữ số.");
-
-const username = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(3, "Tên đăng nhập cần ít nhất 3 ký tự.")
-  .max(32, "Tên đăng nhập tối đa 32 ký tự.")
-  .regex(/^[a-z0-9._]+$/, "Tên đăng nhập chỉ gồm chữ thường, số, dấu chấm và gạch dưới.");
-
-const capcutId = z
-  .string()
-  .trim()
-  .min(1, "Hãy nhập CapCut ID.")
-  .max(50, "CapCut ID tối đa 50 ký tự.")
-  .regex(/^[A-Za-z0-9@._-]*$/, "CapCut ID chỉ gồm chữ, số, @, dấu chấm, gạch dưới hoặc gạch ngang.");
-
-const tiktok = z
-  .string()
-  .trim()
-  .min(1, "Hãy nhập link TikTok.")
-  .max(300, "Link TikTok quá dài.")
-  .refine(
-    (value) => parseTikTokHandle(value) !== null,
-    "Link TikTok không hợp lệ (vd: https://www.tiktok.com/@tenkenh).",
-  );
-
-export const createApplicationSchema = z
-  .object({
-    username,
-    password,
-    confirmPassword: z.string(),
-    fullName: z.string().trim().min(2, "Hãy nhập họ và tên.").max(120, "Họ và tên tối đa 120 ký tự."),
-    phone,
-    zaloPhone: phone,
-    zaloName: z.string().trim().min(2, "Hãy nhập tên Zalo.").max(80, "Tên Zalo tối đa 80 ký tự."),
-    contactEmail: email,
-    capcutId,
-    tiktok,
-    confirmed: z.boolean().refine((value) => value, "Bạn cần xác nhận thông tin là chính xác."),
-    agreed: z.boolean().refine((value) => value, "Bạn cần đồng ý cho ban quản trị xử lý hồ sơ."),
-    website: z.string().max(200).optional().default(""),
-  })
-  .superRefine((value, ctx) => {
-    if (value.password !== value.confirmPassword) {
-      ctx.addIssue({ code: "custom", path: ["confirmPassword"], message: "Mật khẩu nhập lại chưa khớp." });
-    }
-  });
-
-export type CreateApplicationInput = z.input<typeof createApplicationSchema>;
+export type CreateApplicationInput = z.output<typeof createApplicationSchema>;
 
 export const applicationListSchema = z.object({
-  status: z.enum(["all", "PENDING_APPROVAL", "UNDER_REVIEW", "NEED_MORE_INFO", "APPROVED", "REJECTED"]).default("all"),
+  status: z.enum(["all", "PENDING_APPROVAL", "UNDER_REVIEW", "APPROVED", "REJECTED"]).default("all"),
   q: z.string().trim().max(100).default(""),
 });
 
 export const applicationIdSchema = z.object({ id: z.uuid() });
+
+export const updateApplicationSchema = applicationDetailsSchema.extend({ id: z.uuid() });
 
 export const adminNoteSchema = z.object({
   id: z.uuid(),
@@ -123,22 +86,9 @@ export const adminNoteSchema = z.object({
 
 export const startReviewSchema = z.object({ id: z.uuid() });
 
-export const approveApplicationSchema = z.object({
-  id: z.uuid(),
-  message: z.string().trim().max(1_000, "Lời nhắn tối đa 1000 ký tự.").default(""),
-});
+export const approveApplicationSchema = z.object({ id: z.uuid(), username: usernameSchema });
 
 export const rejectApplicationSchema = z.object({
   id: z.uuid(),
   message: z.string().trim().min(10, "Hãy nêu lý do từ chối ít nhất 10 ký tự.").max(1_000, "Lý do tối đa 1000 ký tự."),
-});
-
-export const requestInfoSchema = z.object({
-  id: z.uuid(),
-  requestedFields: z.array(z.enum(APPLICATION_UPDATE_FIELDS)).min(1, "Hãy chọn ít nhất một thông tin cần bổ sung."),
-  message: z
-    .string()
-    .trim()
-    .min(10, "Hãy ghi rõ nội dung cần bổ sung, ít nhất 10 ký tự.")
-    .max(1_000, "Lời nhắn tối đa 1000 ký tự."),
 });

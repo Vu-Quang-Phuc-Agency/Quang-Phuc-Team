@@ -2,8 +2,6 @@
 
 export type ThongtinMode = "registration" | "feedback";
 
-export type ThongtinOptionalField = "email";
-
 export type ThongtinFormSettings = {
   mode: ThongtinMode;
   registrationEnabled: boolean;
@@ -12,7 +10,6 @@ export type ThongtinFormSettings = {
   registrationSuccessMessage: string;
   feedbackIntro: string;
   feedbackSuccessMessage: string;
-  optionalFields: Record<ThongtinOptionalField, boolean>;
 };
 
 export const DEFAULT_FORM_SETTINGS: ThongtinFormSettings = {
@@ -20,15 +17,11 @@ export const DEFAULT_FORM_SETTINGS: ThongtinFormSettings = {
   registrationEnabled: true,
   feedbackEnabled: true,
   registrationIntro:
-    "Điền thông tin để gửi hồ sơ tham gia Agency Quang Phúc. Ban quản trị sẽ xem xét và phản hồi qua mã hồ sơ.",
-  registrationSuccessMessage: "Hồ sơ đã được gửi thành công. Ban quản trị sẽ xem xét và thông báo kết quả cho bạn.",
+    "Điền thông tin để gửi hồ sơ tham gia Agency Quang Phúc. Ban quản trị sẽ kiểm tra và gửi tài khoản cho bạn qua Zalo.",
+  registrationSuccessMessage:
+    "Hồ sơ đã được gửi thành công. Ban quản trị sẽ kiểm tra và gửi tài khoản cho bạn qua Zalo.",
   feedbackIntro: "Chia sẻ góp ý, báo lỗi hoặc đề xuất của bạn để ban quản trị xử lý nhanh hơn.",
   feedbackSuccessMessage: "Góp ý đã được gửi. Cảm ơn bạn đã dành thời gian chia sẻ.",
-  optionalFields: { email: true },
-};
-
-export const OPTIONAL_FIELD_LABELS: Record<ThongtinOptionalField, string> = {
-  email: "Email liên hệ",
 };
 
 export const MODE_LABELS: Record<ThongtinMode, string> = {
@@ -49,10 +42,6 @@ function flag(value: unknown, fallback: boolean): boolean {
 /** Tolerates partial/legacy settings rows and keeps values within safe bounds. */
 export function normalizeThongtinSettings(value: unknown): ThongtinFormSettings {
   const input = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-  const optional =
-    input.optionalFields && typeof input.optionalFields === "object"
-      ? (input.optionalFields as Record<string, unknown>)
-      : {};
 
   return {
     mode: input.mode === "feedback" ? "feedback" : "registration",
@@ -66,8 +55,5 @@ export function normalizeThongtinSettings(value: unknown): ThongtinFormSettings 
     ),
     feedbackIntro: text(input.feedbackIntro, DEFAULT_FORM_SETTINGS.feedbackIntro),
     feedbackSuccessMessage: text(input.feedbackSuccessMessage, DEFAULT_FORM_SETTINGS.feedbackSuccessMessage, 1_000),
-    optionalFields: {
-      email: flag(optional.email, true),
-    },
   };
 }

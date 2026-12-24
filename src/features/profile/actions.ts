@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { files, tiktokChannels, users } from "@/db/schema";
 import { action } from "@/lib/action";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/realtime";
 import {
@@ -44,6 +45,9 @@ export const updateOwnProfile = action({
         contactEmail: input.contactEmail?.trim() ? input.contactEmail.trim() : null,
         facebookUrl: input.facebookUrl?.trim() ? input.facebookUrl.trim() : null,
         capcutId: input.capcutId?.trim() ? input.capcutId.trim() : null,
+        // Omitted fields stay untouched; an empty value clears them.
+        birthDate: input.birthDate === undefined ? undefined : input.birthDate || null,
+        region: input.region === undefined ? undefined : input.region || null,
       })
       .where(eq(users.id, user.id));
     await emit("member.updated", { id: user.id });
@@ -69,22 +73,28 @@ export const completeProfile = action({
       image = `/api/files/${avatarFileId}`;
     }
 
-    const handle = parseTikTokHandle(input.tiktok);
-    if (!handle) {
+    // TikTok is optional here; more channels can be added later on the profile page.
+    const handle = input.tiktok ? parseTikTokHandle(input.tiktok) : null;
+    if (input.tiktok && !handle) {
       throw new AppError("VALIDATION_ERROR", "Link TikTok không hợp lệ.", {
         tiktok: "Link TikTok không hợp lệ.",
       });
     }
 
-    const [existing] = await db
-      .select({ id: tiktokChannels.id })
-      .from(tiktokChannels)
-      .where(and(eq(tiktokChannels.userId, user.id), eq(tiktokChannels.username, handle)))
-      .limit(1);
-    const profile = existing ? null : await fetchTikTokProfile(handle).catch(() => null);
+    const [existing] = handle
+      ? await db
+          .select({ id: tiktokChannels.id })
+          .from(tiktokChannels)
+          .where(and(eq(tiktokChannels.userId, user.id), eq(tiktokChannels.username, handle)))
+          .limit(1)
+      : [];
+    const profile = handle && !existing ? await fetchTikTokProfile(handle).catch(() => null) : null;
 
-    await db.transaction(async (tx) => {
-      if (!existing) {
+    // A UID already set by an admin wins over whatever the browser sends.
+    const capcutUid = user.capcutUid || input.capcutUid;
+
+    const save = db.transaction(async (tx) => {
+      if (handle && !existing) {
         await tx
           .insert(tiktokChannels)
           .values({
@@ -103,11 +113,21 @@ export const completeProfile = action({
           contactEmail: input.contactEmail?.trim() ? input.contactEmail.trim() : null,
           facebookUrl: input.facebookUrl?.trim() ? input.facebookUrl.trim() : null,
           capcutId: input.capcutId.trim(),
+          capcutUid,
+          birthDate: input.birthDate,
+          region: input.region,
           ...(image ? { image } : {}),
           mustCompleteProfile: false,
         })
         .where(eq(users.id, user.id));
     });
+    try {
+      await save;
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const message = "CapCut UID này đã được dùng. Hãy kiểm tra lại hoặc liên hệ ban quản trị.";
+      throw new AppError("CONFLICT", message, { capcutUid: message });
+    }
 
     await emit("member.updated", { id: user.id });
     return { id: user.id, image };

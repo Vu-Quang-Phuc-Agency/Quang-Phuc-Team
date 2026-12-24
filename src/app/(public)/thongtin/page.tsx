@@ -61,9 +61,15 @@ export default async function ThongTinPage() {
   const open = isRegistration ? settings.registrationEnabled : settings.feedbackEnabled;
   const steps = isRegistration
     ? [
-        { title: "Gửi hồ sơ", text: "Điền thông tin và đặt mật khẩu cho tài khoản tương lai." },
-        { title: "Ban quản trị xem xét", text: "Hồ sơ được kiểm tra thủ công. Có thể được yêu cầu bổ sung." },
-        { title: "Duyệt và đăng nhập", text: "Khi được duyệt, tài khoản được kích hoạt để bạn đăng nhập." },
+        { title: "Gửi hồ sơ", text: "Điền đầy đủ thông tin và kiểm tra kỹ trước khi gửi." },
+        {
+          title: "Ban quản trị xem xét",
+          text: "Hồ sơ được kiểm tra thủ công. Nếu có mục chưa rõ, ban quản trị sẽ nhắn bạn qua Zalo.",
+        },
+        {
+          title: "Nhận tài khoản",
+          text: "Khi được duyệt, bạn nhận tài khoản qua Zalo và đổi mật khẩu ở lần đăng nhập đầu.",
+        },
       ]
     : [
         { title: "Gửi góp ý", text: "Mô tả vấn đề, kèm ảnh hoặc tệp nếu cần." },
@@ -198,7 +204,7 @@ export default async function ThongTinPage() {
                 <>
                   <li className="flex gap-2.5">
                     <LockKeyhole className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
-                    Hồ sơ chưa duyệt chưa thể đăng nhập.
+                    Tài khoản chỉ được tạo sau khi hồ sơ được duyệt.
                   </li>
                   <li className="flex gap-2.5">
                     <Clock3 className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />

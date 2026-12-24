@@ -3,7 +3,16 @@ import { KeyRound } from "lucide-react";
 import { CopyButton } from "@/components/ui/copy-button";
 
 /** Shows a temporary password exactly once. The admin copies it and sends it to the member. */
-export function CredentialsPanel({ username, tempPassword }: { username: string; tempPassword: string }) {
+export function CredentialsPanel({
+  username,
+  tempPassword,
+  profileReady = false,
+}: {
+  username: string;
+  tempPassword: string;
+  /** The profile already came from an application, so the member only changes the password. */
+  profileReady?: boolean;
+}) {
   const text = `Tên đăng nhập: ${username}\nMật khẩu tạm: ${tempPassword}`;
   return (
     <div className="rounded-lg border border-brand/20 bg-brand-tint p-4 shadow-soft">
@@ -15,8 +24,8 @@ export function CredentialsPanel({ username, tempPassword }: { username: string;
           <p className="text-sm font-semibold text-ink">Thông tin đăng nhập</p>
         </div>
         <p className="text-sm text-body">
-          Gửi thông tin này cho thành viên. Mật khẩu chỉ hiện một lần. Lần đầu đăng nhập, họ sẽ tự đổi mật khẩu và hoàn
-          thiện hồ sơ (ảnh, SĐT, ID CapCut, link TikTok).
+          Gửi thông tin này cho thành viên. Mật khẩu chỉ hiện một lần. Lần đầu đăng nhập, họ sẽ tự đổi mật khẩu
+          {profileReady ? "; thông tin hồ sơ đã có sẵn." : " và hoàn thiện hồ sơ."}
         </p>
         <dl className="flex flex-col divide-y divide-line rounded-md bg-card px-3 py-1 text-sm">
           <div className="flex items-center justify-between gap-3 py-2">

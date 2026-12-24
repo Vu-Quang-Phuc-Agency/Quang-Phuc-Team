@@ -7,6 +7,9 @@ const validProfile = {
   name: "Minh Anh",
   phone: "0901234567",
   capcutId: "capcut-01",
+  capcutUid: "7234567890123456789",
+  birthDate: "2003-05-21",
+  region: "south",
   tiktok: "https://www.tiktok.com/@minhanh",
   contactEmail: "",
   facebookUrl: "",
@@ -19,12 +22,15 @@ describe("completeProfileSchema", () => {
     expect(completeProfileSchema.safeParse({ ...validProfile, tiktok: "@minhanh" }).success).toBe(true);
   });
 
-  it("requires phone, CapCut ID and TikTok but not an avatar", () => {
+  it("requires the creator fields but not an avatar or TikTok", () => {
     expect(completeProfileSchema.safeParse({ ...validProfile, avatarFileId: "" }).success).toBe(true);
     expect(completeProfileSchema.safeParse({ ...validProfile, avatarFileId: undefined }).success).toBe(true);
     expect(completeProfileSchema.safeParse({ ...validProfile, phone: "" }).success).toBe(false);
     expect(completeProfileSchema.safeParse({ ...validProfile, capcutId: "" }).success).toBe(false);
-    expect(completeProfileSchema.safeParse({ ...validProfile, tiktok: "" }).success).toBe(false);
+    expect(completeProfileSchema.safeParse({ ...validProfile, capcutUid: "" }).success).toBe(false);
+    expect(completeProfileSchema.safeParse({ ...validProfile, birthDate: "" }).success).toBe(false);
+    expect(completeProfileSchema.safeParse({ ...validProfile, region: "" }).success).toBe(false);
+    expect(completeProfileSchema.safeParse({ ...validProfile, tiktok: "" }).success).toBe(true);
   });
 
   it("rejects a malformed avatar file ID", () => {
@@ -42,6 +48,10 @@ describe("completeProfileSchema", () => {
 });
 
 describe("updateOwnProfileSchema contact fields", () => {
+  it("never lets a member change their own CapCut UID", () => {
+    expect(updateOwnProfileSchema.parse({ name: "Minh Anh", capcutUid: "123" })).not.toHaveProperty("capcutUid");
+  });
+
   it("accepts empty contact fields", () => {
     const parsed = updateOwnProfileSchema.parse({
       name: "Minh Anh",

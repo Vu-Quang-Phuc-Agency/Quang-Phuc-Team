@@ -1,31 +1,17 @@
 import { z } from "zod";
+import {
+  optionalBirthDate,
+  optionalCapcutId,
+  optionalCapcutUid,
+  optionalPhone,
+  optionalRegion,
+} from "@/lib/creator-fields";
+import { usernameSchema } from "@/lib/username";
 
 export const MEMBER_STATUSES = ["active", "paused", "left"] as const;
 /** "active" means not locked; work status (paused / left) shows on each row instead. */
 export const LIST_FILTERS = ["all", "active", "banned"] as const;
 export const MEMBER_SORTS = ["name", "newest", "online"] as const;
-
-const username = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(3, "Tên đăng nhập có ít nhất 3 ký tự.")
-  .max(32, "Tên đăng nhập tối đa 32 ký tự.")
-  .regex(/^[a-z0-9._]+$/, "Chỉ dùng chữ không dấu, số, dấu chấm hoặc gạch dưới.");
-
-const phone = z
-  .string()
-  .trim()
-  .max(20, "Số điện thoại quá dài.")
-  .regex(/^[0-9+\s.-]*$/, "Số điện thoại chỉ gồm số.")
-  .optional();
-
-const capcutId = z
-  .string()
-  .trim()
-  .max(50, "ID CapCut tối đa 50 ký tự.")
-  .regex(/^[A-Za-z0-9@._-]*$/, "ID CapCut chỉ gồm chữ, số, @, dấu chấm, gạch dưới hoặc gạch ngang.")
-  .optional();
 
 const contactEmail = z
   .string()
@@ -45,12 +31,15 @@ const facebookUrl = z
   .optional();
 
 export const createMemberSchema = z.object({
-  username,
+  username: usernameSchema,
   name: z.string().trim().max(80, "Họ tên tối đa 80 ký tự.").optional(),
-  phone,
+  phone: optionalPhone,
   contactEmail,
   facebookUrl,
-  capcutId,
+  capcutId: optionalCapcutId,
+  capcutUid: optionalCapcutUid,
+  birthDate: optionalBirthDate,
+  region: optionalRegion,
   role: z.enum(["member", "admin"]).default("member"),
 });
 export type CreateMemberInput = z.input<typeof createMemberSchema>;
@@ -82,10 +71,13 @@ export const memberIdSchema = z.object({ id: z.uuid() });
 export const updateMemberSchema = z.object({
   id: z.uuid(),
   name: z.string().trim().min(1, "Hãy nhập họ tên.").max(80).optional(),
-  phone,
+  phone: optionalPhone,
   contactEmail,
   facebookUrl,
-  capcutId,
+  capcutId: optionalCapcutId,
+  capcutUid: optionalCapcutUid,
+  birthDate: optionalBirthDate,
+  region: optionalRegion,
   joinedAt: z
     .string()
     .trim()

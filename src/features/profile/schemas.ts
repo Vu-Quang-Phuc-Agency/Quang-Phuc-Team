@@ -1,4 +1,15 @@
 import { z } from "zod";
+import {
+  optionalBirthDate,
+  optionalCapcutId,
+  optionalPhone,
+  optionalRegion,
+  requiredBirthDate,
+  requiredCapcutId,
+  requiredCapcutUid,
+  requiredPhone,
+  requiredRegion,
+} from "@/lib/creator-fields";
 import { parseTikTokHandle } from "@/lib/tiktok-link";
 
 const contactEmail = z
@@ -18,46 +29,25 @@ const facebookUrl = z
   )
   .optional();
 
+/** CapCut UID is deliberately absent: only admins change it (docs/01-scope.md M2). */
 export const updateOwnProfileSchema = z.object({
   name: z.string().trim().min(1, "Hãy nhập họ tên.").max(80, "Họ tên tối đa 80 ký tự."),
-  phone: z
-    .string()
-    .trim()
-    .max(20)
-    .regex(/^[0-9+\s.-]*$/, "Số điện thoại chỉ gồm số.")
-    .optional(),
+  phone: optionalPhone,
   contactEmail,
   facebookUrl,
-  capcutId: z
-    .string()
-    .trim()
-    .max(50, "ID CapCut tối đa 50 ký tự.")
-    .regex(/^[A-Za-z0-9@._-]*$/, "ID CapCut chỉ gồm chữ, số, @, dấu chấm, gạch dưới hoặc gạch ngang.")
-    .optional(),
+  capcutId: optionalCapcutId,
+  birthDate: optionalBirthDate,
+  region: optionalRegion,
 });
 
 export type UpdateOwnProfileInput = z.input<typeof updateOwnProfileSchema>;
 
-const requiredPhone = z
-  .string()
-  .trim()
-  .min(8, "Hãy nhập số điện thoại.")
-  .max(20, "Số điện thoại quá dài.")
-  .regex(/^[0-9+\s.-]*$/, "Số điện thoại chỉ gồm số.");
-
-const requiredCapcutId = z
-  .string()
-  .trim()
-  .min(1, "Hãy nhập ID CapCut.")
-  .max(50, "ID CapCut tối đa 50 ký tự.")
-  .regex(/^[A-Za-z0-9@._-]*$/, "ID CapCut chỉ gồm chữ, số, @, dấu chấm, gạch dưới hoặc gạch ngang.");
-
 const tiktokProfile = z
   .string()
   .trim()
-  .min(1, "Hãy nhập link TikTok.")
   .max(300, "Link TikTok quá dài.")
-  .refine((value) => parseTikTokHandle(value) !== null, "Link TikTok không hợp lệ.");
+  .refine((value) => value === "" || parseTikTokHandle(value) !== null, "Link TikTok không hợp lệ.")
+  .optional();
 
 const optionalAvatarFileId = z
   .string()
@@ -69,6 +59,9 @@ export const completeProfileSchema = z.object({
   name: z.string().trim().min(1, "Hãy nhập họ tên.").max(80, "Họ tên tối đa 80 ký tự."),
   phone: requiredPhone,
   capcutId: requiredCapcutId,
+  capcutUid: requiredCapcutUid,
+  birthDate: requiredBirthDate,
+  region: requiredRegion,
   tiktok: tiktokProfile,
   contactEmail,
   facebookUrl,

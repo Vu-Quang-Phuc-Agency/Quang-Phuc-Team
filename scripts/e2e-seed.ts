@@ -4,11 +4,11 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { memberApplications, users } from "@/db/schema";
 import { auth, toSyntheticEmail } from "@/lib/auth";
-import { E2E_ACCOUNTS, E2E_APPLICATION_USERNAMES, E2E_PASSWORD } from "../e2e/credentials";
+import { E2E_ACCOUNTS, E2E_APPLICANT, E2E_PASSWORD } from "../e2e/credentials";
 import { prepareThongtinFormSettings, removeE2eFeedback } from "../e2e/cleanup-data";
 import { assertSafeE2eDatabase } from "../e2e/db-guard";
 
@@ -34,9 +34,9 @@ function parseCookie(header: string) {
 
 async function main() {
   assertSafeE2eDatabase();
-  const usernames = [...E2E_ACCOUNTS.map((account) => account.username), ...E2E_APPLICATION_USERNAMES];
+  const usernames = [...E2E_ACCOUNTS.map((account) => account.username), E2E_APPLICANT.username];
   await db.delete(users).where(inArray(users.username, usernames));
-  await db.delete(memberApplications).where(inArray(memberApplications.username, E2E_APPLICATION_USERNAMES));
+  await db.delete(memberApplications).where(eq(memberApplications.capcutId, E2E_APPLICANT.capcutId));
   await removeE2eFeedback();
   await prepareThongtinFormSettings();
 

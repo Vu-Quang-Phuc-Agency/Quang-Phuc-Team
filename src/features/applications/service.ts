@@ -1,69 +1,90 @@
 import "server-only";
-import { and, asc, desc, eq, ilike, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, like, ne, or, sql } from "drizzle-orm";
 import { auth, toSyntheticEmail, type SessionUser } from "@/lib/auth";
 import { db } from "@/db";
-import {
-  memberApplicationEvents,
-  memberApplications,
-  tiktokChannels,
-  users,
-  type MemberApplicationStatus,
-} from "@/db/schema";
+import { memberApplicationEvents, memberApplications, users, type MemberApplicationStatus } from "@/db/schema";
 import { writeAudit } from "@/lib/audit";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { AppError } from "@/lib/errors";
 import { getThongtinFormSettings } from "@/lib/form-settings";
 import { notifyAdmins, notifyUsers } from "@/lib/notify";
-import { hashPassword } from "@/lib/password";
+import { generateTempPassword, hashPassword } from "@/lib/password";
 import { generatePublicCode } from "@/lib/public-code";
 import { emit } from "@/lib/realtime";
-import { parseTikTokHandle } from "@/lib/tiktok-link";
-import { APPLICATION_UPDATE_FIELDS, type ApplicationUpdateField, type CreateApplicationInput } from "./schemas";
+import { suggestUsername, usernameBase } from "@/lib/username";
+import { applicationFieldValue } from "./format";
+import {
+  APPLICATION_FIELD_LABEL,
+  APPLICATION_FIELDS,
+  type ApplicationDetails,
+  type CreateApplicationInput,
+} from "./schemas";
 
-const SAFE_COLUMNS = {
-  id: memberApplications.id,
-  code: memberApplications.code,
-  userId: memberApplications.userId,
-  username: memberApplications.username,
+const OPEN_STATUSES = ["PENDING_APPROVAL", "UNDER_REVIEW"] as const satisfies readonly MemberApplicationStatus[];
+
+function isOpen(status: MemberApplicationStatus): boolean {
+  return (OPEN_STATUSES as readonly MemberApplicationStatus[]).includes(status);
+}
+
+const DETAIL_COLUMNS = {
   fullName: memberApplications.fullName,
   phone: memberApplications.phone,
-  zaloPhone: memberApplications.zaloPhone,
-  zaloName: memberApplications.zaloName,
-  contactEmail: memberApplications.contactEmail,
   capcutId: memberApplications.capcutId,
-  tiktok: memberApplications.tiktok,
-  status: memberApplications.status,
-  adminMessage: memberApplications.adminMessage,
-  requestedFields: memberApplications.requestedFields,
-  submittedAt: memberApplications.submittedAt,
-  reviewedAt: memberApplications.reviewedAt,
-  createdAt: memberApplications.createdAt,
-  updatedAt: memberApplications.updatedAt,
+  capcutUid: memberApplications.capcutUid,
+  birthDate: memberApplications.birthDate,
+  region: memberApplications.region,
+  contactEmail: memberApplications.contactEmail,
 } as const;
-
-function normalizeTikTokProfile(value: string): string {
-  const handle = parseTikTokHandle(value);
-  return handle ? `https://www.tiktok.com/@${handle}` : value.trim();
-}
 
 function escapeLike(value: string): string {
   return value.replace(/[%_\\]/g, "\\$&");
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && current; depth += 1) {
-    if (typeof current === "object" && "code" in current && (current as { code?: unknown }).code === "23505")
-      return true;
-    current = typeof current === "object" && "cause" in current ? (current as { cause?: unknown }).cause : null;
-  }
-  return false;
+/** Member phones saved before normalization may still contain spaces or +84. */
+const normalizedUserPhone = sql<string>`regexp_replace(regexp_replace(coalesce(${users.phone}, ''), '[^0-9]', '', 'g'), '^(0084|84)', '0')`;
+
+/** Which identity fields already belong to a member or to another open application. */
+async function findTakenFields(details: { phone: string; capcutUid: string }, ignoreApplicationId?: string) {
+  const [members, applications] = await Promise.all([
+    db
+      .select({ phone: normalizedUserPhone, capcutUid: users.capcutUid })
+      .from(users)
+      .where(
+        and(
+          isNull(users.deletedAt),
+          or(eq(users.capcutUid, details.capcutUid), sql`${normalizedUserPhone} = ${details.phone}`),
+        ),
+      ),
+    db
+      .select({ phone: memberApplications.phone, capcutUid: memberApplications.capcutUid })
+      .from(memberApplications)
+      .where(
+        and(
+          inArray(memberApplications.status, [...OPEN_STATUSES]),
+          or(eq(memberApplications.capcutUid, details.capcutUid), eq(memberApplications.phone, details.phone)),
+          ignoreApplicationId ? ne(memberApplications.id, ignoreApplicationId) : undefined,
+        ),
+      ),
+  ]);
+  const matches = [...members, ...applications];
+  return {
+    phone: matches.some((row) => row.phone === details.phone),
+    capcutUid: matches.some((row) => row.capcutUid === details.capcutUid),
+  };
 }
 
-function requestedFieldList(value: string[]): ApplicationUpdateField[] {
-  return value.filter((item): item is ApplicationUpdateField =>
-    (APPLICATION_UPDATE_FIELDS as readonly string[]).includes(item),
-  );
+/** Admins may see exactly which field clashes; applicants only get the generic message. */
+async function assertNotTakenForAdmin(details: { phone: string; capcutUid: string }, applicationId: string) {
+  const taken = await findTakenFields(details, applicationId);
+  if (!taken.phone && !taken.capcutUid) return;
+  const fields: Record<string, string> = {};
+  if (taken.phone) fields.phone = "Số điện thoại này đã thuộc thành viên hoặc hồ sơ khác.";
+  if (taken.capcutUid) fields.capcutUid = "CapCut UID này đã thuộc thành viên hoặc hồ sơ khác.";
+  throw new AppError("CONFLICT", Object.values(fields).join(" "), fields);
 }
+
+const PUBLIC_DUPLICATE_MESSAGE =
+  "Số điện thoại hoặc CapCut UID này đã được dùng. Hãy kiểm tra lại hoặc liên hệ ban quản trị để được hỗ trợ.";
 
 export async function submitApplication(input: CreateApplicationInput) {
   if (input.website) throw new AppError("VALIDATION_ERROR", "Không gửi được hồ sơ. Hãy thử lại.");
@@ -73,39 +94,27 @@ export async function submitApplication(input: CreateApplicationInput) {
     throw new AppError("FORBIDDEN", "Biểu mẫu đăng ký đang tạm đóng. Hãy liên hệ ban quản trị.");
   }
 
-  const [usernameTaken, applicationTaken] = await Promise.all([
-    db.select({ id: users.id }).from(users).where(eq(users.username, input.username)).limit(1),
-    db
-      .select({ id: memberApplications.id })
-      .from(memberApplications)
-      .where(eq(memberApplications.username, input.username))
-      .limit(1),
-  ]);
-  if (usernameTaken.length > 0 || applicationTaken.length > 0) {
-    throw new AppError("CONFLICT", "Tên đăng nhập đã được sử dụng.", {
-      username: "Tên đăng nhập đã được sử dụng.",
-    });
-  }
-
-  const passwordHash = await hashPassword(input.password);
+  const details = {
+    fullName: input.fullName,
+    phone: input.phone,
+    capcutId: input.capcutId,
+    capcutUid: input.capcutUid,
+    birthDate: input.birthDate,
+    region: input.region,
+    contactEmail: input.contactEmail,
+  };
+  const assertNotTaken = async () => {
+    const taken = await findTakenFields(details);
+    if (taken.phone || taken.capcutUid) throw new AppError("CONFLICT", PUBLIC_DUPLICATE_MESSAGE);
+  };
+  await assertNotTaken();
 
   let created: { id: string; code: string; submittedAt: Date } | null = null;
   for (let attempt = 0; attempt < 5 && !created; attempt += 1) {
     try {
       const [row] = await db
         .insert(memberApplications)
-        .values({
-          code: generatePublicCode("HS"),
-          username: input.username,
-          passwordHash,
-          fullName: input.fullName,
-          phone: input.phone,
-          zaloPhone: input.zaloPhone,
-          zaloName: input.zaloName,
-          contactEmail: input.contactEmail,
-          capcutId: input.capcutId,
-          tiktok: normalizeTikTokProfile(input.tiktok),
-        })
+        .values({ code: generatePublicCode("HS"), ...details })
         .returning({
           id: memberApplications.id,
           code: memberApplications.code,
@@ -113,10 +122,9 @@ export async function submitApplication(input: CreateApplicationInput) {
         });
       created = row;
     } catch (error) {
-      if (!isUniqueViolation(error) || attempt === 4) {
-        if (isUniqueViolation(error)) throw new AppError("CONFLICT", "Tên đăng nhập đã được sử dụng.");
-        throw error;
-      }
+      if (!isUniqueViolation(error)) throw error;
+      // Either a concurrent duplicate (reported here) or a code collision (retried).
+      await assertNotTaken();
     }
   }
   if (!created) throw new AppError("INTERNAL_ERROR", "Không tạo được mã hồ sơ. Hãy thử lại.");
@@ -157,10 +165,10 @@ export async function listApplicationsForAdmin(input: { status: "all" | MemberAp
       or(
         ilike(memberApplications.code, pattern),
         ilike(memberApplications.fullName, pattern),
-        ilike(memberApplications.username, pattern),
         ilike(memberApplications.phone, pattern),
         ilike(memberApplications.contactEmail, pattern),
         ilike(memberApplications.capcutId, pattern),
+        ilike(memberApplications.capcutUid, pattern),
       ),
     );
   }
@@ -170,9 +178,10 @@ export async function listApplicationsForAdmin(input: { status: "all" | MemberAp
       id: memberApplications.id,
       code: memberApplications.code,
       fullName: memberApplications.fullName,
-      username: memberApplications.username,
       phone: memberApplications.phone,
       capcutId: memberApplications.capcutId,
+      capcutUid: memberApplications.capcutUid,
+      region: memberApplications.region,
       status: memberApplications.status,
       submittedAt: memberApplications.submittedAt,
       updatedAt: memberApplications.updatedAt,
@@ -183,40 +192,111 @@ export async function listApplicationsForAdmin(input: { status: "all" | MemberAp
     .limit(300);
 }
 
+/** First free username derived from the applicant's name; the admin can still change it. */
+async function suggestFreeUsername(fullName: string): Promise<string> {
+  const rows = await db
+    .select({ username: users.username })
+    .from(users)
+    .where(like(users.username, `${escapeLike(usernameBase(fullName))}%`));
+  return suggestUsername(fullName, new Set(rows.flatMap((row) => (row.username ? [row.username] : []))));
+}
+
 export async function getApplicationForAdmin(id: string) {
   const [application] = await db
-    .select(SAFE_COLUMNS)
+    .select({
+      id: memberApplications.id,
+      code: memberApplications.code,
+      userId: memberApplications.userId,
+      ...DETAIL_COLUMNS,
+      status: memberApplications.status,
+      adminMessage: memberApplications.adminMessage,
+      internalNote: memberApplications.internalNote,
+      submittedAt: memberApplications.submittedAt,
+      updatedAt: memberApplications.updatedAt,
+      memberUsername: users.username,
+    })
     .from(memberApplications)
+    .leftJoin(users, eq(users.id, memberApplications.userId))
     .where(eq(memberApplications.id, id))
     .limit(1);
   if (!application) throw new AppError("NOT_FOUND", "Không tìm thấy hồ sơ.");
 
-  const events = await db
-    .select({
-      id: memberApplicationEvents.id,
-      fromStatus: memberApplicationEvents.fromStatus,
-      toStatus: memberApplicationEvents.toStatus,
-      message: memberApplicationEvents.message,
-      createdAt: memberApplicationEvents.createdAt,
-      actorName: users.name,
-    })
-    .from(memberApplicationEvents)
-    .leftJoin(users, eq(users.id, memberApplicationEvents.actorId))
-    .where(eq(memberApplicationEvents.applicationId, id))
-    .orderBy(asc(memberApplicationEvents.createdAt));
+  const [events, suggestedUsername] = await Promise.all([
+    db
+      .select({
+        id: memberApplicationEvents.id,
+        fromStatus: memberApplicationEvents.fromStatus,
+        toStatus: memberApplicationEvents.toStatus,
+        message: memberApplicationEvents.message,
+        createdAt: memberApplicationEvents.createdAt,
+        actorName: users.name,
+      })
+      .from(memberApplicationEvents)
+      .leftJoin(users, eq(users.id, memberApplicationEvents.actorId))
+      .where(eq(memberApplicationEvents.applicationId, id))
+      .orderBy(asc(memberApplicationEvents.createdAt)),
+    isOpen(application.status) ? suggestFreeUsername(application.fullName) : null,
+  ]);
 
-  const [note] = await db
-    .select({ internalNote: memberApplications.internalNote })
+  return { ...application, suggestedUsername, events };
+}
+
+/** Admin corrects an open application; every change is kept in its history. */
+export async function updateApplicationDetails(actor: SessionUser, id: string, details: ApplicationDetails) {
+  const [current] = await db
+    .select({ code: memberApplications.code, status: memberApplications.status, ...DETAIL_COLUMNS })
     .from(memberApplications)
     .where(eq(memberApplications.id, id))
     .limit(1);
+  if (!current) throw new AppError("NOT_FOUND", "Không tìm thấy hồ sơ.");
+  if (!isOpen(current.status)) throw new AppError("CONFLICT", "Hồ sơ đã xử lý xong, không sửa được nữa.");
 
-  return {
-    ...application,
-    requestedFields: requestedFieldList(application.requestedFields),
-    internalNote: note?.internalNote ?? "",
-    events,
-  };
+  const changed = APPLICATION_FIELDS.filter((field) => current[field] !== details[field]);
+  if (changed.length === 0) return { id };
+  await assertNotTakenForAdmin(details, id);
+
+  try {
+    const [updated] = await db
+      .update(memberApplications)
+      .set({
+        fullName: details.fullName,
+        phone: details.phone,
+        capcutId: details.capcutId,
+        capcutUid: details.capcutUid,
+        birthDate: details.birthDate,
+        region: details.region,
+        contactEmail: details.contactEmail,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(memberApplications.id, id), eq(memberApplications.status, current.status)))
+      .returning({ id: memberApplications.id });
+    if (!updated) throw new AppError("CONFLICT", "Hồ sơ vừa được thay đổi. Hãy tải lại.");
+  } catch (error) {
+    if (isUniqueViolation(error)) await assertNotTakenForAdmin(details, id);
+    throw error;
+  }
+
+  await db.insert(memberApplicationEvents).values({
+    applicationId: id,
+    fromStatus: current.status,
+    toStatus: current.status,
+    message: changed
+      .map(
+        (field) =>
+          `Sửa ${APPLICATION_FIELD_LABEL[field]}: ${applicationFieldValue(field, current)} → ${applicationFieldValue(field, details)}`,
+      )
+      .join("\n"),
+    actorId: actor.id,
+  });
+  await writeAudit({
+    actorId: actor.id,
+    action: "application.details_updated",
+    targetType: "application",
+    targetId: id,
+    meta: { code: current.code, fields: changed },
+  });
+  await emit("application.updated", { id });
+  return { id };
 }
 
 export async function startApplicationReview(actor: SessionUser, id: string) {
@@ -255,65 +335,66 @@ export async function startApplicationReview(actor: SessionUser, id: string) {
   return { id, status: "UNDER_REVIEW" as const };
 }
 
-export async function approveApplication(actor: SessionUser, id: string, message: string) {
+/**
+ * Creates the member account from an application. The temporary password is returned once
+ * and must never reach the database, the audit log or the server log.
+ */
+export async function approveApplication(actor: SessionUser, id: string, username: string) {
   const [application] = await db.select().from(memberApplications).where(eq(memberApplications.id, id)).limit(1);
   if (!application) throw new AppError("NOT_FOUND", "Không tìm thấy hồ sơ.");
-  if (application.status === "APPROVED") {
-    if (application.userId) return { id, userId: application.userId, status: "APPROVED" as const };
-    throw new AppError("CONFLICT", "Hồ sơ đã duyệt nhưng tài khoản không còn tồn tại.");
-  }
+  if (application.status === "APPROVED") throw new AppError("CONFLICT", "Hồ sơ đã được duyệt trước đó.");
   if (application.status === "REJECTED") throw new AppError("CONFLICT", "Hồ sơ đã bị từ chối trước đó.");
 
-  const [usernameTaken, otherApplication] = await Promise.all([
-    db.select({ id: users.id }).from(users).where(eq(users.username, application.username)).limit(1),
-    db
-      .select({ id: memberApplications.id })
-      .from(memberApplications)
-      .where(and(eq(memberApplications.username, application.username), ne(memberApplications.id, id)))
-      .limit(1),
-  ]);
-  if (usernameTaken.length > 0 || otherApplication.length > 0) {
-    throw new AppError("CONFLICT", "Tên đăng nhập đã được sử dụng. Hãy liên hệ người đăng ký để đổi tên.");
-  }
+  const usernameTaken = () =>
+    new AppError("CONFLICT", "Tên đăng nhập này đã được dùng.", { username: "Tên đăng nhập này đã được dùng." });
+  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.username, username)).limit(1);
+  if (existing) throw usernameTaken();
+  await assertNotTakenForAdmin(application, id);
 
+  const tempPassword = generateTempPassword();
+  const passwordHash = await hashPassword(tempPassword);
   const ctx = await auth.$context;
   let createdUserId: string | null = null;
   try {
     const created = await ctx.internalAdapter.createUser(
       {
-        email: toSyntheticEmail(application.username),
+        email: toSyntheticEmail(username),
+        emailVerified: true,
         name: application.fullName,
-        username: application.username,
-        displayUsername: application.username,
+        username,
+        displayUsername: username,
         role: "member",
         status: "active",
         phone: application.phone,
         contactEmail: application.contactEmail,
         capcutId: application.capcutId,
-        mustChangePassword: false,
+        capcutUid: application.capcutUid,
+        birthDate: application.birthDate,
+        region: application.region,
+        mustChangePassword: true,
         mustCompleteProfile: false,
       },
       { method: "admin" },
     );
     createdUserId = created.id;
-    await ctx.internalAdapter.createAccount({
+    await ctx.internalAdapter.linkAccount({
       userId: created.id,
       providerId: "credential",
       accountId: created.id,
-      password: application.passwordHash,
+      password: passwordHash,
     });
-    const tiktokHandle = parseTikTokHandle(application.tiktok);
-    if (tiktokHandle) {
-      await db
-        .insert(tiktokChannels)
-        .values({
-          userId: created.id,
-          username: tiktokHandle,
-          url: `https://www.tiktok.com/@${tiktokHandle}`,
-          isPrimary: true,
-        })
-        .onConflictDoNothing();
-    }
+    const [updated] = await db
+      .update(memberApplications)
+      .set({
+        status: "APPROVED",
+        userId: created.id,
+        reviewedBy: actor.id,
+        reviewedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(memberApplications.id, id), inArray(memberApplications.status, [...OPEN_STATUSES])))
+      .returning({ id: memberApplications.id });
+    if (!updated) throw new AppError("CONFLICT", "Hồ sơ vừa được thay đổi. Hãy tải lại.");
   } catch (error) {
     if (createdUserId) {
       try {
@@ -322,51 +403,42 @@ export async function approveApplication(actor: SessionUser, id: string, message
         console.error("[applications] could not roll back user", deleteError);
       }
     }
-    if (isUniqueViolation(error)) throw new AppError("CONFLICT", "Tên đăng nhập đã được sử dụng.");
+    if (isUniqueViolation(error)) {
+      await assertNotTakenForAdmin(application, id);
+      throw usernameTaken();
+    }
     throw error;
   }
-
-  const finalMessage =
-    message || "Hồ sơ của bạn đã được duyệt. Bạn có thể đăng nhập bằng tên đăng nhập và mật khẩu đã đặt.";
-  const [updated] = await db
-    .update(memberApplications)
-    .set({
-      status: "APPROVED",
-      userId: createdUserId,
-      adminMessage: finalMessage,
-      requestedFields: [],
-      reviewedBy: actor.id,
-      reviewedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(memberApplications.id, id))
-    .returning({ id: memberApplications.id });
-  if (!updated) throw new AppError("INTERNAL_ERROR", "Không cập nhật được hồ sơ.");
 
   await db.insert(memberApplicationEvents).values({
     applicationId: id,
     fromStatus: application.status,
     toStatus: "APPROVED",
-    message: finalMessage,
+    message: `Đã tạo tài khoản @${username}.`,
     actorId: actor.id,
-  });
-  await notifyUsers([createdUserId], {
-    type: "application.approved",
-    title: "Hồ sơ đã được duyệt",
-    body: "Chào mừng bạn đến với Agency Quang Phúc. Bạn có thể đăng nhập ngay.",
-    link: "/overview",
   });
   await writeAudit({
     actorId: actor.id,
     action: "application.approved",
     targetType: "application",
     targetId: id,
-    meta: { code: application.code, userId: createdUserId, username: application.username },
+    meta: { code: application.code, userId: createdUserId, username },
   });
-  await emit("application.updated", { id });
-  await emit("member.updated", { id: createdUserId });
+  // The account exists now: a failed notification must not hide the one-time password.
+  try {
+    await notifyUsers([createdUserId], {
+      type: "application.approved",
+      title: "Hồ sơ đã được duyệt",
+      body: "Chào mừng bạn đến với Agency Quang Phúc.",
+      link: "/overview",
+    });
+    await emit("application.updated", { id });
+    await emit("member.created", { id: createdUserId });
+  } catch (error) {
+    console.error("[applications] could not announce approval", error);
+  }
 
-  return { id, userId: createdUserId, status: "APPROVED" as const };
+  return { id, userId: createdUserId, username, tempPassword };
 }
 
 export async function rejectApplication(actor: SessionUser, id: string, message: string) {
@@ -384,12 +456,11 @@ export async function rejectApplication(actor: SessionUser, id: string, message:
     .set({
       status: "REJECTED",
       adminMessage: message,
-      requestedFields: [],
       reviewedBy: actor.id,
       reviewedAt: new Date(),
       updatedAt: new Date(),
     })
-    .where(and(eq(memberApplications.id, id), ne(memberApplications.status, "APPROVED")))
+    .where(and(eq(memberApplications.id, id), inArray(memberApplications.status, [...OPEN_STATUSES])))
     .returning({ id: memberApplications.id });
   if (!updated) throw new AppError("CONFLICT", "Hồ sơ vừa được thay đổi. Hãy tải lại.");
 
@@ -409,55 +480,6 @@ export async function rejectApplication(actor: SessionUser, id: string, message:
   });
   await emit("application.updated", { id });
   return { id, status: "REJECTED" as const };
-}
-
-export async function requestApplicationInfo(
-  actor: SessionUser,
-  id: string,
-  requestedFields: ApplicationUpdateField[],
-  message: string,
-) {
-  const [application] = await db
-    .select({ id: memberApplications.id, code: memberApplications.code, status: memberApplications.status })
-    .from(memberApplications)
-    .where(eq(memberApplications.id, id))
-    .limit(1);
-  if (!application) throw new AppError("NOT_FOUND", "Không tìm thấy hồ sơ.");
-  if (application.status === "APPROVED" || application.status === "REJECTED") {
-    throw new AppError("CONFLICT", "Hồ sơ đã kết thúc, không thể yêu cầu bổ sung.");
-  }
-
-  const fields = [...new Set(requestedFields)];
-  const [updated] = await db
-    .update(memberApplications)
-    .set({
-      status: "NEED_MORE_INFO",
-      adminMessage: message,
-      requestedFields: fields,
-      reviewedBy: actor.id,
-      reviewedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(and(eq(memberApplications.id, id), ne(memberApplications.status, "APPROVED")))
-    .returning({ id: memberApplications.id });
-  if (!updated) throw new AppError("CONFLICT", "Hồ sơ vừa được thay đổi. Hãy tải lại.");
-
-  await db.insert(memberApplicationEvents).values({
-    applicationId: id,
-    fromStatus: application.status,
-    toStatus: "NEED_MORE_INFO",
-    message,
-    actorId: actor.id,
-  });
-  await writeAudit({
-    actorId: actor.id,
-    action: "application.info_requested",
-    targetType: "application",
-    targetId: id,
-    meta: { code: application.code, fields },
-  });
-  await emit("application.updated", { id });
-  return { id, status: "NEED_MORE_INFO" as const };
 }
 
 export async function updateApplicationNote(actor: SessionUser, id: string, internalNote: string) {

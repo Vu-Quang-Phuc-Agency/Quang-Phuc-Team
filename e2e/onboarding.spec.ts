@@ -17,6 +17,8 @@ test.describe("khi tải ảnh đại diện", () => {
 
     await page.locator("#complete-name").fill("Người Kiểm Thử");
     await page.locator("#complete-phone").fill("0901234567");
+    await page.locator("#complete-birth-date").fill("2003-05-21");
+    await page.locator("#complete-region").selectOption("central");
     await page.locator('input[type="file"]').setInputFiles({
       name: "avatar.png",
       mimeType: "image/png",
@@ -28,6 +30,7 @@ test.describe("khi tải ảnh đại diện", () => {
 
     await expect(page.getByRole("heading", { name: "Kênh & liên hệ" })).toBeVisible();
     await page.locator("#complete-capcut").fill("e2e-capcut-01");
+    await page.locator("#complete-capcut-uid").fill("7000000000000000011");
     await page.locator("#complete-tiktok").fill("https://www.tiktok.com/@e2e_onboard");
     await page.getByRole("button", { name: "Hoàn tất hồ sơ" }).click();
 
@@ -46,6 +49,8 @@ test.describe("khi không tải ảnh đại diện", () => {
 
     await page.locator("#complete-name").fill("Người Không Ảnh");
     await page.locator("#complete-phone").fill("0901234568");
+    await page.locator("#complete-birth-date").fill("2003-05-21");
+    await page.locator("#complete-region").selectOption("central");
     await page.getByRole("button", { name: "Tiếp tục" }).click();
 
     await expect(page.getByRole("heading", { name: "Kênh & liên hệ" })).toBeVisible();
@@ -54,7 +59,7 @@ test.describe("khi không tải ảnh đại diện", () => {
     await page.getByRole("button", { name: "Tiếp tục" }).click();
 
     await page.locator("#complete-capcut").fill("e2e-capcut-02");
-    await page.locator("#complete-tiktok").fill("https://www.tiktok.com/@e2e_onboard2");
+    await page.locator("#complete-capcut-uid").fill("7000000000000000012");
     await page.getByRole("button", { name: "Hoàn tất hồ sơ" }).click();
 
     await expect(page).toHaveURL(/\/overview$/, { timeout: 60_000 });

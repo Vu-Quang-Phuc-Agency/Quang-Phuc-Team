@@ -101,7 +101,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Tìm theo tên, tên đăng nhập, SĐT, email, Facebook hoặc ID CapCut"
+            placeholder="Tìm theo tên, tên đăng nhập, SĐT, email, CapCut ID hoặc UID"
             aria-label="Tìm thành viên"
             className="rounded-full pl-11"
           />

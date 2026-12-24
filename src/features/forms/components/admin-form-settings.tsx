@@ -8,13 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Label, Textarea } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { toast } from "@/components/ui/toaster";
-import {
-  MODE_LABELS,
-  OPTIONAL_FIELD_LABELS,
-  type ThongtinFormSettings,
-  type ThongtinMode,
-  type ThongtinOptionalField,
-} from "@/lib/thongtin-config";
+import { MODE_LABELS, type ThongtinFormSettings, type ThongtinMode } from "@/lib/thongtin-config";
 import { updateFormSettingsAction } from "../actions";
 
 function Toggle({
@@ -53,10 +47,6 @@ export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  function toggleOptional(field: ThongtinOptionalField, value: boolean) {
-    setForm((current) => ({ ...current, optionalFields: { ...current.optionalFields, [field]: value } }));
-  }
-
   async function save() {
     setSaving(true);
     setError(null);
@@ -69,7 +59,6 @@ export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }
         registrationSuccessMessage: form.registrationSuccessMessage,
         feedbackIntro: form.feedbackIntro,
         feedbackSuccessMessage: form.feedbackSuccessMessage,
-        optionalFields: form.optionalFields,
       });
       if (!result.ok) {
         setError(
@@ -183,22 +172,6 @@ export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }
             onChange={(event) => update("feedbackSuccessMessage", event.target.value)}
           />
         </div>
-      </Card>
-
-      <Card className="flex flex-col gap-4 p-5">
-        <div>
-          <h2 className="text-h3 font-semibold text-ink">Trường không bắt buộc</h2>
-          <p className="mt-1 text-sm text-body">Bật hoặc tắt các trường bổ sung trong biểu mẫu đăng ký.</p>
-        </div>
-        {(Object.keys(OPTIONAL_FIELD_LABELS) as ThongtinOptionalField[]).map((field) => (
-          <Toggle
-            key={field}
-            checked={form.optionalFields[field]}
-            onChange={(value) => toggleOptional(field, value)}
-            label={OPTIONAL_FIELD_LABELS[field]}
-            description="Cho phép người đăng ký để lại email liên hệ."
-          />
-        ))}
       </Card>
 
       {error ? (

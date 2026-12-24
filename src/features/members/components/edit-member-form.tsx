@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
+import { CREATOR_REGIONS, REGION_LABELS, type CreatorRegion } from "@/lib/creator-fields";
 import { toDateInputValue } from "@/lib/format";
 import { updateMember } from "../actions";
 import { updateMemberSchema, type UpdateMemberInput } from "../schemas";
@@ -16,6 +17,9 @@ type Member = {
   contactEmail: string | null;
   facebookUrl: string | null;
   capcutId: string | null;
+  capcutUid: string | null;
+  birthDate: string | null;
+  region: CreatorRegion | null;
   joinedAt: Date | string;
   status: "active" | "paused" | "left";
   role: "owner" | "admin" | "member";
@@ -49,6 +53,9 @@ export function EditMemberForm({
       contactEmail: member.contactEmail ?? "",
       facebookUrl: member.facebookUrl ?? "",
       capcutId: member.capcutId ?? "",
+      capcutUid: member.capcutUid ?? "",
+      birthDate: member.birthDate ?? "",
+      region: member.region ?? "",
       joinedAt: toDateInputValue(member.joinedAt),
       status: member.status,
       role: member.role === "admin" ? "admin" : "member",
@@ -127,17 +134,60 @@ export function EditMemberForm({
         <FieldError id="edit-facebook-url-error">{errors.facebookUrl?.message}</FieldError>
       </div>
       <div>
-        <Label htmlFor="edit-capcut-id">ID CapCut</Label>
+        <Label htmlFor="edit-capcut-id">CapCut ID</Label>
         <Input
           id="edit-capcut-id"
           autoCapitalize="none"
           autoCorrect="off"
-          placeholder="vd: 1234567890"
+          placeholder="vd: quangphuc.capcut"
           aria-invalid={Boolean(errors.capcutId)}
           {...register("capcutId")}
           aria-describedby={errors.capcutId ? "edit-capcut-id-error" : undefined}
         />
         <FieldError id="edit-capcut-id-error">{errors.capcutId?.message}</FieldError>
+      </div>
+      <div>
+        <Label htmlFor="edit-capcut-uid">CapCut UID</Label>
+        <Input
+          id="edit-capcut-uid"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="Dãy số UID của tài khoản CapCut"
+          aria-invalid={Boolean(errors.capcutUid)}
+          aria-describedby={errors.capcutUid ? "edit-capcut-uid-error" : undefined}
+          {...register("capcutUid")}
+        />
+        <FieldError id="edit-capcut-uid-error">{errors.capcutUid?.message}</FieldError>
+        <p className="mt-1.5 text-caption text-muted">Dùng để ghi nhận quyền lợi, thành viên không tự sửa được.</p>
+      </div>
+      <div>
+        <Label htmlFor="edit-birth-date">Ngày sinh</Label>
+        <Input
+          id="edit-birth-date"
+          type="date"
+          min="1900-01-01"
+          aria-invalid={Boolean(errors.birthDate)}
+          aria-describedby={errors.birthDate ? "edit-birth-date-error" : undefined}
+          {...register("birthDate")}
+        />
+        <FieldError id="edit-birth-date-error">{errors.birthDate?.message}</FieldError>
+      </div>
+      <div>
+        <Label htmlFor="edit-region">Khu vực</Label>
+        <Select
+          id="edit-region"
+          aria-invalid={Boolean(errors.region)}
+          aria-describedby={errors.region ? "edit-region-error" : undefined}
+          {...register("region")}
+        >
+          <option value="">Chưa chọn</option>
+          {CREATOR_REGIONS.map((region) => (
+            <option key={region} value={region}>
+              {REGION_LABELS[region]}
+            </option>
+          ))}
+        </Select>
+        <FieldError id="edit-region-error">{errors.region?.message}</FieldError>
       </div>
       <div>
         <Label htmlFor="edit-joined-at">Ngày vào team</Label>

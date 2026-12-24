@@ -3,12 +3,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { CredentialsPanel } from "@/components/credentials-panel";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Select } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
+import { CREATOR_REGIONS, REGION_LABELS } from "@/lib/creator-fields";
 import { createMember } from "../actions";
 import { createMemberSchema, type CreateMemberInput } from "../schemas";
-import { CredentialsPanel } from "./credentials-panel";
 
 type Created = { username: string; tempPassword: string };
 
@@ -133,17 +134,59 @@ export function CreateMemberForm({ isOwner, onDone }: { isOwner: boolean; onDone
         <FieldError id="facebook-url-error">{errors.facebookUrl?.message}</FieldError>
       </div>
       <div>
-        <Label htmlFor="capcut-id">ID CapCut (không bắt buộc)</Label>
+        <Label htmlFor="capcut-id">CapCut ID (không bắt buộc)</Label>
         <Input
           id="capcut-id"
           autoCapitalize="none"
           autoCorrect="off"
-          placeholder="vd: 1234567890"
+          placeholder="vd: quangphuc.capcut"
           aria-invalid={Boolean(errors.capcutId)}
           aria-describedby="capcut-id-error"
           {...register("capcutId")}
         />
         <FieldError id="capcut-id-error">{errors.capcutId?.message}</FieldError>
+      </div>
+      <div>
+        <Label htmlFor="capcut-uid">CapCut UID (không bắt buộc)</Label>
+        <Input
+          id="capcut-uid"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="Dãy số UID của tài khoản CapCut"
+          aria-invalid={Boolean(errors.capcutUid)}
+          aria-describedby={errors.capcutUid ? "capcut-uid-error" : undefined}
+          {...register("capcutUid")}
+        />
+        <FieldError id="capcut-uid-error">{errors.capcutUid?.message}</FieldError>
+      </div>
+      <div>
+        <Label htmlFor="birth-date">Ngày sinh (không bắt buộc)</Label>
+        <Input
+          id="birth-date"
+          type="date"
+          min="1900-01-01"
+          aria-invalid={Boolean(errors.birthDate)}
+          aria-describedby={errors.birthDate ? "birth-date-error" : undefined}
+          {...register("birthDate")}
+        />
+        <FieldError id="birth-date-error">{errors.birthDate?.message}</FieldError>
+      </div>
+      <div>
+        <Label htmlFor="region">Khu vực (không bắt buộc)</Label>
+        <Select
+          id="region"
+          aria-invalid={Boolean(errors.region)}
+          aria-describedby={errors.region ? "region-error" : undefined}
+          {...register("region")}
+        >
+          <option value="">Chưa chọn</option>
+          {CREATOR_REGIONS.map((region) => (
+            <option key={region} value={region}>
+              {REGION_LABELS[region]}
+            </option>
+          ))}
+        </Select>
+        <FieldError id="region-error">{errors.region?.message}</FieldError>
       </div>
       {isOwner ? (
         <div>

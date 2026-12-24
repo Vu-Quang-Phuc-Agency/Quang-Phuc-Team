@@ -8,17 +8,17 @@ import {
   approveApplicationSchema,
   createApplicationSchema,
   rejectApplicationSchema,
-  requestInfoSchema,
   startReviewSchema,
+  updateApplicationSchema,
 } from "./schemas";
 import {
   approveApplication,
   getApplicationForAdmin,
   listApplicationsForAdmin,
   rejectApplication,
-  requestApplicationInfo,
   startApplicationReview,
   submitApplication,
+  updateApplicationDetails,
   updateApplicationNote,
 } from "./service";
 
@@ -51,7 +51,7 @@ export const startReviewAction = action({
 export const approveApplicationAction = action({
   schema: approveApplicationSchema,
   permission: "application:manage",
-  handler: (input, { user }) => approveApplication(user, input.id, input.message),
+  handler: (input, { user }) => approveApplication(user, input.id, input.username),
 });
 
 export const rejectApplicationAction = action({
@@ -60,10 +60,10 @@ export const rejectApplicationAction = action({
   handler: (input, { user }) => rejectApplication(user, input.id, input.message),
 });
 
-export const requestApplicationInfoAction = action({
-  schema: requestInfoSchema,
+export const updateApplicationDetailsAction = action({
+  schema: updateApplicationSchema,
   permission: "application:manage",
-  handler: (input, { user }) => requestApplicationInfo(user, input.id, input.requestedFields, input.message),
+  handler: ({ id, ...details }, { user }) => updateApplicationDetails(user, id, details),
 });
 
 export const updateApplicationNoteAction = action({

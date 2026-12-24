@@ -3,9 +3,11 @@
  * TS keys are camelCase; columns become snake_case via `casing: "snake_case"`.
  * Change the schema only through migrations: `pnpm db:generate` → `pnpm db:migrate`.
  */
+import { sql } from "drizzle-orm";
 import {
   boolean,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -34,6 +36,7 @@ const timestamps = {
 
 export const userRole = pgEnum("user_role", ["owner", "admin", "member"]);
 export const userStatus = pgEnum("user_status", ["active", "paused", "left"]);
+export const creatorRegion = pgEnum("creator_region", ["north", "central", "south"]);
 
 /* ---------- Auth (shape required by Better Auth + username/admin plugins) ---------- */
 
@@ -57,6 +60,10 @@ export const users = pgTable(
     contactEmail: text(),
     facebookUrl: text(),
     capcutId: text(),
+    // Kept as text: UIDs exceed the safe integer range. Only admins change it once set.
+    capcutUid: text(),
+    birthDate: date({ mode: "string" }),
+    region: creatorRegion(),
     status: userStatus().notNull().default("active"),
     joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     mustChangePassword: boolean().notNull().default(true),
@@ -72,6 +79,7 @@ export const users = pgTable(
     index("users_status_idx").on(t.status),
     index("users_last_seen_idx").on(t.lastSeenAt),
     index("users_deleted_idx").on(t.deletedAt),
+    uniqueIndex("users_capcut_uid_idx").on(t.capcutUid),
   ],
 );
 
@@ -490,7 +498,6 @@ export const contentReports = pgTable(
 export const memberApplicationStatus = pgEnum("member_application_status", [
   "PENDING_APPROVAL",
   "UNDER_REVIEW",
-  "NEED_MORE_INFO",
   "APPROVED",
   "REJECTED",
 ]);
@@ -501,25 +508,15 @@ export const memberApplications = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     code: text().notNull().unique(),
     userId: uuid().references(() => users.id, { onDelete: "set null" }),
-    username: text().notNull().unique(),
-    passwordHash: text().notNull(),
     fullName: text().notNull(),
     phone: text().notNull(),
-    zaloPhone: text().notNull(),
-    zaloName: text().notNull(),
-    contactEmail: text().notNull().default(""),
-    capcutId: text().notNull().default(""),
-    tiktok: text().notNull().default(""),
-    department: text().notNull().default(""),
-    skills: jsonb().$type<string[]>().notNull().default([]),
-    otherSkills: text().notNull().default(""),
-    capcutExperience: text().notNull().default(""),
-    availability: text().notNull().default(""),
-    reason: text().notNull().default(""),
-    introduction: text().notNull().default(""),
+    contactEmail: text().notNull(),
+    capcutId: text().notNull(),
+    capcutUid: text().notNull(),
+    birthDate: date({ mode: "string" }).notNull(),
+    region: creatorRegion().notNull(),
     status: memberApplicationStatus().notNull().default("PENDING_APPROVAL"),
     adminMessage: text().notNull().default(""),
-    requestedFields: jsonb().$type<string[]>().notNull().default([]),
     internalNote: text().notNull().default(""),
     reviewedBy: uuid().references(() => users.id, { onDelete: "set null" }),
     reviewedAt: timestamp({ withTimezone: true }),
@@ -528,8 +525,13 @@ export const memberApplications = pgTable(
   },
   (t) => [
     index("member_applications_status_created_idx").on(t.status, t.createdAt),
-    index("member_applications_username_idx").on(t.username),
-    index("member_applications_phone_idx").on(t.phone),
+    // One open application per phone/UID; rejected applicants may apply again.
+    uniqueIndex("member_applications_open_phone_idx")
+      .on(t.phone)
+      .where(sql`${t.status} in ('PENDING_APPROVAL', 'UNDER_REVIEW')`),
+    uniqueIndex("member_applications_open_capcut_uid_idx")
+      .on(t.capcutUid)
+      .where(sql`${t.status} in ('PENDING_APPROVAL', 'UNDER_REVIEW')`),
     index("member_applications_user_idx").on(t.userId),
   ],
 );

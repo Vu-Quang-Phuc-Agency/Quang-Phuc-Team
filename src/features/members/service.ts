@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { accounts, auditLogs, downloads, files, sessions, tiktokChannels, users } from "@/db/schema";
 import { auth, toSyntheticEmail, type SessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
+import type { CreatorRegion } from "@/lib/creator-fields";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { AppError } from "@/lib/errors";
 import { APP_TIME_ZONE } from "@/lib/format";
 import { generateTempPassword, hashPassword } from "@/lib/password";
@@ -58,6 +60,9 @@ async function loadMember(id: string) {
       contactEmail: users.contactEmail,
       facebookUrl: users.facebookUrl,
       capcutId: users.capcutId,
+      capcutUid: users.capcutUid,
+      birthDate: users.birthDate,
+      region: users.region,
       image: users.image,
       role: users.role,
       status: users.status,
@@ -83,6 +88,19 @@ function normalizeOptionalText(value: string | undefined): string | null | undef
   return value.trim() === "" ? null : value.trim();
 }
 
+/** One CapCut UID belongs to exactly one member: rights and statistics are matched by it. */
+async function assertUidFree(capcutUid: string | null | undefined, ignoreUserId?: string) {
+  if (!capcutUid) return;
+  const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.capcutUid, capcutUid)).limit(1);
+  if (taken && taken.id !== ignoreUserId) throw uidTakenError();
+}
+
+function uidTakenError() {
+  return new AppError("CONFLICT", "CapCut UID này đã thuộc thành viên khác.", {
+    capcutUid: "CapCut UID này đã thuộc thành viên khác.",
+  });
+}
+
 export async function createMemberRecord(input: {
   username: string;
   name?: string;
@@ -90,6 +108,9 @@ export async function createMemberRecord(input: {
   contactEmail?: string;
   facebookUrl?: string;
   capcutId?: string;
+  capcutUid?: string;
+  birthDate?: string;
+  region?: CreatorRegion | "";
   role: "member" | "admin";
   actorId: string | null;
 }) {
@@ -99,6 +120,8 @@ export async function createMemberRecord(input: {
       username: "Tên đăng nhập này đã được dùng.",
     });
   }
+
+  await assertUidFree(normalizeOptionalText(input.capcutUid));
 
   const tempPassword = generateTempPassword();
   const ctx = await auth.$context;
@@ -114,6 +137,9 @@ export async function createMemberRecord(input: {
       contactEmail: normalizeOptionalText(input.contactEmail) ?? null,
       facebookUrl: normalizeOptionalText(input.facebookUrl) ?? null,
       capcutId: normalizeOptionalText(input.capcutId) ?? null,
+      capcutUid: normalizeOptionalText(input.capcutUid) ?? null,
+      birthDate: normalizeOptionalText(input.birthDate) ?? null,
+      region: input.region || null,
       status: "active",
       mustChangePassword: true,
       mustCompleteProfile: true,
@@ -181,7 +207,7 @@ export async function createMembersFromList(input: {
     } catch (error) {
       if (error instanceof AppError) {
         failed.push({ username: parsed.data.username, message: error.message });
-      } else if (typeof error === "object" && error !== null && (error as { code?: string }).code === "23505") {
+      } else if (isUniqueViolation(error)) {
         failed.push({ username: parsed.data.username, message: "Tên đăng nhập này đã tồn tại." });
       } else {
         console.error("[members] bulk create failed", error);
@@ -218,6 +244,7 @@ export async function listMemberRows(input: {
         ilike(users.contactEmail, pattern),
         ilike(users.facebookUrl, pattern),
         ilike(users.capcutId, pattern),
+        ilike(users.capcutUid, pattern),
       )!,
     );
   }
@@ -343,6 +370,9 @@ export async function updateMemberRecord(
     contactEmail?: string;
     facebookUrl?: string;
     capcutId?: string;
+    capcutUid?: string;
+    birthDate?: string;
+    region?: CreatorRegion | "";
     joinedAt?: string;
     status?: UserStatus;
     adminNote?: string;
@@ -366,6 +396,12 @@ export async function updateMemberRecord(
   if (input.contactEmail !== undefined) patch.contactEmail = normalizeOptionalText(input.contactEmail) ?? null;
   if (input.facebookUrl !== undefined) patch.facebookUrl = normalizeOptionalText(input.facebookUrl) ?? null;
   if (input.capcutId !== undefined) patch.capcutId = normalizeOptionalText(input.capcutId) ?? null;
+  if (input.capcutUid !== undefined) {
+    patch.capcutUid = normalizeOptionalText(input.capcutUid) ?? null;
+    await assertUidFree(patch.capcutUid, input.id);
+  }
+  if (input.birthDate !== undefined) patch.birthDate = normalizeOptionalText(input.birthDate) ?? null;
+  if (input.region !== undefined) patch.region = input.region || null;
   if (input.joinedAt !== undefined) {
     const joinedAt = fromZonedTime(input.joinedAt, APP_TIME_ZONE);
     if (Number.isNaN(joinedAt.getTime())) {
@@ -380,7 +416,12 @@ export async function updateMemberRecord(
   if (input.role !== undefined) patch.role = input.role;
 
   if (Object.keys(patch).length > 0) {
-    await db.update(users).set(patch).where(eq(users.id, input.id));
+    try {
+      await db.update(users).set(patch).where(eq(users.id, input.id));
+    } catch (error) {
+      if (patch.capcutUid && isUniqueViolation(error)) throw uidTakenError();
+      throw error;
+    }
   }
   // Paused/left members lose access immediately, not only when the current session expires.
   if (input.status !== undefined && input.status !== "active") {

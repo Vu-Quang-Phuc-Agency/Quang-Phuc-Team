@@ -4,7 +4,7 @@ import { signIn } from "./helpers";
 test.describe("Xác thực", () => {
   test("khách xem được trang giới thiệu", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: /Hiểu CapCut/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Đăng ký làm nhà sáng tạo mẫu CapCut/ })).toBeVisible();
   });
 
   test("khách bị chuyển về trang đăng nhập khi vào ứng dụng", async ({ page }) => {

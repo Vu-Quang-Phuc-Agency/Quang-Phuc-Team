@@ -1,66 +1,53 @@
 import { describe, expect, it } from "vitest";
-import { createApplicationSchema, requestInfoSchema } from "./schemas";
+import { applicationFieldValue } from "./format";
+import { approveApplicationSchema, createApplicationSchema } from "./schemas";
 
 const valid = {
-  username: "NguyenVanA",
-  password: "matkhau123",
-  confirmPassword: "matkhau123",
   fullName: "Nguyễn Văn A",
-  phone: "0912345678",
-  zaloPhone: "0912345678",
-  zaloName: "Văn A",
-  contactEmail: "vana@example.com",
+  phone: "+84 912 345 678",
   capcutId: "vana.capcut",
-  tiktok: "https://www.tiktok.com/@vana",
+  capcutUid: "7234567890123456789",
+  birthDate: "2003-05-21",
+  region: "north",
+  contactEmail: "vana@example.com",
   confirmed: true,
   agreed: true,
   website: "",
 };
 
 describe("createApplicationSchema", () => {
-  it("normalizes the username and accepts a valid application", () => {
+  it("normalizes the phone and keeps the UID as text", () => {
     const result = createApplicationSchema.parse(valid);
-    expect(result.username).toBe("nguyenvana");
-    expect(result.contactEmail).toBe("vana@example.com");
+    expect(result.phone).toBe("0912345678");
+    expect(result.capcutUid).toBe("7234567890123456789");
   });
 
-  it("requires matching passwords", () => {
-    const result = createApplicationSchema.safeParse({ ...valid, confirmPassword: "khac12345" });
-    expect(result.success).toBe(false);
+  it("requires every creator field", () => {
+    for (const field of ["fullName", "phone", "capcutId", "capcutUid", "birthDate", "region", "contactEmail"]) {
+      const result = createApplicationSchema.safeParse({ ...valid, [field]: "" });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.path).toEqual([field]);
+    }
   });
 
   it("requires consent and confirmation", () => {
     expect(createApplicationSchema.safeParse({ ...valid, agreed: false }).success).toBe(false);
     expect(createApplicationSchema.safeParse({ ...valid, confirmed: false }).success).toBe(false);
   });
+});
 
-  it("rejects invalid phone numbers and passwords", () => {
-    expect(createApplicationSchema.safeParse({ ...valid, phone: "abc" }).success).toBe(false);
-    expect(
-      createApplicationSchema.safeParse({ ...valid, password: "12345678", confirmPassword: "12345678" }).success,
-    ).toBe(false);
-  });
-
-  it("accepts an empty contact email", () => {
-    expect(createApplicationSchema.safeParse({ ...valid, contactEmail: "" }).success).toBe(true);
-  });
-
-  it("requires a CapCut ID and a valid TikTok handle or link", () => {
-    expect(createApplicationSchema.safeParse({ ...valid, capcutId: "" }).success).toBe(false);
-    expect(createApplicationSchema.safeParse({ ...valid, tiktok: "" }).success).toBe(false);
-    expect(createApplicationSchema.safeParse({ ...valid, tiktok: "https://example.com/@vana" }).success).toBe(false);
-    expect(createApplicationSchema.safeParse({ ...valid, tiktok: "@vana" }).success).toBe(true);
+describe("approveApplicationSchema", () => {
+  it("needs a valid username", () => {
+    const id = "0fda4f0c-2f43-4bc4-ae4e-4e9d16f2b9e5";
+    expect(approveApplicationSchema.parse({ id, username: "NguyenVanA" }).username).toBe("nguyenvana");
+    expect(approveApplicationSchema.safeParse({ id, username: "nguyễn văn" }).success).toBe(false);
   });
 });
 
-describe("requestInfoSchema", () => {
-  it("requires at least one requested field and a message", () => {
-    const base = { id: "0fda4f0c-2f43-4bc4-ae4e-4e9d16f2b9e5" };
-    expect(requestInfoSchema.safeParse({ ...base, requestedFields: [], message: "Bổ sung giúp mình" }).success).toBe(
-      false,
-    );
-    expect(
-      requestInfoSchema.safeParse({ ...base, requestedFields: ["phone"], message: "Bổ sung giúp mình" }).success,
-    ).toBe(true);
+describe("applicationFieldValue", () => {
+  it("shows readable birth date and region", () => {
+    const details = createApplicationSchema.parse(valid);
+    expect(applicationFieldValue("birthDate", details)).toBe("21/05/2003");
+    expect(applicationFieldValue("region", details)).toBe("Miền Bắc");
   });
 });

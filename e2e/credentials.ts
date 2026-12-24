@@ -7,7 +7,15 @@ type E2eAccount = {
   mustCompleteProfile: boolean;
 };
 
-export const E2E_APPLICATION_USERNAMES = ["e2eapplicant"] as const;
+export const E2E_APPLICANT = {
+  fullName: "E2E Applicant",
+  username: "e2eapplicant",
+  phone: "0912345678",
+  capcutId: "e2e.applicant",
+  capcutUid: "7000000000000000001",
+  fixedUid: "7000000000000000002",
+  contactEmail: "e2e.applicant@example.com",
+} as const;
 
 export const E2E_FEEDBACK_PREFIX = "E2E Feedback";
 

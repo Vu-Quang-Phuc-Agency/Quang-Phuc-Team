@@ -163,7 +163,7 @@ export function DashboardView() {
           <PriorityCard
             icon={UserCheck}
             label="Hồ sơ chờ xử lý"
-            detail="Duyệt hoặc yêu cầu bổ sung hồ sơ /thongtin"
+            detail="Kiểm tra và duyệt hồ sơ /thongtin"
             value={d.pendingApplications}
             href="/admin/applications"
             tone={d.pendingApplications > 0 ? "warning" : "brand"}

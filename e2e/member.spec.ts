@@ -22,10 +22,10 @@ test.describe("Khu thành viên", () => {
     expect(response?.status()).toBe(404);
   });
 
-  test("Cập nhật ID CapCut trong hồ sơ", async ({ page }) => {
+  test("Cập nhật CapCut ID trong hồ sơ", async ({ page }) => {
     await page.goto("/profile");
     await page.getByRole("button", { name: "Sửa hồ sơ" }).click();
-    await page.getByLabel("ID CapCut").fill("member-capcut-01");
+    await page.getByLabel("CapCut ID").fill("member-capcut-01");
     await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
     await expect(page.getByText("member-capcut-01")).toBeVisible();
   });

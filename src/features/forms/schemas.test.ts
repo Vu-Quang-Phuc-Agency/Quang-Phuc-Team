@@ -9,7 +9,6 @@ const valid = {
   registrationSuccessMessage: "Hồ sơ đã được gửi tới ban quản trị.",
   feedbackIntro: "Chia sẻ ý kiến của bạn để team hoàn thiện hơn.",
   feedbackSuccessMessage: "Cảm ơn bạn đã gửi góp ý.",
-  optionalFields: { email: true },
 };
 
 describe("formSettingsSchema", () => {

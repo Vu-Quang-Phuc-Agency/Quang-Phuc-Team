@@ -16,17 +16,17 @@ test.describe("Khu quản trị", () => {
     });
   }
 
-  test("Chi tiết thành viên có ID CapCut", async ({ page }) => {
+  test("Chi tiết thành viên có CapCut ID", async ({ page }) => {
     await page.goto("/admin/members");
     await page.getByRole("link", { name: /E2E Member/ }).click();
-    await expect(page.getByText("ID CapCut", { exact: true })).toBeVisible();
+    await expect(page.getByText("CapCut ID", { exact: true })).toBeVisible();
   });
 
-  test("Cập nhật ID CapCut của thành viên", async ({ page }) => {
+  test("Cập nhật CapCut ID của thành viên", async ({ page }) => {
     await page.goto("/admin/members");
     await page.getByRole("link", { name: /E2E Member/ }).click();
     await page.getByRole("button", { name: "Sửa thông tin" }).click();
-    await page.getByLabel("ID CapCut").fill("admin-capcut-01");
+    await page.getByLabel("CapCut ID").fill("admin-capcut-01");
     await page.getByRole("button", { name: "Lưu thay đổi" }).click();
     await expect(page.getByText("admin-capcut-01")).toBeVisible();
   });

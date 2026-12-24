@@ -134,6 +134,20 @@
       "when": 1798061137225,
       "tag": "0018_remove_lessons",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798116978614,
+      "tag": "0019_trim_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798116979855,
+      "tag": "0020_creator_fields",
+      "breakpoints": true
     }
   ]
 }

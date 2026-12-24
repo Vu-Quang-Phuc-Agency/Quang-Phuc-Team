@@ -6,9 +6,10 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { FieldError, Input, Label } from "@/components/ui/input";
+import { FieldError, Input, Label, Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "@/components/ui/toaster";
+import { CAPCUT_UID_HELP_URL, CREATOR_REGIONS, REGION_LABELS, type CreatorRegion } from "@/lib/creator-fields";
 import { uploadFile } from "@/lib/upload";
 import { completeProfile } from "../actions";
 import { completeProfileSchema, type CompleteProfileInput } from "../schemas";
@@ -20,6 +21,9 @@ type Props = {
     contactEmail: string;
     facebookUrl: string;
     capcutId: string;
+    capcutUid: string;
+    birthDate: string;
+    region: CreatorRegion | undefined;
   };
 };
 
@@ -53,11 +57,9 @@ export function CompleteProfileForm({ defaults }: Props) {
     defaultValues: { ...defaults, tiktok: "", avatarFileId: "" },
   });
 
-  const [name, phone, capcutId, tiktok] = useWatch({
-    control,
-    name: ["name", "phone", "capcutId", "tiktok"],
-  });
-  const requiredFilled = [name, phone, capcutId, tiktok].filter((value) => value?.trim()).length;
+  const required = useWatch({ control, name: ["name", "phone", "birthDate", "region", "capcutId", "capcutUid"] });
+  const name = required[0];
+  const requiredFilled = required.filter((value) => value?.trim()).length;
 
   useEffect(() => {
     if (previousStep.current === step) return;
@@ -73,7 +75,7 @@ export function CompleteProfileForm({ defaults }: Props) {
   }, []);
 
   async function goNext() {
-    if (!(await trigger(["name", "phone"]))) return;
+    if (!(await trigger(["name", "phone", "birthDate", "region"]))) return;
     setStep(2);
   }
 
@@ -88,7 +90,7 @@ export function CompleteProfileForm({ defaults }: Props) {
       for (const [field, message] of Object.entries(fields)) {
         setError(field as keyof CompleteProfileInput, { message });
       }
-      if (fields.name || fields.phone || fields.avatarFileId) setStep(1);
+      if (fields.name || fields.phone || fields.birthDate || fields.region || fields.avatarFileId) setStep(1);
       if (Object.keys(fields).length === 0) toast.error(result.error.message);
       return;
     }
@@ -112,9 +114,11 @@ export function CompleteProfileForm({ defaults }: Props) {
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <p className="text-caption font-semibold text-brand-ink">Bước {step}/2</p>
-          <p className="text-caption font-medium text-muted">{requiredFilled}/4 thông tin bắt buộc</p>
+          <p className="text-caption font-medium text-muted">
+            {requiredFilled}/{required.length} thông tin bắt buộc
+          </p>
         </div>
-        <Progress value={(requiredFilled / 4) * 100} label="Tiến độ hoàn thiện hồ sơ" className="h-1.5" />
+        <Progress value={(requiredFilled / required.length) * 100} label="Tiến độ hoàn thiện hồ sơ" className="h-1.5" />
       </div>
 
       <div className="flex items-start justify-between gap-3">
@@ -220,6 +224,42 @@ export function CompleteProfileForm({ defaults }: Props) {
             />
             <FieldError id="complete-phone-error">{errors.phone?.message}</FieldError>
           </div>
+          <div>
+            <Label htmlFor="complete-birth-date">
+              Ngày sinh <RequiredMark />
+            </Label>
+            <Input
+              id="complete-birth-date"
+              type="date"
+              min="1900-01-01"
+              autoComplete="bday"
+              aria-required="true"
+              aria-invalid={Boolean(errors.birthDate)}
+              aria-describedby={errors.birthDate ? "complete-birth-date-error" : undefined}
+              {...register("birthDate")}
+            />
+            <FieldError id="complete-birth-date-error">{errors.birthDate?.message}</FieldError>
+          </div>
+          <div>
+            <Label htmlFor="complete-region">
+              Khu vực <RequiredMark />
+            </Label>
+            <Select
+              id="complete-region"
+              aria-required="true"
+              aria-invalid={Boolean(errors.region)}
+              aria-describedby={errors.region ? "complete-region-error" : undefined}
+              {...register("region")}
+            >
+              <option value="">Chọn khu vực</option>
+              {CREATOR_REGIONS.map((region) => (
+                <option key={region} value={region}>
+                  {REGION_LABELS[region]}
+                </option>
+              ))}
+            </Select>
+            <FieldError id="complete-region-error">{errors.region?.message}</FieldError>
+          </div>
 
           <Button type="button" size="lg" onClick={goNext} disabled={uploading} className="mt-1 w-full">
             Tiếp tục
@@ -230,13 +270,13 @@ export function CompleteProfileForm({ defaults }: Props) {
         <Fragment key="step-2">
           <div>
             <Label htmlFor="complete-capcut">
-              ID CapCut <RequiredMark />
+              CapCut ID <RequiredMark />
             </Label>
             <Input
               id="complete-capcut"
               autoCapitalize="none"
               autoCorrect="off"
-              placeholder="vd: 1234567890"
+              placeholder="vd: quangphuc.capcut"
               aria-required="true"
               aria-invalid={Boolean(errors.capcutId)}
               aria-describedby={errors.capcutId ? "complete-capcut-error" : undefined}
@@ -246,24 +286,32 @@ export function CompleteProfileForm({ defaults }: Props) {
             <FieldError id="complete-capcut-error">{errors.capcutId?.message}</FieldError>
           </div>
           <div>
-            <Label htmlFor="complete-tiktok">
-              Link TikTok <RequiredMark />
+            <Label htmlFor="complete-capcut-uid">
+              CapCut UID <RequiredMark />
             </Label>
             <Input
-              id="complete-tiktok"
-              type="url"
-              inputMode="url"
-              autoCapitalize="none"
-              autoCorrect="off"
-              placeholder="https://www.tiktok.com/@tenkenh"
+              id="complete-capcut-uid"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="vd: 7234567890123456789"
+              readOnly={Boolean(defaults.capcutUid)}
               aria-required="true"
-              aria-invalid={Boolean(errors.tiktok)}
-              aria-describedby={errors.tiktok ? "complete-tiktok-error" : undefined}
-              {...register("tiktok")}
+              aria-invalid={Boolean(errors.capcutUid)}
+              aria-describedby={errors.capcutUid ? "complete-capcut-uid-error" : undefined}
+              {...register("capcutUid")}
             />
-            <FieldError id="complete-tiktok-error">{errors.tiktok?.message}</FieldError>
+            <FieldError id="complete-capcut-uid-error">{errors.capcutUid?.message}</FieldError>
             <p className="mt-1.5 text-caption text-muted">
-              Dán link hồ sơ TikTok hoặc @tenkenh. Có thể thêm nhiều kênh ở trang Tôi sau.
+              Mở CapCut trên web, vào Hồ sơ → Cài đặt để xem UID.{" "}
+              <a
+                href={CAPCUT_UID_HELP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-brand-ink hover:underline"
+              >
+                Xem hướng dẫn
+              </a>
+              . Hãy điền thật chính xác vì UID dùng để ghi nhận quyền lợi của bạn.
             </p>
           </div>
 
@@ -271,6 +319,24 @@ export function CompleteProfileForm({ defaults }: Props) {
             <div>
               <p className="text-sm font-semibold text-ink">Liên hệ thêm</p>
               <p className="mt-0.5 text-caption text-muted">Không bắt buộc — có thể điền sau ở trang Tôi.</p>
+            </div>
+            <div>
+              <Label htmlFor="complete-tiktok">Link TikTok</Label>
+              <Input
+                id="complete-tiktok"
+                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                placeholder="https://www.tiktok.com/@tenkenh"
+                aria-invalid={Boolean(errors.tiktok)}
+                aria-describedby={errors.tiktok ? "complete-tiktok-error" : undefined}
+                {...register("tiktok")}
+              />
+              <FieldError id="complete-tiktok-error">{errors.tiktok?.message}</FieldError>
+              <p className="mt-1.5 text-caption text-muted">
+                Dán link hồ sơ TikTok hoặc @tenkenh. Có thể thêm nhiều kênh ở trang Tôi sau.
+              </p>
             </div>
             <div>
               <Label htmlFor="complete-email">Email liên hệ</Label>

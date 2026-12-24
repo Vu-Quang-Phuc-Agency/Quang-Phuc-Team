@@ -43,7 +43,7 @@
 - [x] Bảng `users`, `tiktok_channels`, `audit_logs`, `settings`
 - [x] Admin: danh sách thành viên (tìm, lọc trạng thái), tạo tài khoản (sinh mật khẩu tạm), sửa, khóa/mở, reset mật khẩu, đổi vai trò (owner)
 - [x] Hồ sơ thành viên: thông tin cơ bản, ID CapCut, nhiều kênh TikTok, ghi chú admin
-- [x] Hoàn thiện hồ sơ bắt buộc sau lần đăng nhập đầu: họ tên, SĐT, ID CapCut, link TikTok (ảnh đại diện không bắt buộc)
+- [x] Hoàn thiện hồ sơ bắt buộc sau lần đăng nhập đầu: họ tên, SĐT, CapCut ID, CapCut UID, ngày sinh, khu vực (ảnh đại diện và link TikTok không bắt buộc)
 - [x] Trang "Tôi": sửa hồ sơ, đổi mật khẩu (avatar chuyển sang Sprint 6)
 - [x] SSE `/api/events` + trạng thái online + danh sách thành viên cập nhật realtime
 - [x] Upload ảnh avatar qua `lib/storage` (local)
@@ -172,3 +172,14 @@
 - [ ] Tự cắt 9:16 cho upload mới, bỏ Fit
 - [ ] Yêu thích (bảng `saved_materials`, trang `/materials/yeu-thich`)
 - [ ] Lưu ảnh: giữ nhấn trên điện thoại; nút tải + tim trên máy tính
+
+### Sprint 13 — Hồ sơ creator (2026-12-24)
+
+- [x] Form đăng ký chỉ thu thông tin creator; bước xem lại và xác nhận trước khi gửi
+- [x] Admin sửa hồ sơ, duyệt kèm tên đăng nhập, nhận mật khẩu tạm một lần; bỏ "Yêu cầu bổ sung"
+- [x] CapCut UID, ngày sinh, khu vực trong hồ sơ thành viên
+
+### Đợt tiếp theo — Mẫu và lượt xuất của creator (chưa làm)
+
+- [ ] Nhập file tải từ trang quản lý đại lý CapCut, ghép theo CapCut UID rồi CapCut ID; xem trước dòng khớp/không khớp trước khi lưu
+- [ ] Cần file mẫu từ chủ dự án trước khi thiết kế. Không quét trang creator của CapCut: UID bị ẩn và `robots.txt` chặn

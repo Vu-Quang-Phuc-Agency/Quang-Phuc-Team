@@ -10,6 +10,7 @@ import { ProfileCard } from "@/features/profile/components/profile-card";
 import { getMyProfileOverview } from "@/features/profile/service";
 import { InstallAppCard } from "@/features/pwa/components/install-app-card";
 import { COPY } from "@/lib/copy";
+import { isCreatorRegion } from "@/lib/creator-fields";
 import { can, isRole, ROLE_LABELS } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 
@@ -58,6 +59,9 @@ export default async function MePage() {
         contactEmail={user.contactEmail ?? null}
         facebookUrl={user.facebookUrl ?? null}
         capcutId={user.capcutId ?? null}
+        capcutUid={user.capcutUid ?? null}
+        birthDate={user.birthDate ?? null}
+        region={isCreatorRegion(user.region) ? user.region : null}
         image={user.image ?? null}
         roleLabel={roleLabel}
         joinedAt={overview.joinedAt ?? user.createdAt}

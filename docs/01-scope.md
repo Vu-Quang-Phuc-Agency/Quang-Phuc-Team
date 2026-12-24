@@ -36,7 +36,7 @@
 
 ### M1. Nền tảng (Auth + Admin panel)
 
-- Đăng nhập bằng **tên đăng nhập + mật khẩu** (admin cấp). Lần đầu đăng nhập bắt buộc đổi mật khẩu và **hoàn thiện hồ sơ** (họ tên, số điện thoại, ID CapCut, link TikTok; ảnh đại diện không bắt buộc) trước khi dùng app.
+- Đăng nhập bằng **tên đăng nhập + mật khẩu** (admin cấp). Lần đầu đăng nhập bắt buộc đổi mật khẩu và **hoàn thiện hồ sơ** (họ tên, số điện thoại, CapCut ID, CapCut UID, ngày sinh, khu vực; ảnh đại diện và link TikTok không bắt buộc) trước khi dùng app. Tài khoản tạo từ hồ sơ `/thongtin` đã có sẵn thông tin nên chỉ cần đổi mật khẩu.
 - Admin: tạo tài khoản (một hoặc nhiều tài khoản từ danh sách), khóa/mở khóa, reset mật khẩu, đổi vai trò.
 - Thành viên tự xem các phiên/thiết bị đang đăng nhập, đăng xuất từng thiết bị hoặc tất cả thiết bị khác.
 - Thông báo trong app (chuông): có hướng dẫn mới, trend mới nổi bật.
@@ -46,7 +46,7 @@
 
 Hồ sơ **cơ bản**:
 
-- Họ tên, ảnh đại diện, tên đăng nhập, số điện thoại, email liên hệ, Facebook, ID CapCut, ngày vào team, trạng thái (đang làm / tạm nghỉ / đã nghỉ)
+- Họ tên, ảnh đại diện, tên đăng nhập, số điện thoại, email liên hệ, Facebook, CapCut ID, **CapCut UID** (chỉ admin sửa), ngày sinh (chỉ chính chủ và admin thấy), khu vực (Miền Bắc / Miền Trung / Miền Nam), ngày vào team, trạng thái (đang làm / tạm nghỉ / đã nghỉ)
 - **Kênh TikTok: 0 → nhiều kênh** (link + @username) — vì chưa biết mỗi người có bao nhiêu kênh. Khi thêm kênh, tự động lấy hồ sơ công khai TikTok: tên hiển thị, avatar, bio, follower/following, lượt thích và số video.
 - Ghi chú nội bộ (chỉ admin thấy)
 - **Khóa tài khoản (ngừng hoạt động)** — cập nhật 2026-12-23: tài khoản và toàn bộ dữ liệu vẫn giữ nguyên, chỉ đăng xuất mọi thiết bị và chặn đăng nhập; mở khóa lại được bất cứ lúc nào.
@@ -190,16 +190,17 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 
 - `registration`: form đăng ký thành viên.
 - `feedback`: form góp ý/báo lỗi.
-- Admin chọn chế độ đang mở, bật/tắt từng chế độ, sửa lời giới thiệu/thông báo thành công, danh sách nhóm/bộ phận và các trường không bắt buộc tại `/admin/forms`.
+- Admin chọn chế độ đang mở, bật/tắt từng chế độ, sửa lời giới thiệu/thông báo thành công tại `/admin/forms`.
 - Khi cả hai bị tắt, `/thongtin` hiển thị trạng thái tạm đóng.
 
-### 9.3 Đăng ký thành viên
+### 9.3 Đăng ký thành viên (cập nhật 2026-12-24)
 
-- Trường bắt buộc: tên đăng nhập, mật khẩu, nhập lại mật khẩu, họ tên, số điện thoại, số Zalo, tên Zalo, nhóm/bộ phận, kỹ năng, kinh nghiệm CapCut, thời gian tham gia, lý do tham gia, xác nhận thông tin và đồng ý xử lý hồ sơ.
-- Trường không bắt buộc (admin cấu hình): email liên hệ, kỹ năng khác, giới thiệu bản thân. Có honeypot chống spam.
-- Hệ thống sinh **mã hồ sơ** dạng `HS-YYMMDD-XXXXXX`; mật khẩu được hash, không lưu plaintext.
-- Trạng thái: `PENDING_APPROVAL → UNDER_REVIEW → NEED_MORE_INFO → APPROVED | REJECTED`.
-- Khi admin duyệt: tạo tài khoản Better Auth với role `member`, dùng đúng mật khẩu ứng viên đã đặt; gửi thông báo trong app cho admin và ghi audit.
+- Form chỉ thu thông tin creator, **tất cả bắt buộc**: họ và tên, số điện thoại (Zalo), CapCut ID, CapCut UID, ngày sinh, khu vực (Miền Bắc / Miền Trung / Miền Nam), email liên hệ. Không hỏi tên đăng nhập, mật khẩu hay TikTok. Có honeypot chống spam.
+- Trước khi gửi phải xem lại toàn bộ thông tin và lưu ý về quyền lợi, rồi bấm xác nhận.
+- Số điện thoại lưu về dạng `0xxxxxxxxx`; CapCut UID lưu dạng chữ. Hai thông tin này không được trùng với hồ sơ đang chờ hoặc thành viên hiện có; hồ sơ bị từ chối được gửi lại.
+- Hệ thống sinh **mã hồ sơ** dạng `HS-YYMMDD-XXXXXX` để đối chiếu.
+- Trạng thái: `PENDING_APPROVAL → UNDER_REVIEW → APPROVED | REJECTED`. Không còn "Yêu cầu bổ sung": admin hỏi lại qua Zalo và sửa thẳng trong hồ sơ, có ghi lịch sử.
+- Khi duyệt, admin xác nhận tên đăng nhập (gợi ý từ họ tên). Hệ thống tạo tài khoản `member` với mật khẩu tạm hiện **một lần** để admin gửi qua Zalo; thành viên phải đổi mật khẩu ở lần đăng nhập đầu.
 - Session hook chặn đăng nhập nếu người dùng có hồ sơ chưa `APPROVED`.
 
 ### 9.4 Góp ý
@@ -219,10 +220,10 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 ### 9.7 Tiêu chí xong
 
 1. Người ngoài gửi được hồ sơ; hồ sơ được lưu và admin xem được trong `/admin/applications`.
-2. Admin duyệt hoặc từ chối hồ sơ; hồ sơ được duyệt tạo tài khoản và đăng nhập được.
-3. Admin đổi chế độ đang mở, bật/tắt form, sửa nội dung và danh sách nhóm tại `/admin/forms`.
+2. Admin sửa, duyệt hoặc từ chối hồ sơ; duyệt xong có tài khoản và mật khẩu tạm để gửi thành viên.
+3. Admin đổi chế độ đang mở, bật/tắt form, sửa nội dung tại `/admin/forms`.
 4. Người ngoài gửi được góp ý kèm tệp; admin xem và xử lý được.
-5. Không có mật khẩu plaintext, không tự tạo tài khoản trước khi duyệt.
+5. Không lưu mật khẩu tạm dạng plaintext, không tự tạo tài khoản trước khi duyệt.
 
 ## 10. Bổ sung 2026-12-24 — Trang chủ công khai `/` (hướng dẫn đăng ký)
 

@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { CredentialsPanel } from "@/components/credentials-panel";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
 import { AUDIT_LABELS } from "@/lib/audit-labels";
+import { formatBirthDate, regionLabel } from "@/lib/creator-fields";
 import { formatCompact, formatDate, formatDateTime, formatNumber, formatRelative } from "@/lib/format";
 import { ROLE_LABELS, isRole } from "@/lib/permissions";
 import { unwrap } from "@/lib/result";
@@ -40,7 +42,6 @@ import {
   setMemberBanned,
   syncMemberChannel,
 } from "../actions";
-import { CredentialsPanel } from "./credentials-panel";
 import { EditMemberForm } from "./edit-member-form";
 
 const STATUS_LABEL = { active: "Đang làm", paused: "Tạm nghỉ", left: "Đã nghỉ" } as const;
@@ -268,10 +269,22 @@ export function MemberDetail({
             </dd>
           </div>
           <div className="flex items-center justify-between gap-4 py-2 text-sm">
-            <dt className="text-muted">ID CapCut</dt>
+            <dt className="text-muted">CapCut ID</dt>
             <dd className="max-w-[60%] truncate text-right font-medium text-ink" title={member.capcutId ?? undefined}>
               {member.capcutId ?? "Chưa có"}
             </dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 py-2 text-sm">
+            <dt className="text-muted">CapCut UID</dt>
+            <dd className="font-medium text-ink">{member.capcutUid ?? "Chưa có"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 py-2 text-sm">
+            <dt className="text-muted">Ngày sinh</dt>
+            <dd className="font-medium text-ink">{member.birthDate ? formatBirthDate(member.birthDate) : "Chưa có"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 py-2 text-sm">
+            <dt className="text-muted">Khu vực</dt>
+            <dd className="font-medium text-ink">{regionLabel(member.region) ?? "Chưa có"}</dd>
           </div>
           <div className="flex items-center justify-between gap-4 py-2 text-sm">
             <dt className="text-muted">Ngày vào team</dt>
