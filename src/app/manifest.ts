@@ -14,9 +14,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0B0B0F",
     lang: "vi",
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/qp-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/qp-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/qp-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
       { name: "Hướng dẫn Edit", short_name: "Hướng dẫn", url: "/guides" },

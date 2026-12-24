@@ -489,3 +489,20 @@ Trang chủ là bộ mặt của agency nên được phép giàu hiệu ứng h
   - Hover/nhấn: nhấc nhẹ 2–4px, spring; chỉ báo chọn trượt bằng `layoutId`.
   - Video Bước 1 đồng bộ với thẻ thao tác: đang ở đoạn nào thì thẻ đó sáng; bấm thẻ để tua video tới đoạn đó.
   - Luôn tôn trọng "giảm chuyển động" (`MotionConfig reducedMotion="user"`): chỉ còn đổi độ mờ, không dịch chuyển.
+
+---
+
+## 12. Logo (cập nhật 2026-12-24)
+
+Logo chính thức: biểu tượng clapper đơn sắc + chữ "AGENCY / QUANG PHÚC". Mọi chỗ trong web dùng bộ tệp dưới đây, không tự vẽ lại.
+
+| Tệp                                     | Dùng cho                                                     |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `public/brand/mark-white.png`           | Biểu tượng trắng trên nền trong suốt — `BrandMark` mọi trang |
+| `public/brand/logo-white.png`           | Logo đầy đủ màu trắng (nền tối)                              |
+| `public/brand/*-black.png`              | Bản màu đen cho nền sáng (in ấn, tài liệu)                   |
+| `public/brand/og-image.png`             | Ảnh chia sẻ 1200×630 (nền `#0B0B0F`, logo trắng)             |
+| `public/icons/*`, `src/app/favicon.ico` | Biểu tượng tab, cài app: nền `#0B0B0F`, biểu tượng trắng     |
+| `public/splash/*`                       | Màn hình chờ iPhone: nền `#0B0B0F`, logo đầy đủ trắng        |
+
+Logo chỉ dùng trắng (trên nền tối) hoặc đen (trên nền sáng); không tô màu brand, không thêm hiệu ứng.

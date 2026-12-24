@@ -48,7 +48,7 @@ const STRING_DEFAULTS = {
   [SETTING_KEYS.seoDescription]:
     "Hướng dẫn từng bước đăng ký làm nhà sáng tạo mẫu CapCut cùng Agency Quang Phúc: tìm đại lý, điền form, mã giới thiệu và cách mở form khi chưa đủ điều kiện.",
   [SETTING_KEYS.seoKeywords]: "nhà sáng tạo mẫu CapCut, đăng ký mẫu CapCut, đại lý CapCut, Agency Quang Phúc",
-  [SETTING_KEYS.seoImage]: "/brand/logo-full.png",
+  [SETTING_KEYS.seoImage]: "/brand/og-image.png",
   [SETTING_KEYS.seoGoogleVerification]: "",
   [SETTING_KEYS.mailHost]: "",
   [SETTING_KEYS.mailPort]: "587",

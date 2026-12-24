@@ -12,7 +12,7 @@ export function BrandMark({ size = "md", className }: { size?: keyof typeof SIZE
   return (
     <span className={cn("relative inline-flex shrink-0", SIZES[size], className)} aria-hidden>
       <Image
-        src="/brand/logo-mark.png"
+        src="/brand/mark-white.png"
         alt=""
         width={256}
         height={256}
