@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     .split(",")
     .map((keyword) => keyword.trim())
     .filter(Boolean);
-  const image = seo.image || "/brand/og-image.png";
+  const image = seo.image || "/brand/og-image-v2.png";
 
   return {
     title: { absolute: seo.title },

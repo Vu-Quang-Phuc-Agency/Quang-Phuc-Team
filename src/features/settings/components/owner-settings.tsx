@@ -403,7 +403,7 @@ function SeoCard({ initialValue }: { initialValue: SeoValue }) {
               id="seo-image"
               type="text"
               maxLength={500}
-              placeholder="/brand/og-image.png"
+              placeholder="/brand/og-image-v2.png"
               value={form.image}
               onChange={(event) => setField("image", event.target.value)}
             />

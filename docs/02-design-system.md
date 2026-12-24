@@ -498,10 +498,10 @@ Logo chính thức: biểu tượng clapper đơn sắc + chữ "AGENCY / QUANG 
 
 | Tệp                                     | Dùng cho                                                     |
 | --------------------------------------- | ------------------------------------------------------------ |
-| `public/brand/mark-white.png`           | Biểu tượng trắng trên nền trong suốt — `BrandMark` mọi trang |
-| `public/brand/logo-white.png`           | Logo đầy đủ màu trắng (nền tối)                              |
+| `public/brand/mark-white-v2.png`        | Biểu tượng trắng trên nền trong suốt — `BrandMark` mọi trang |
+| `public/brand/lockup-white-v2.png`      | Logo đầy đủ màu trắng (nền tối)                              |
 | `public/brand/*-black.png`              | Bản màu đen cho nền sáng (in ấn, tài liệu)                   |
-| `public/brand/og-image.png`             | Ảnh chia sẻ 1200×630 (nền `#0B0B0F`, logo trắng)             |
+| `public/brand/og-image-v2.png`          | Ảnh chia sẻ 1200×630 (nền `#0B0B0F`, logo trắng)             |
 | `public/icons/*`, `src/app/favicon.ico` | Biểu tượng tab, cài app: nền `#0B0B0F`, biểu tượng trắng     |
 | `public/splash/*`                       | Màn hình chờ iPhone: nền `#0B0B0F`, logo đầy đủ trắng        |
 

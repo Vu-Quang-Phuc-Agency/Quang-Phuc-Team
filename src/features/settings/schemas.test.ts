@@ -14,7 +14,7 @@ const seo = {
   title: "CapCut cho video ngắn",
   description: "Hướng dẫn đăng ký nhà sáng tạo mẫu CapCut.",
   keywords: "CapCut, Quang Phúc",
-  image: "/brand/logo-white.png",
+  image: "/brand/lockup-white-v2.png",
   googleVerification: "",
 };
 
@@ -93,7 +93,7 @@ describe("settings normalizers", () => {
   });
 
   it("keeps internal image paths and rejects protocol-relative paths", () => {
-    expect(normalizeImageReference("/brand/logo-white.png")).toBe("/brand/logo-white.png");
+    expect(normalizeImageReference("/brand/lockup-white-v2.png")).toBe("/brand/lockup-white-v2.png");
     expect(normalizeImageReference("//evil.example/og.png")).toBe("");
     expect(normalizeImageReference("https://cdn.example/og.png")).toBe("https://cdn.example/og.png");
   });

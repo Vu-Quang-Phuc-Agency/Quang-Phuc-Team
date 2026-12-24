@@ -70,7 +70,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
               <span className="sm:hidden">Quang Phúc</span>
               <span className="hidden sm:inline">Agency Quang Phúc</span>
             </span>
-            <span className="hidden text-caption font-medium text-muted sm:block">Nhà sáng tạo mẫu CapCut</span>
+            <span className="hidden text-caption font-medium text-muted sm:block">Cấp quyền đăng mẫu CapCut</span>
           </span>
         </Link>
 

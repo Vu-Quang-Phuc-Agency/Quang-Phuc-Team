@@ -19,7 +19,7 @@ import { useForm, type FieldError as FormFieldError } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-import { BrandMark } from "./brand-mark";
+import { BrandLockup } from "./brand-mark";
 import { useLanguage, type Lang } from "./language-provider";
 import { signInSchema, type SignInInput } from "../schemas";
 
@@ -162,7 +162,7 @@ export function LoginForm() {
   return (
     <div>
       <div className="flex flex-col items-center text-center">
-        <BrandMark size="md" />
+        <BrandLockup className="mx-auto h-24" />
         <p className="mt-3 text-sm font-bold text-ink">Quang Phúc Team</p>
         <h1 className="mt-1 text-h1 font-bold tracking-[-0.01em] text-ink">{copy.heading}</h1>
         <p className="mt-1 text-[10px] font-semibold tracking-[0.22em] text-muted uppercase">
