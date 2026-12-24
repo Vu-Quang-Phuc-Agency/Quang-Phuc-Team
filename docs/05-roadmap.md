@@ -149,10 +149,10 @@
 ### Sprint 10 — Cổng thông tin `/thongtin` (2026-12-11)
 
 - [x] Bảng `member_applications`, `member_application_events`, `feedback_submissions`; setting `thongtin_forms`
-- [x] Trang public `/thongtin`: chế độ đăng ký/góp ý, tra cứu hồ sơ, liên hệ
+- [x] Trang public `/thongtin`: chế độ đăng ký/góp ý, liên hệ (tra cứu hồ sơ đã bỏ 2026-12-24)
 - [x] Đăng ký không tạo tài khoản; hash mật khẩu, sinh mã `HS-…`, honeypot + rate limit
 - [x] Admin duyệt/từ chối/yêu cầu bổ sung, tạo tài khoản khi duyệt, ghi audit + realtime
-- [x] Ứng viên tra cứu bằng mã + mật khẩu, chỉ cập nhật trường được yêu cầu
+- [x] ~~Ứng viên tra cứu bằng mã + mật khẩu, chỉ cập nhật trường được yêu cầu~~ (bỏ 2026-12-24)
 - [x] Góp ý kèm tệp ≤ 10 MB; admin xử lý trạng thái + ghi chú
 - [x] Cấu hình chế độ/bật tắt/nội dung/nhóm tại `/admin/forms`
 - [x] Dashboard + nav admin + CTA landing/login

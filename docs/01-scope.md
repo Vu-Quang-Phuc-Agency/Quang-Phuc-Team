@@ -184,14 +184,14 @@ Lưu nháp · Ghim nội dung · Ẩn nội dung (trạng thái riêng, không c
 
 ### 9.1 Mục tiêu
 
-Một trang công khai cố định tại `/thongtin` để người ngoài gửi **hồ sơ tham gia team** hoặc **góp ý**, đồng thời cho ứng viên tra cứu tiến độ hồ sơ. Hồ sơ đăng ký **không tạo tài khoản ngay**: admin duyệt xong mới tạo tài khoản thành viên.
+Một trang công khai cố định tại `/thongtin` để người ngoài gửi **hồ sơ tham gia team** hoặc **góp ý**. Hồ sơ đăng ký **không tạo tài khoản ngay**: admin duyệt xong mới tạo tài khoản thành viên.
 
 ### 9.2 Hai chế độ
 
 - `registration`: form đăng ký thành viên.
 - `feedback`: form góp ý/báo lỗi.
 - Admin chọn chế độ đang mở, bật/tắt từng chế độ, sửa lời giới thiệu/thông báo thành công, danh sách nhóm/bộ phận và các trường không bắt buộc tại `/admin/forms`.
-- Khi cả hai bị tắt, `/thongtin` hiển thị trạng thái tạm đóng; tra cứu hồ sơ vẫn hoạt động.
+- Khi cả hai bị tắt, `/thongtin` hiển thị trạng thái tạm đóng.
 
 ### 9.3 Đăng ký thành viên
 
@@ -202,13 +202,7 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 - Khi admin duyệt: tạo tài khoản Better Auth với role `member`, dùng đúng mật khẩu ứng viên đã đặt; gửi thông báo trong app cho admin và ghi audit.
 - Session hook chặn đăng nhập nếu người dùng có hồ sơ chưa `APPROVED`.
 
-### 9.4 Tra cứu hồ sơ
-
-- Ứng viên nhập **mã hồ sơ + mật khẩu** đã đặt; không lộ thông tin nếu sai một trong hai.
-- Xem trạng thái, lời nhắn của admin, các mốc xử lý và thông tin đã gửi (không hiển thị mật khẩu).
-- Khi `NEED_MORE_INFO`, chỉ các trường được admin yêu cầu mới mở để cập nhật; gửi bổ sung chuyển hồ sơ về `UNDER_REVIEW`.
-
-### 9.5 Góp ý
+### 9.4 Góp ý
 
 - Trường: họ tên, email/số điện thoại, tiêu đề, loại góp ý, nội dung; đính kèm tùy chọn (ảnh JPG/PNG/WebP, PDF, ZIP ≤ 10 MB).
 - Hệ thống sinh **mã góp ý** `PB-YYMMDD-XXXXXX` để đối chiếu.
@@ -224,11 +218,11 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 
 ### 9.7 Tiêu chí xong
 
-1. Người ngoài gửi được hồ sơ, nhận mã và tra cứu lại bằng mã + mật khẩu trên điện thoại.
-2. Admin yêu cầu bổ sung, ứng viên cập nhật đúng trường, admin duyệt và ứng viên đăng nhập được.
+1. Người ngoài gửi được hồ sơ; hồ sơ được lưu và admin xem được trong `/admin/applications`.
+2. Admin duyệt hoặc từ chối hồ sơ; hồ sơ được duyệt tạo tài khoản và đăng nhập được.
 3. Admin đổi chế độ đang mở, bật/tắt form, sửa nội dung và danh sách nhóm tại `/admin/forms`.
 4. Người ngoài gửi được góp ý kèm tệp; admin xem và xử lý được.
-5. Không có mật khẩu plaintext, không lộ hồ sơ khi tra cứu sai, không tự tạo tài khoản trước khi duyệt.
+5. Không có mật khẩu plaintext, không tự tạo tài khoản trước khi duyệt.
 
 ## 10. Bổ sung 2026-12-24 — Trang chủ công khai `/` (hướng dẫn đăng ký)
 

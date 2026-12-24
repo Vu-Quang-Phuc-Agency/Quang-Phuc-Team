@@ -7,22 +7,18 @@ import {
   applicationListSchema,
   approveApplicationSchema,
   createApplicationSchema,
-  lookupApplicationSchema,
   rejectApplicationSchema,
   requestInfoSchema,
   startReviewSchema,
-  updateApplicationSchema,
 } from "./schemas";
 import {
   approveApplication,
   getApplicationForAdmin,
   listApplicationsForAdmin,
-  lookupApplication,
   rejectApplication,
   requestApplicationInfo,
   startApplicationReview,
   submitApplication,
-  updateApplication,
   updateApplicationNote,
 } from "./service";
 
@@ -32,18 +28,6 @@ export const submitApplicationAction = publicAction({
   schema: createApplicationSchema,
   rateLimit: { scope: "application-submit", max: 4, windowMs: ONE_HOUR },
   handler: (input) => submitApplication(input),
-});
-
-export const lookupApplicationAction = publicAction({
-  schema: lookupApplicationSchema,
-  rateLimit: { scope: "application-lookup", max: 12, windowMs: ONE_HOUR },
-  handler: (input) => lookupApplication(input),
-});
-
-export const updateApplicationAction = publicAction({
-  schema: updateApplicationSchema,
-  rateLimit: { scope: "application-update", max: 6, windowMs: ONE_HOUR },
-  handler: (input) => updateApplication(input),
 });
 
 export const listApplicationsAction = action({

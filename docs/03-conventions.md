@@ -222,7 +222,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 - Kho tư liệu với member: không nhận tên ảnh (không trong API, tìm kiếm, `alt` hay tên file tải về — tên tải về là `tu-lieu-9x16-<mã>.jpg`). Chỉ admin thấy tên. Yêu thích lưu trong `saved_materials`, chỉ chủ tài khoản đọc/ghi được.
 - SSE `/api/events`: giới hạn số kết nối mỗi người và toàn tiến trình; vượt giới hạn trả `RATE_LIMITED` (429).
 - Ghi log hành động admin: ai, làm gì, lúc nào (bảng `audit_logs`).
-- Hồ sơ đăng ký công khai: mật khẩu chỉ lưu dạng hash; không tạo tài khoản trước khi admin duyệt. Tra cứu sai mã hoặc mật khẩu trả thông báo chung, không tiết lộ hồ sơ có tồn tại hay không.
+- Hồ sơ đăng ký công khai: mật khẩu chỉ lưu dạng hash; không tạo tài khoản trước khi admin duyệt. Mật khẩu hồ sơ hiện không còn dùng để tra cứu (đã bỏ 2026-12-24).
 - Tệp đính kèm góp ý: upload công khai có rate limit, giới hạn loại/kích thước; chỉ `feedback:manage` đọc lại qua `/api/files/[id]`.
 
 ## 11. Git & quy trình

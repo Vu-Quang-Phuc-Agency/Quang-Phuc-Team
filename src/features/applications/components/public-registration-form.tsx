@@ -94,13 +94,9 @@ export function PublicRegistrationForm({ settings }: { settings: ThongtinFormSet
             </div>
           </div>
           <div className="rounded-md bg-brand-tint px-4 py-3 text-sm text-brand-ink">
-            Hãy lưu mã hồ sơ và mật khẩu bạn vừa đặt. Bạn cần cả hai để tra cứu kết quả và bổ sung thông tin khi được
-            yêu cầu.
+            Ban quản trị sẽ xem xét hồ sơ và thông báo kết quả cho bạn.
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row">
-            <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
-              <a href="#tra-cuu">Tra cứu hồ sơ</a>
-            </Button>
             <Button asChild size="lg" className="w-full sm:w-auto">
               <Link href="/login">Đến trang đăng nhập</Link>
             </Button>
@@ -339,7 +335,7 @@ export function PublicRegistrationForm({ settings }: { settings: ThongtinFormSet
         </Button>
         <p className="text-center text-caption text-muted">
           <Send className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
-          Hồ sơ được xem xét thủ công. Kết quả sẽ hiển thị khi bạn tra cứu mã hồ sơ.
+          Hồ sơ được xem xét thủ công. Kết quả sẽ được thông báo khi hồ sơ được xem xét.
         </p>
       </form>
     </Card>

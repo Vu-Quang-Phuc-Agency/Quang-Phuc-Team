@@ -128,7 +128,7 @@ export function AdminFormSettings({ initial }: { initial: ThongtinFormSettings }
           checked={form.registrationEnabled}
           onChange={(value) => update("registrationEnabled", value)}
           label="Nhận hồ sơ đăng ký"
-          description="Tắt để tạm đóng nhận hồ sơ mới. Hồ sơ đã gửi vẫn tra cứu được."
+          description="Tắt để tạm đóng nhận hồ sơ mới. Hồ sơ đã gửi vẫn được xử lý bình thường."
         />
         <Toggle
           checked={form.feedbackEnabled}

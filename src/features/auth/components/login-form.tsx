@@ -336,12 +336,6 @@ export function LoginForm() {
             Gửi hồ sơ tham gia
           </Link>
         </p>
-        <p className="mt-1">
-          Đã gửi hồ sơ?{" "}
-          <Link href="/thongtin#tra-cuu" className="font-semibold text-brand-ink hover:underline">
-            Tra cứu trạng thái
-          </Link>
-        </p>
         <p className="mt-2 text-caption text-muted">Tài khoản chỉ hoạt động sau khi hồ sơ được ban quản trị duyệt.</p>
       </div>
     </div>

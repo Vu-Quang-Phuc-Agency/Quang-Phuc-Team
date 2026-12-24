@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  createApplicationSchema,
-  lookupApplicationSchema,
-  requestInfoSchema,
-  updateApplicationSchema,
-} from "./schemas";
+import { createApplicationSchema, requestInfoSchema } from "./schemas";
 
 const valid = {
   username: "NguyenVanA",
@@ -55,24 +50,6 @@ describe("createApplicationSchema", () => {
     expect(createApplicationSchema.safeParse({ ...valid, tiktok: "" }).success).toBe(false);
     expect(createApplicationSchema.safeParse({ ...valid, tiktok: "https://example.com/@vana" }).success).toBe(false);
     expect(createApplicationSchema.safeParse({ ...valid, tiktok: "@vana" }).success).toBe(true);
-  });
-});
-
-describe("lookupApplicationSchema", () => {
-  it("uppercases the application code", () => {
-    const result = lookupApplicationSchema.parse({ code: "hs-261211-abc234", password: "x" });
-    expect(result.code).toBe("HS-261211-ABC234");
-  });
-});
-
-describe("updateApplicationSchema", () => {
-  it("accepts a partial update containing only requested fields", () => {
-    const result = updateApplicationSchema.safeParse({
-      code: "HS-261211-ABC234",
-      password: "matkhau123",
-      phone: "0987654321",
-    });
-    expect(result.success).toBe(true);
   });
 });
 

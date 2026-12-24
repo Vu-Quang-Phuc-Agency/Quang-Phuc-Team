@@ -17,12 +17,7 @@ import { hashPassword } from "@/lib/password";
 import { generatePublicCode } from "@/lib/public-code";
 import { emit } from "@/lib/realtime";
 import { parseTikTokHandle } from "@/lib/tiktok-link";
-import {
-  APPLICATION_UPDATE_FIELDS,
-  type ApplicationUpdateField,
-  type CreateApplicationInput,
-  type UpdateApplicationInput,
-} from "./schemas";
+import { APPLICATION_UPDATE_FIELDS, type ApplicationUpdateField, type CreateApplicationInput } from "./schemas";
 
 const SAFE_COLUMNS = {
   id: memberApplications.id,
@@ -62,16 +57,6 @@ function isUniqueViolation(error: unknown): boolean {
     current = typeof current === "object" && "cause" in current ? (current as { cause?: unknown }).cause : null;
   }
   return false;
-}
-
-async function findApplicationByCredentials(code: string, password: string) {
-  const [application] = await db.select().from(memberApplications).where(eq(memberApplications.code, code)).limit(1);
-
-  if (!application) throw new AppError("NOT_FOUND", "Mã hồ sơ hoặc mật khẩu chưa đúng.");
-  const ctx = await auth.$context;
-  const valid = await ctx.password.verify({ hash: application.passwordHash, password });
-  if (!valid) throw new AppError("NOT_FOUND", "Mã hồ sơ hoặc mật khẩu chưa đúng.");
-  return application;
 }
 
 function requestedFieldList(value: string[]): ApplicationUpdateField[] {
@@ -161,108 +146,6 @@ export async function submitApplication(input: CreateApplicationInput) {
   await emit("application.updated", { id: created.id });
 
   return { code: created.code, status: "PENDING_APPROVAL" as const, submittedAt: created.submittedAt };
-}
-
-export async function lookupApplication(input: { code: string; password: string }) {
-  const application = await findApplicationByCredentials(input.code, input.password);
-  const events = await db
-    .select({
-      id: memberApplicationEvents.id,
-      fromStatus: memberApplicationEvents.fromStatus,
-      toStatus: memberApplicationEvents.toStatus,
-      message: memberApplicationEvents.message,
-      createdAt: memberApplicationEvents.createdAt,
-    })
-    .from(memberApplicationEvents)
-    .where(eq(memberApplicationEvents.applicationId, application.id))
-    .orderBy(asc(memberApplicationEvents.createdAt));
-
-  return {
-    id: application.id,
-    code: application.code,
-    username: application.username,
-    fullName: application.fullName,
-    phone: application.phone,
-    zaloPhone: application.zaloPhone,
-    zaloName: application.zaloName,
-    contactEmail: application.contactEmail,
-    capcutId: application.capcutId,
-    tiktok: application.tiktok,
-    status: application.status,
-    adminMessage: application.adminMessage,
-    requestedFields: requestedFieldList(application.requestedFields),
-    submittedAt: application.submittedAt,
-    reviewedAt: application.reviewedAt,
-    updatedAt: application.updatedAt,
-    events,
-  };
-}
-
-export async function updateApplication(input: UpdateApplicationInput) {
-  const application = await findApplicationByCredentials(input.code, input.password);
-  if (application.status !== "NEED_MORE_INFO") {
-    throw new AppError("FORBIDDEN", "Hồ sơ không ở trạng thái cần bổ sung thông tin.");
-  }
-
-  const requested = requestedFieldList(application.requestedFields);
-  if (requested.length === 0) throw new AppError("CONFLICT", "Hồ sơ chưa có thông tin cần bổ sung.");
-
-  const patch: Partial<typeof memberApplications.$inferInsert> = {};
-  const value = (field: ApplicationUpdateField) => input[field];
-
-  for (const field of requested) {
-    const next = value(field);
-    if (next === undefined) {
-      throw new AppError("VALIDATION_ERROR", undefined, { [field]: "Thông tin này cần được bổ sung." });
-    }
-    if (typeof next !== "string") {
-      throw new AppError("VALIDATION_ERROR", undefined, { [field]: "Thông tin này chưa hợp lệ." });
-    }
-    patch[field] = field === "tiktok" ? normalizeTikTokProfile(next) : next;
-  }
-
-  const [updated] = await db
-    .update(memberApplications)
-    .set({
-      ...patch,
-      status: "UNDER_REVIEW",
-      adminMessage: "",
-      requestedFields: [],
-      reviewedBy: null,
-      reviewedAt: null,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(memberApplications.id, application.id), eq(memberApplications.status, "NEED_MORE_INFO")))
-    .returning({ id: memberApplications.id, code: memberApplications.code });
-
-  if (!updated) throw new AppError("CONFLICT", "Hồ sơ vừa được thay đổi. Hãy tra cứu lại.");
-
-  await db.insert(memberApplicationEvents).values({
-    applicationId: application.id,
-    fromStatus: "NEED_MORE_INFO",
-    toStatus: "UNDER_REVIEW",
-    message: "Người đăng ký đã bổ sung thông tin.",
-  });
-  try {
-    await notifyAdmins({
-      type: "application.updated",
-      title: "Hồ sơ đã bổ sung thông tin",
-      body: `Hồ sơ ${application.code} đã được cập nhật và cần xem xét lại.`,
-      link: "/admin/applications",
-    });
-  } catch (error) {
-    console.error("[applications] could not notify admins", error);
-  }
-  await writeAudit({
-    actorId: null,
-    action: "application.status_changed",
-    targetType: "application",
-    targetId: application.id,
-    meta: { event: "applicant_updated", fields: requested },
-  });
-  await emit("application.updated", { id: application.id });
-
-  return { code: updated.code, status: "UNDER_REVIEW" as const };
 }
 
 export async function listApplicationsForAdmin(input: { status: "all" | MemberApplicationStatus; q: string }) {

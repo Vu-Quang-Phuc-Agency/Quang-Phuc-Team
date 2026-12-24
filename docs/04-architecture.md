@@ -124,10 +124,9 @@ Nguyên tắc:
 
 ### 3.6 Cổng thông tin công khai `/thongtin`
 
-- Route public có form duy nhất: form đăng ký thành viên hoặc góp ý theo cấu hình `settings.thongtin_forms`; tra cứu hồ sơ luôn khả dụng.
+- Route public có form duy nhất: form đăng ký thành viên hoặc góp ý theo cấu hình `settings.thongtin_forms`.
 - Public action đi qua `lib/public-action.ts`: rate limit theo IP (`lib/rate-limit.ts`), trả `Result<T>`, không dùng session. Mật khẩu ứng viên được hash qua `auth.$context.password`; **không tạo user/account** ở bước đăng ký.
 - Duyệt hồ sơ: admin dùng `auth.$context.internalAdapter.createUser` + `createAccount` với `providerId: "credential"` và `password` là hash có sẵn. `member_applications.user_id` liên kết user sau duyệt; session hook từ chối đăng nhập nếu còn hồ sơ chưa `APPROVED`.
-- Tra cứu dùng mã `HS-…` + mật khẩu; khi `NEED_MORE_INFO` chỉ cập nhật các trường trong `requested_fields`, sau đó chuyển `UNDER_REVIEW`.
 - Góp ý sinh mã `PB-…`; tệp đính kèm upload qua `POST /api/feedback/upload` (ảnh/PDF/ZIP ≤ 10 MB, giới hạn tần suất), admin đọc qua `/api/files/[id]` khi có `feedback:manage`.
 - Mọi thay đổi trạng thái/ghi chú ghi audit, phát realtime `application.updated`/`feedback.updated`; lưu cấu hình phát `form.updated`.
 
@@ -205,7 +204,7 @@ files ──< feedback_submissions
 | Mục         | Màn hình / Route                                                                                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/`         | Giới thiệu 1–2 câu · Nút Liên hệ Zalo + Tham gia nhóm Zalo · Mã giới thiệu (Chép) · Bước 1 có video tìm đại lý · Bước 2 trường hợp A/B · Không cần đăng nhập |
-| `/thongtin` | Hero + form đăng ký **hoặc** góp ý theo cấu hình · Tra cứu hồ sơ bằng mã + mật khẩu · Liên hệ ban quản trị · Không cần đăng nhập                             |
+| `/thongtin` | Hero + form đăng ký **hoặc** góp ý theo cấu hình · Liên hệ ban quản trị · Không cần đăng nhập                                                                |
 
 **Thư viện Creator (member) — bổ sung 2026-12-11**
 

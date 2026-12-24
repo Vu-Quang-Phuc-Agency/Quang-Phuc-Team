@@ -109,26 +109,6 @@ export const createApplicationSchema = z
 
 export type CreateApplicationInput = z.input<typeof createApplicationSchema>;
 
-export const lookupApplicationSchema = z.object({
-  code: z.string().trim().toUpperCase().min(6, "Hãy nhập mã hồ sơ.").max(32),
-  password: z.string().min(1, "Hãy nhập mật khẩu đã đặt khi gửi hồ sơ.").max(100),
-});
-
-export const updateApplicationSchema = z.object({
-  code: z.string().trim().toUpperCase().min(6).max(32),
-  password: z.string().min(1).max(100),
-  fullName: z.string().trim().min(2, "Hãy nhập họ và tên.").max(120).optional(),
-  phone: phone.optional(),
-  zaloPhone: phone.optional(),
-  zaloName: z.string().trim().min(2, "Hãy nhập tên Zalo.").max(80).optional(),
-  contactEmail: email.optional(),
-  capcutId: capcutId.optional(),
-  tiktok: tiktok.optional(),
-});
-
-export type LookupApplicationInput = z.input<typeof lookupApplicationSchema>;
-export type UpdateApplicationInput = z.input<typeof updateApplicationSchema>;
-
 export const applicationListSchema = z.object({
   status: z.enum(["all", "PENDING_APPROVAL", "UNDER_REVIEW", "NEED_MORE_INFO", "APPROVED", "REJECTED"]).default("all"),
   q: z.string().trim().max(100).default(""),

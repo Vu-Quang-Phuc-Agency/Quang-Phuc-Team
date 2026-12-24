@@ -14,7 +14,6 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ApplicationLookup } from "@/features/applications/components/application-lookup";
 import { PublicRegistrationForm } from "@/features/applications/components/public-registration-form";
 import { BrandMark } from "@/features/auth/components/brand-mark";
 import { PublicFeedbackForm } from "@/features/feedback/components/public-feedback-form";
@@ -26,8 +25,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Đăng ký thành viên & góp ý",
-  description:
-    "Gửi hồ sơ tham gia Agency Quang Phúc hoặc chia sẻ góp ý với ban quản trị. Theo dõi trạng thái hồ sơ bằng mã tra cứu.",
+  description: "Gửi hồ sơ tham gia Agency Quang Phúc hoặc chia sẻ góp ý với ban quản trị.",
   robots: { index: true, follow: true },
 };
 
@@ -105,12 +103,6 @@ export default async function ThongTinPage() {
             >
               {isRegistration ? "Đăng ký" : "Góp ý"}
             </a>
-            <a
-              href="#tra-cuu"
-              className="rounded-full px-3.5 py-2 text-sm font-medium text-body transition-colors hover:bg-surface hover:text-ink"
-            >
-              Tra cứu hồ sơ
-            </a>
             <Link
               href="/"
               className="rounded-full px-3.5 py-2 text-sm font-medium text-body transition-colors hover:bg-surface hover:text-ink"
@@ -166,9 +158,6 @@ export default async function ThongTinPage() {
                 <ArrowRight aria-hidden />
               </a>
             </Button>
-            <Button asChild size="lg" variant="secondary">
-              <a href="#tra-cuu">Tra cứu hồ sơ</a>
-            </Button>
           </div>
         </div>
       </section>
@@ -209,11 +198,11 @@ export default async function ThongTinPage() {
                 <>
                   <li className="flex gap-2.5">
                     <LockKeyhole className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
-                    Lưu mã hồ sơ và mật khẩu để tra cứu. Hồ sơ chưa duyệt chưa thể đăng nhập.
+                    Hồ sơ chưa duyệt chưa thể đăng nhập.
                   </li>
                   <li className="flex gap-2.5">
                     <Clock3 className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
-                    Thời gian xét duyệt phụ thuộc vào số lượng hồ sơ. Hãy kiên nhẫn theo dõi trạng thái.
+                    Thời gian xét duyệt phụ thuộc vào số lượng hồ sơ. Hãy kiên nhẫn chờ.
                   </li>
                 </>
               ) : (
@@ -250,12 +239,6 @@ export default async function ThongTinPage() {
           ) : null}
         </aside>
       </div>
-
-      <section id="tra-cuu" className="scroll-mt-24 border-t border-line bg-card/40">
-        <div className="mx-auto w-full max-w-[760px] px-4 py-12 sm:px-6 lg:px-8">
-          <ApplicationLookup />
-        </div>
-      </section>
 
       <footer className="border-t border-line bg-card/60">
         <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-4 py-8 text-sm text-body sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">

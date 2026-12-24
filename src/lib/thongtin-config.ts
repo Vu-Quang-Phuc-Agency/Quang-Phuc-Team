@@ -21,7 +21,7 @@ export const DEFAULT_FORM_SETTINGS: ThongtinFormSettings = {
   feedbackEnabled: true,
   registrationIntro:
     "Điền thông tin để gửi hồ sơ tham gia Agency Quang Phúc. Ban quản trị sẽ xem xét và phản hồi qua mã hồ sơ.",
-  registrationSuccessMessage: "Hồ sơ đã được gửi thành công. Hãy lưu mã hồ sơ và mật khẩu để tra cứu kết quả.",
+  registrationSuccessMessage: "Hồ sơ đã được gửi thành công. Ban quản trị sẽ xem xét và thông báo kết quả cho bạn.",
   feedbackIntro: "Chia sẻ góp ý, báo lỗi hoặc đề xuất của bạn để ban quản trị xử lý nhanh hơn.",
   feedbackSuccessMessage: "Góp ý đã được gửi. Cảm ơn bạn đã dành thời gian chia sẻ.",
   optionalFields: { email: true },
