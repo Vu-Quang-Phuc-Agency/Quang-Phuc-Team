@@ -148,7 +148,7 @@ export function PublicRegistrationForm({ settings }: { settings: ThongtinFormSet
                 className="mt-0.5 size-4 shrink-0 accent-[var(--color-brand-strong)]"
                 {...register("confirmed")}
               />
-              <span>Tôi xác nhận các thông tin trên là chính xác và chịu trách nhiệm về nội dung đã gửi.</span>
+              <span>Tôi xác nhận các thông tin trên là chính xác.</span>
             </label>
             <FieldError>{errors.confirmed?.message}</FieldError>
             <label className="flex cursor-pointer items-start gap-3 text-sm text-body">
