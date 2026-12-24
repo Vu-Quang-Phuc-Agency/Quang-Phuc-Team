@@ -26,7 +26,8 @@
 | Đăng nhập                     | **Better Auth** (username + password, plugin admin)                                | Có sẵn tạo user, khóa user, phân quyền                       |
 | Giao diện                     | **Tailwind CSS v4** + **shadcn/ui** + **Lucide**                                   | Khóa token dễ, component đẹp sẵn                             |
 | Nền của shadcn/ui             | `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `sonner` (toast) | Đi kèm shadcn/ui, không dùng trực tiếp ngoài `components/ui` |
-| Font                          | `next/font/google` (Be Vietnam Pro)                                                | Tải lúc build rồi tự host, không gọi Google lúc chạy         |
+| Font                          | `next/font/google` (Be Vietnam Pro; trang chủ `/` dùng Plus Jakarta Sans)          | Tải lúc build rồi tự host, không gọi Google lúc chạy         |
+| Chuyển động                   | **Motion** (`motion/react`) — chỉ dùng trong `features/landing`                    | Chuyển động trang chủ: hiện khi cuộn, spring, layout         |
 | Chạy script TS (seed, worker) | **tsx** + `--env-file` của Node                                                    | Không cần thư viện dotenv                                    |
 | Form                          | **React Hook Form** + Zod resolver                                                 |                                                              |
 | Lấy dữ liệu phía client       | **TanStack Query**                                                                 | Cache, tải lại, đồng bộ realtime                             |

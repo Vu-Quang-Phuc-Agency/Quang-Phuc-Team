@@ -1,4 +1,6 @@
-# 02 — Design System — 🔒 KHÓA v6 (Xanh dương · chỉ nền tối)
+# 02 — Design System — 🔒 KHÓA v7 (Xanh dương · chỉ nền tối)
+
+> **v7 (2026-12-24): ngoại lệ cho trang chủ công khai `/`** — xem mục 11. Các trang khác giữ nguyên quy tắc v6.
 
 > **v6 (2026-12-24): toàn bộ web chỉ dùng nền tối, không còn giao diện sáng và không có nút đổi giao diện.** Các cột "Light" trong bảng dưới đây không còn dùng; giá trị thực tế là cột "Dark" ở mục 1.7.
 >
@@ -177,7 +179,7 @@ Từ v6 các giá trị dưới đây là giá trị gốc của token trong `@t
 
 ## 2. Chữ (Typography)
 
-**Font duy nhất: [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro)** — font do người Việt thiết kế, dấu tiếng Việt chuẩn và đẹp, miễn phí. Tải về tự host (`next/font`), không gọi Google lúc chạy.
+**Font ứng dụng: [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro)** (trang chủ `/` dùng Plus Jakarta Sans — mục 11) — font do người Việt thiết kế, dấu tiếng Việt chuẩn và đẹp, miễn phí. Tải về tự host (`next/font`), không gọi Google lúc chạy.
 
 Độ đậm dùng: **400** (thường), **500** (vừa), **600** (đậm vừa), **700** (đậm). Không dùng độ đậm khác.
 Số liệu (lượt xem, thời gian, bảng) bật `font-variant-numeric: tabular-nums`.
@@ -466,3 +468,24 @@ html.dark {
 | v3      | 2026-12-11 | Clean SaaS: brand xanh dương `#2563EB`, bỏ gradient/glow ở nút chính, bo vừa, viền mảnh, sidebar + top bar trắng, thêm ô tìm kiếm toàn cục và nhãn nhóm menu                 |
 | v3.1    | 2026-12-11 | Thêm nhóm sidebar **Thư viện** (Hướng dẫn · Tư liệu · Kiến thức); giữ nguyên thanh tab dưới 5 mục, mobile vào qua lối tắt trang chủ và tìm kiếm toàn cục                     |
 | v5      | 2026-12-11 | Chuyển brand sang xanh dương: `#38BDF8` / `#0284C7` / `#E0F2FE` / `#BAE6FD` / `#0B0B0F`; giữ nền kem trắng và nút chính dùng chữ đen than                                    |
+
+---
+
+## 11. Trang chủ công khai `/` — ngoại lệ v7 (2026-12-24)
+
+Trang chủ là bộ mặt của agency nên được phép giàu hiệu ứng hơn phần ứng dụng. Chỉ áp dụng trong `src/features/landing` và `src/app/(public)/page.tsx`.
+
+- **Font:** Plus Jakarta Sans (`next/font/google`, subset `vietnamese` + `latin`, weight 400–800), gắn ở thẻ `main` của trang chủ. Tiêu đề dùng 700–800 (token `font-extrabold` = 800, chỉ dùng trên trang chủ), chữ thường 400–500.
+- **Lớp nền được phép (nới vừa phải):**
+  - Lưới chấm/ô rất mờ, có mask mờ dần ra mép.
+  - Quầng `brand` rất nhạt (≤ 18% độ đậm, blur lớn): tối đa 2 sau phần đầu trang và 1 sau mỗi khối nổi bật (khung video, dải hỗ trợ).
+  - Lớp hạt (grain) phủ toàn trang ở độ mờ ~3,5% để nền tối không bị bệt.
+  - Viền sáng mảnh (gradient `brand` → trong suốt, 1px) cho thẻ quan trọng: mã giới thiệu, khung video, dải hỗ trợ.
+  - Kính mờ nhiều lớp cho thanh trên và thẻ nổi; bóng đổ nhiều tầng.
+  - Vẫn cấm: neon, chữ gradient cầu vồng, nền gradient chói, ánh sáng chạy theo chuột trên toàn trang.
+- **Chuyển động (thư viện Motion):**
+  - Vào trang: các khối phần đầu hiện lần lượt (stagger 60–90ms, 400–600ms, spring nhẹ).
+  - Cuộn: khối hiện dần khi vào màn hình (một lần), thanh tiến độ đọc mảnh ở mép trên.
+  - Hover/nhấn: nhấc nhẹ 2–4px, spring; chỉ báo chọn trượt bằng `layoutId`.
+  - Video Bước 1 đồng bộ với thẻ thao tác: đang ở đoạn nào thì thẻ đó sáng; bấm thẻ để tua video tới đoạn đó.
+  - Luôn tôn trọng "giảm chuyển động" (`MotionConfig reducedMotion="user"`): chỉ còn đổi độ mờ, không dịch chuyển.

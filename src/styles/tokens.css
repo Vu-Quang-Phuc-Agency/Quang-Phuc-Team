@@ -80,6 +80,7 @@
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
 
   /* Radius */
   --radius-xs: 8px;
@@ -235,4 +236,43 @@
 
 @utility loading-bar {
   animation: loading-bar 1.1s var(--ease-out) infinite;
+}
+
+/* ---------- Home page layers (design system §11, landing only) ---------- */
+
+/* Faint dot grid that fades out toward the edges. */
+.landing-grid {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-ink) 14%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%);
+}
+
+/* Very soft brand aura behind the hero (max 2 per page). */
+.landing-aura {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-brand) 18%, transparent), transparent);
+  filter: blur(40px);
+}
+
+/* 1px light edge for key cards: wrap content in .landing-ring > .landing-ring-inner. */
+.landing-ring {
+  padding: 1px;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--color-brand) 70%, transparent) 0%,
+    color-mix(in srgb, var(--color-line) 100%, transparent) 38%,
+    var(--color-line) 70%,
+    color-mix(in srgb, var(--color-brand) 35%, transparent) 100%
+  );
+}
+
+.landing-ring-inner {
+  background-color: var(--color-card-soft);
+  border-radius: inherit;
+}
+
+/* Fine grain on top of everything to soften flat dark areas. */
+.landing-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  opacity: 0.035;
+  mix-blend-mode: overlay;
 }
