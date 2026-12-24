@@ -29,7 +29,6 @@ type ErrorKind = "credentials" | "rate" | "locked" | "network";
 
 const COPY = {
   vi: {
-    description: "Đăng nhập để quản lý agency của bạn.",
     heading: "Đăng nhập",
     identifierLabel: "Tên đăng nhập hoặc email",
     identifierPlaceholder: "tenban hoặc email",
@@ -52,7 +51,6 @@ const COPY = {
     },
   },
   en: {
-    description: "Sign in to manage your agency.",
     heading: "Sign in",
     identifierLabel: "Email or username",
     identifierPlaceholder: "username or email",
@@ -163,12 +161,7 @@ export function LoginForm() {
     <div>
       <div className="flex flex-col items-center text-center">
         <BrandLockup className="mx-auto h-24" />
-        <p className="mt-3 text-sm font-bold text-ink">Quang Phúc Team</p>
         <h1 className="mt-1 text-h1 font-bold tracking-[-0.01em] text-ink">{copy.heading}</h1>
-        <p className="mt-1 text-[10px] font-semibold tracking-[0.22em] text-muted uppercase">
-          Học · Phát triển · Thành công
-        </p>
-        <p className="mt-3 text-sm text-body">{copy.description}</p>
       </div>
 
       <div aria-hidden className="my-6 h-px w-full bg-line-soft" />
