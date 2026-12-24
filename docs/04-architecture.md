@@ -124,7 +124,7 @@ Nguyên tắc:
 
 ### 3.6 Cổng thông tin công khai `/thongtin`
 
-- Route public duy nhất: form đăng ký thành viên hoặc góp ý theo cấu hình `settings.thongtin_forms`; tra cứu hồ sơ luôn khả dụng.
+- Route public có form duy nhất: form đăng ký thành viên hoặc góp ý theo cấu hình `settings.thongtin_forms`; tra cứu hồ sơ luôn khả dụng.
 - Public action đi qua `lib/public-action.ts`: rate limit theo IP (`lib/rate-limit.ts`), trả `Result<T>`, không dùng session. Mật khẩu ứng viên được hash qua `auth.$context.password`; **không tạo user/account** ở bước đăng ký.
 - Duyệt hồ sơ: admin dùng `auth.$context.internalAdapter.createUser` + `createAccount` với `providerId: "credential"` và `password` là hash có sẵn. `member_applications.user_id` liên kết user sau duyệt; session hook từ chối đăng nhập nếu còn hồ sơ chưa `APPROVED`.
 - Tra cứu dùng mã `HS-…` + mật khẩu; khi `NEED_MORE_INFO` chỉ cập nhật các trường trong `requested_fields`, sau đó chuyển `UNDER_REVIEW`.
@@ -200,11 +200,12 @@ files ──< feedback_submissions
 
 > **Việc của tôi** (`/tasks`) mở từ thẻ trên Trang chủ, mục trong Tôi và thông báo — bottom nav vẫn giữ đúng 5 tab.
 
-**Cổng công khai — bổ sung 2026-12-11**
+**Cổng công khai — bổ sung 2026-12-11, cập nhật 2026-12-24**
 
-| Mục         | Màn hình / Route                                                                                                                 |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `/thongtin` | Hero + form đăng ký **hoặc** góp ý theo cấu hình · Tra cứu hồ sơ bằng mã + mật khẩu · Liên hệ ban quản trị · Không cần đăng nhập |
+| Mục         | Màn hình / Route                                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`         | Giới thiệu 1–2 câu · Nút Liên hệ Zalo + Tham gia nhóm Zalo · Mã giới thiệu (Chép) · Bước 1 có video tìm đại lý · Bước 2 trường hợp A/B · Không cần đăng nhập |
+| `/thongtin` | Hero + form đăng ký **hoặc** góp ý theo cấu hình · Tra cứu hồ sơ bằng mã + mật khẩu · Liên hệ ban quản trị · Không cần đăng nhập                             |
 
 **Thư viện Creator (member) — bổ sung 2026-12-11**
 
@@ -243,7 +244,7 @@ files ──< feedback_submissions
 - Header bảo mật đặt trong `next.config.ts`: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`; HSTS chỉ bật ở production.
 - Proxy chỉ chặn điều hướng trang; request Server Action thiếu phiên vẫn đi qua để `lib/action.ts` trả `UNAUTHENTICATED`, tránh lỗi "unexpected response" do bị redirect sang HTML `/login`.
 - File trong `/api/files/[id]` được cache `private, max-age=3600` và trả `ETag`; trình duyệt nhận `304` khi file không đổi. Member chỉ đọc được file của nội dung đã đăng (hoặc avatar); editor có quyền ghi nội dung đọc được mọi file. Tệp đính kèm góp ý chỉ đọc được khi có `feedback:manage`.
-- `/thongtin` là route public duy nhất; form đăng ký/góp ý và upload công khai áp dụng rate limit theo IP. Hồ sơ chỉ tạo tài khoản sau khi admin duyệt.
+- Route public chỉ có `/` (trang hướng dẫn tĩnh, không có form) và `/thongtin`; form đăng ký/góp ý và upload công khai áp dụng rate limit theo IP. Hồ sơ chỉ tạo tài khoản sau khi admin duyệt.
 - Upload yêu cầu `Content-Length` hợp lệ và kiểm tra dung lượng thật trước khi ghi; route từ chối request thiếu kích thước để tránh đệm body không giới hạn.
 - Trang lỗi: `src/app/error.tsx` (có nút thử lại) và `src/app/not-found.tsx` (404).
 - `src/lib/tiktok-profile.ts` là module dùng chung cho profile và members.

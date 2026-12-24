@@ -261,7 +261,7 @@ Letter-spacing: `display`/`h1` là `-0.02em`, còn lại `0`. Không viết HOA 
 | Vùng chạm tối thiểu  | **44 × 44px**                                                            |
 | Nội dung dưới tab    | chừa ≥ 96px đáy trên mobile                                              |
 
-Trang ứng dụng không dùng vệt màu nền. Trang giới thiệu và trang đăng nhập có thể dùng quầng `brand` rất nhạt, mờ, cố định phía sau nội dung; không ảnh hưởng đọc chữ.
+Trang ứng dụng và trang chủ công khai không dùng vệt màu nền, quầng sáng hay hiệu ứng chữ hiện dần. Chỉ trang đăng nhập có thể dùng quầng `brand` rất nhạt, mờ, cố định phía sau nội dung; không ảnh hưởng đọc chữ.
 
 ---
 

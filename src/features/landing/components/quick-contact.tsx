@@ -53,7 +53,6 @@ export function QuickContact({
   threadsUrl: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const links: ContactLink[] = [];
@@ -79,45 +78,10 @@ export function QuickContact({
     };
   }, [open]);
 
-  useEffect(() => {
-    const target = document.getElementById("gia-nhap-team");
-    if (!target || !("IntersectionObserver" in window)) return;
-
-    const mobile = window.matchMedia("(max-width: 639px)");
-    let teamInView = false;
-    const sync = () => {
-      const shouldHide = teamInView && mobile.matches;
-      setHidden(shouldHide);
-      if (shouldHide) setOpen(false);
-    };
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        teamInView = entry.isIntersecting;
-        sync();
-      },
-      { threshold: 0.15 },
-    );
-    observer.observe(target);
-    mobile.addEventListener("change", sync);
-    return () => {
-      observer.disconnect();
-      mobile.removeEventListener("change", sync);
-    };
-  }, []);
-
   if (links.length === 0) return null;
 
   return (
-    <div
-      ref={rootRef}
-      className={cn(
-        "fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3 transition-opacity duration-300 sm:right-6 sm:bottom-6",
-        hidden && "pointer-events-none opacity-0",
-      )}
-      aria-hidden={hidden || undefined}
-      inert={hidden || undefined}
-    >
+    <div ref={rootRef} className="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6">
       <div
         id="quick-contact-menu"
         aria-hidden={!open}
@@ -140,7 +104,7 @@ export function QuickContact({
                 href={link.href}
                 target={external ? "_blank" : undefined}
                 rel={external ? "noreferrer" : undefined}
-                tabIndex={open && !hidden ? 0 : -1}
+                tabIndex={open ? 0 : -1}
                 onClick={() => setOpen(false)}
                 className="group flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-surface focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
               >

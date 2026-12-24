@@ -10,10 +10,10 @@ export const SETTING_KEYS = {
   contactUrl: "contact_url",
   pinterestBoardUrl: "pinterest_board_url",
   pinterestSources: "pinterest_sources",
-  agcCode: "agc_code",
   referralCode: "referral_code",
   facebookUrl: "facebook_url",
   zaloUrl: "zalo_url",
+  zaloGroupUrl: "zalo_group_url",
   threadsUrl: "threads_url",
   thongtinForms: "thongtin_forms",
   seoSiteName: "seo_site_name",
@@ -37,17 +37,17 @@ export const SETTING_KEYS = {
 const STRING_DEFAULTS = {
   [SETTING_KEYS.contactUrl]: "",
   [SETTING_KEYS.pinterestBoardUrl]: "",
-  [SETTING_KEYS.agcCode]: "CCNV0165",
   [SETTING_KEYS.referralCode]: "YDFMM3RI",
   [SETTING_KEYS.facebookUrl]: "",
   [SETTING_KEYS.zaloUrl]: "",
+  [SETTING_KEYS.zaloGroupUrl]: "",
   [SETTING_KEYS.threadsUrl]: "https://www.threads.com/@qphucs",
   [SETTING_KEYS.seoSiteName]: APP_NAME,
   [SETTING_KEYS.seoSiteUrl]: "",
-  [SETTING_KEYS.seoTitle]: "CapCut là gì? Cẩm nang dựng video ngắn & gia nhập team AGC · Quang Phúc",
+  [SETTING_KEYS.seoTitle]: "Đăng ký nhà sáng tạo mẫu CapCut · Agency Quang Phúc",
   [SETTING_KEYS.seoDescription]:
-    "Phân tích CapCut từ A–Z và hướng dẫn gia nhập team AGC Quang Phúc: mã AGC, mã giới thiệu, quy trình đăng ký Creator, cùng những lưu ý khi dùng CapCut.",
-  [SETTING_KEYS.seoKeywords]: "CapCut, dựng video, video ngắn, team AGC, Quang Phúc",
+    "Hướng dẫn từng bước đăng ký làm nhà sáng tạo mẫu CapCut cùng Agency Quang Phúc: tìm đại lý, điền form, mã giới thiệu và cách mở form khi chưa đủ điều kiện.",
+  [SETTING_KEYS.seoKeywords]: "nhà sáng tạo mẫu CapCut, đăng ký mẫu CapCut, đại lý CapCut, Agency Quang Phúc",
   [SETTING_KEYS.seoImage]: "/brand/logo-full.png",
   [SETTING_KEYS.seoGoogleVerification]: "",
   [SETTING_KEYS.mailHost]: "",
@@ -65,10 +65,10 @@ const BOOLEAN_DEFAULTS = {
 } as const;
 
 export const DEFAULT_TEAM_SETTINGS = {
-  agcCode: STRING_DEFAULTS[SETTING_KEYS.agcCode],
   referralCode: STRING_DEFAULTS[SETTING_KEYS.referralCode],
   facebookUrl: STRING_DEFAULTS[SETTING_KEYS.facebookUrl],
   zaloUrl: STRING_DEFAULTS[SETTING_KEYS.zaloUrl],
+  zaloGroupUrl: STRING_DEFAULTS[SETTING_KEYS.zaloGroupUrl],
   threadsUrl: STRING_DEFAULTS[SETTING_KEYS.threadsUrl],
 } as const;
 
@@ -214,15 +214,15 @@ export async function getContactUrl(): Promise<string> {
 }
 
 export async function getTeamSettings() {
-  const [agcCode, referralCode, facebookUrl, zaloUrl, threadsUrl] = await Promise.all([
-    getStringSetting(SETTING_KEYS.agcCode),
+  const [referralCode, facebookUrl, zaloUrl, zaloGroupUrl, threadsUrl] = await Promise.all([
     getStringSetting(SETTING_KEYS.referralCode),
     getStringSetting(SETTING_KEYS.facebookUrl),
     getStringSetting(SETTING_KEYS.zaloUrl),
+    getStringSetting(SETTING_KEYS.zaloGroupUrl),
     getStringSetting(SETTING_KEYS.threadsUrl),
   ]);
 
-  return { agcCode, referralCode, facebookUrl, zaloUrl, threadsUrl };
+  return { referralCode, facebookUrl, zaloUrl, zaloGroupUrl, threadsUrl };
 }
 
 export async function getSeoSettings() {

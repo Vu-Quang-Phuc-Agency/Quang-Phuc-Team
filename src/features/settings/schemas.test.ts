@@ -12,8 +12,8 @@ const seo = {
   siteName: "Quang Phúc Team",
   siteUrl: "vuquangphuc.com",
   title: "CapCut cho video ngắn",
-  description: "Cẩm nang CapCut và thông tin gia nhập team AGC.",
-  keywords: "CapCut, AGC",
+  description: "Hướng dẫn đăng ký nhà sáng tạo mẫu CapCut.",
+  keywords: "CapCut, Quang Phúc",
   image: "/brand/logo-full.png",
   googleVerification: "",
 };

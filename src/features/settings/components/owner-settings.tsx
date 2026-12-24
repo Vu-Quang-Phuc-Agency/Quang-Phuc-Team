@@ -30,8 +30,7 @@ function ContactLinkCard({ initialValue }: { initialValue: string }) {
       <div>
         <p className="text-sm font-semibold text-ink">Link liên hệ công khai</p>
         <p className="mt-1 text-caption text-body">
-          Hiển thị trong khối liên hệ nhanh, phần CTA và chân trang. Hỗ trợ https://, tel: và mailto:. Để trống để ẩn
-          nút.
+          Hiển thị trong nút liên hệ nhanh ở góc trang chủ. Hỗ trợ https://, tel: và mailto:. Để trống để ẩn nút.
         </p>
       </div>
       <form
@@ -73,10 +72,10 @@ function TeamInfoCard({
   initialValue,
 }: {
   initialValue: {
-    agcCode: string;
     referralCode: string;
     facebookUrl: string;
     zaloUrl: string;
+    zaloGroupUrl: string;
     threadsUrl: string;
   };
 }) {
@@ -95,10 +94,10 @@ function TeamInfoCard({
           <UsersRound className="size-4" aria-hidden />
         </span>
         <div>
-          <p className="text-sm font-semibold text-ink">Thông tin team AGC</p>
+          <p className="text-sm font-semibold text-ink">Thông tin team</p>
           <p className="mt-1 text-caption text-body">
-            Mã AGC, mã giới thiệu và các kênh liên hệ hiển thị trong khối “Gia nhập team AGC” trên trang chủ. Để trống
-            link để ẩn nút tương ứng.
+            Mã giới thiệu và nút Zalo hiển thị trên trang chủ hướng dẫn đăng ký. Facebook và Threads hiện trong nút liên
+            hệ nhanh. Để trống link để ẩn nút tương ứng.
           </p>
         </div>
       </div>
@@ -111,30 +110,46 @@ function TeamInfoCard({
           setPending(false);
           if (result.ok) {
             setForm(result.data);
-            toast.success("Đã lưu thông tin team AGC.");
+            toast.success("Đã lưu thông tin team.");
             await queryClient.invalidateQueries({ queryKey: ["owner-settings"] });
           } else toast.error(result.error.message);
         }}
       >
+        <div>
+          <Label htmlFor="referral-code">Mã giới thiệu</Label>
+          <Input
+            id="referral-code"
+            maxLength={50}
+            placeholder="YDFMM3RI"
+            value={form.referralCode}
+            onChange={(event) => setField("referralCode", event.target.value)}
+          />
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="agc-code">Mã AGC</Label>
+            <Label htmlFor="zalo-url">Link Zalo cá nhân (nút Liên hệ Zalo)</Label>
             <Input
-              id="agc-code"
-              maxLength={50}
-              placeholder="CCNV0165"
-              value={form.agcCode}
-              onChange={(event) => setField("agcCode", event.target.value)}
+              id="zalo-url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              maxLength={500}
+              placeholder="https://zalo.me/..."
+              value={form.zaloUrl}
+              onChange={(event) => setField("zaloUrl", event.target.value)}
             />
           </div>
           <div>
-            <Label htmlFor="referral-code">Mã giới thiệu</Label>
+            <Label htmlFor="zalo-group-url">Link nhóm Zalo (nút Tham gia nhóm)</Label>
             <Input
-              id="referral-code"
-              maxLength={50}
-              placeholder="YDFMM3RI"
-              value={form.referralCode}
-              onChange={(event) => setField("referralCode", event.target.value)}
+              id="zalo-group-url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
+              maxLength={500}
+              placeholder="https://zalo.me/g/..."
+              value={form.zaloGroupUrl}
+              onChange={(event) => setField("zaloGroupUrl", event.target.value)}
             />
           </div>
         </div>
@@ -153,31 +168,18 @@ function TeamInfoCard({
             />
           </div>
           <div>
-            <Label htmlFor="zalo-url">Link Zalo</Label>
+            <Label htmlFor="threads-url">Link Threads</Label>
             <Input
-              id="zalo-url"
+              id="threads-url"
               type="text"
               inputMode="url"
               autoComplete="url"
               maxLength={500}
-              placeholder="https://zalo.me/..."
-              value={form.zaloUrl}
-              onChange={(event) => setField("zaloUrl", event.target.value)}
+              placeholder="https://www.threads.com/@qphucs"
+              value={form.threadsUrl}
+              onChange={(event) => setField("threadsUrl", event.target.value)}
             />
           </div>
-        </div>
-        <div>
-          <Label htmlFor="threads-url">Link Threads</Label>
-          <Input
-            id="threads-url"
-            type="text"
-            inputMode="url"
-            autoComplete="url"
-            maxLength={500}
-            placeholder="https://www.threads.com/@qphucs"
-            value={form.threadsUrl}
-            onChange={(event) => setField("threadsUrl", event.target.value)}
-          />
         </div>
         <Button type="submit" loading={pending} className="self-start">
           Lưu thông tin team
@@ -389,7 +391,7 @@ function SeoCard({ initialValue }: { initialValue: SeoValue }) {
           <Input
             id="seo-keywords"
             maxLength={300}
-            placeholder="CapCut, dựng video, team AGC"
+            placeholder="nhà sáng tạo mẫu CapCut, Quang Phúc"
             value={form.keywords}
             onChange={(event) => setField("keywords", event.target.value)}
           />
@@ -660,10 +662,10 @@ export function OwnerSettings() {
       <ContactLinkCard initialValue={query.data.contactUrl} />
       <TeamInfoCard
         initialValue={{
-          agcCode: query.data.agcCode,
           referralCode: query.data.referralCode,
           facebookUrl: query.data.facebookUrl,
           zaloUrl: query.data.zaloUrl,
+          zaloGroupUrl: query.data.zaloGroupUrl,
           threadsUrl: query.data.threadsUrl,
         }}
       />

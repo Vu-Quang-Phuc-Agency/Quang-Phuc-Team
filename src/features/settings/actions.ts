@@ -65,16 +65,17 @@ export const setContactUrlAction = action({
 
 export const setTeamInfoAction = action({
   schema: z.object({
-    agcCode: z.string().trim().max(50),
     referralCode: z.string().trim().max(50),
     facebookUrl: z.string().trim().max(500),
     zaloUrl: z.string().trim().max(500),
+    zaloGroupUrl: z.string().trim().max(500),
     threadsUrl: z.string().trim().max(500),
   }),
   permission: "system:settings",
   handler: async (input, { user }) => {
     const facebookUrl = normalizeWebUrl(input.facebookUrl);
     const zaloUrl = normalizeWebUrl(input.zaloUrl);
+    const zaloGroupUrl = normalizeWebUrl(input.zaloGroupUrl);
     const threadsUrl = normalizeThreadsUrl(input.threadsUrl);
 
     if (input.facebookUrl.trim() && !facebookUrl) {
@@ -86,30 +87,36 @@ export const setTeamInfoAction = action({
     if (input.zaloUrl.trim() && !zaloUrl) {
       throw new AppError("VALIDATION_ERROR", "Link Zalo chưa hợp lệ. Hãy nhập URL bắt đầu bằng http:// hoặc https://.");
     }
+    if (input.zaloGroupUrl.trim() && !zaloGroupUrl) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "Link nhóm Zalo chưa hợp lệ. Hãy nhập URL bắt đầu bằng http:// hoặc https://.",
+      );
+    }
     if (input.threadsUrl.trim() && !threadsUrl) {
       throw new AppError("VALIDATION_ERROR", "Link Threads chưa hợp lệ. Hãy nhập URL hoặc @handle.");
     }
 
     const values = {
-      agcCode: input.agcCode,
       referralCode: input.referralCode,
       facebookUrl,
       zaloUrl,
+      zaloGroupUrl,
       threadsUrl,
     };
 
     await Promise.all([
-      setStringSetting(SETTING_KEYS.agcCode, values.agcCode),
       setStringSetting(SETTING_KEYS.referralCode, values.referralCode),
       setStringSetting(SETTING_KEYS.facebookUrl, values.facebookUrl),
       setStringSetting(SETTING_KEYS.zaloUrl, values.zaloUrl),
+      setStringSetting(SETTING_KEYS.zaloGroupUrl, values.zaloGroupUrl),
       setStringSetting(SETTING_KEYS.threadsUrl, values.threadsUrl),
     ]);
     await writeAudit({
       actorId: user.id,
       action: "settings.team_info",
       targetType: "setting",
-      targetId: "team_agc",
+      targetId: "team_info",
       meta: values,
     });
     return values;

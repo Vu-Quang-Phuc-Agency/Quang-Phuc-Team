@@ -9,12 +9,12 @@
 
 ## 2. Người dùng
 
-| Chỉ số         | Giá trị                                                                                                                                       |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hiện tại       | 20 người                                                                                                                                      |
-| 6–12 tháng     | ~100 người                                                                                                                                    |
-| Thiết bị chính | **Điện thoại** → thiết kế mobile-first, desktop là phụ (admin hay dùng máy tính)                                                              |
-| Truy cập       | Nội bộ + **một cổng công khai `/thongtin`** để gửi hồ sơ/góp ý. Tài khoản chỉ được tạo sau khi admin duyệt hồ sơ; không có đăng ký dùng ngay. |
+| Chỉ số         | Giá trị                                                                                                                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hiện tại       | 20 người                                                                                                                                                                                                         |
+| 6–12 tháng     | ~100 người                                                                                                                                                                                                       |
+| Thiết bị chính | **Điện thoại** → thiết kế mobile-first, desktop là phụ (admin hay dùng máy tính)                                                                                                                                 |
+| Truy cập       | Nội bộ + **hai trang công khai**: trang chủ `/` hướng dẫn đăng ký nhà sáng tạo mẫu CapCut, và cổng `/thongtin` để gửi hồ sơ/góp ý. Tài khoản chỉ được tạo sau khi admin duyệt hồ sơ; không có đăng ký dùng ngay. |
 
 ## 3. Vai trò & quyền (khóa)
 
@@ -93,7 +93,7 @@ Cách hoạt động:
 
 ## 5. KHÔNG làm trong MVP (để tránh phình)
 
-- ❌ Trang công khai ngoài cổng `/thongtin` (giới thiệu agency, nhận khách)
+- ❌ Trang công khai ngoài trang chủ `/` (hướng dẫn đăng ký) và cổng `/thongtin` (giới thiệu agency dài, nhận khách)
 - ❌ Tự đăng ký tài khoản dùng ngay, đăng nhập Google/Facebook
 - ❌ Đồng bộ lịch sử video, view từng video hoặc số liệu phân tích kênh TikTok — để giai đoạn 2 (chỉ lấy hồ sơ công khai cơ bản)
 - ❌ Quản lý công việc nâng cao: KPI, lương, thu nhập (chỉ giao việc & duyệt video cơ bản — xem M6)
@@ -220,7 +220,7 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 - Public action đi qua wrapper riêng, rate limit in-memory theo IP; upload công khai giới hạn tần suất và loại/kích thước tệp.
 - Tệp góp ý chỉ người có `feedback:manage` được đọc qua `/api/files/[id]`.
 - Cấu hình biểu mẫu lưu trong `settings` key `thongtin_forms`; mọi thay đổi của admin ghi audit và phát realtime.
-- Không có route công khai nào khác ngoài `/thongtin` và API upload/đọc tệp cần thiết.
+- Không có route công khai nào khác ngoài `/`, `/thongtin` và API upload/đọc tệp cần thiết.
 
 ### 9.7 Tiêu chí xong
 
@@ -229,3 +229,17 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 3. Admin đổi chế độ đang mở, bật/tắt form, sửa nội dung và danh sách nhóm tại `/admin/forms`.
 4. Người ngoài gửi được góp ý kèm tệp; admin xem và xử lý được.
 5. Không có mật khẩu plaintext, không lộ hồ sơ khi tra cứu sai, không tự tạo tài khoản trước khi duyệt.
+
+## 10. Bổ sung 2026-12-24 — Trang chủ công khai `/` (hướng dẫn đăng ký)
+
+Trang chủ chỉ làm một việc: giới thiệu team trong 1–2 câu rồi hướng dẫn người ngoài **đăng ký làm nhà sáng tạo mẫu CapCut** qua đại lý Quang Phúc.
+
+- Thanh trên: logo, đổi sáng/tối, link nhỏ **Đăng nhập** (đã đăng nhập thì **Vào ứng dụng**).
+- Giới thiệu ngắn + 2 nút: **Liên hệ Zalo** (`settings.zalo_url`) và **Tham gia nhóm Zalo** (`settings.zalo_group_url`). Nút nào chưa có link thì ẩn.
+- Ô **mã giới thiệu** (`settings.referral_code`) có nút Chép.
+- **Bước 1 — Tìm đại lý trên CapCut**: video quay màn hình (`public/landing/huong-dan-tim-dai-ly.mp4`) + 6 bước; từ khóa tìm `qphucs` có nút Chép.
+- **Bước 2 — Kiểm tra form đăng ký**: Trường hợp A (form đã mở, 7 bước điền) và Trường hợp B (form chưa mở, nhiệm vụ 3 ngày).
+- Cuối trang: lời nhắn hỗ trợ + 2 nút Zalo, chân trang 1 dòng; nút liên hệ nhanh ở góc giữ nguyên.
+- Không có phần kiến thức CapCut, bảng so sánh, hỏi đáp, hiệu ứng quầng sáng/chữ hiện dần.
+- **Mã AGC đã bỏ hoàn toàn (2026-12-24)**: không hiển thị, không còn ô cài đặt, không còn key `agc_code`.
+- Trang chủ không có nút trỏ sang `/thongtin`; `/thongtin` vẫn hoạt động như mục 9.
