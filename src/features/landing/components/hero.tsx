@@ -22,7 +22,7 @@ export type ContactLinks = { zaloUrl: string; zaloGroupUrl: string };
 
 const TITLE_LEAD = ["Đăng", "ký", "làm"];
 const TITLE_HIGHLIGHT = ["nhà", "sáng", "tạo", "mẫu", "CapCut"];
-const TITLE_TAIL = ["cùng", "Quang", "Phúc"];
+const TITLE_TAIL = ["cùng", "Agency", "Quang", "Phúc"];
 
 const HIGHLIGHTS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Clapperboard, title: "Đăng ký trong CapCut", text: "Làm ngay trên điện thoại, không cần phần mềm khác." },
@@ -43,7 +43,7 @@ const ROADMAP: { href: string; title: string; text: string; icon: LucideIcon }[]
 
 function Word({ children, index, className }: { children: string; index: number; className?: string }) {
   return (
-    <span className="inline-block overflow-hidden pb-1 align-bottom">
+    <span className="-mt-[0.22em] inline-block overflow-hidden pt-[0.22em] pb-[0.12em] align-bottom">
       <motion.span
         className={`inline-block ${className ?? ""}`}
         initial={{ y: "105%", opacity: 0 }}
@@ -63,7 +63,7 @@ function AnimatedTitle() {
     ...TITLE_TAIL.map((word) => ({ word, highlight: false })),
   ];
   return (
-    <h1 className="text-[38px] leading-[44px] font-extrabold tracking-[-0.03em] text-ink sm:text-[52px] sm:leading-[58px] lg:text-[64px] lg:leading-[70px]">
+    <h1 className="text-[38px] leading-[50px] font-extrabold tracking-[-0.03em] text-ink sm:text-[52px] sm:leading-[66px] lg:text-[64px] lg:leading-[80px]">
       {words.map((item, index) => (
         <span key={`${item.word}-${index}`}>
           <Word index={index} className={item.highlight ? "text-brand" : undefined}>
