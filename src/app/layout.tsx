@@ -77,27 +77,22 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: {
       capable: true,
       title: "QP Team",
-      statusBarStyle: "default",
+      statusBarStyle: "black-translucent",
       startupImage: startupImages,
     },
   };
 }
 
 export const viewport: Viewport = {
-  themeColor: "#F7F7F2",
+  themeColor: "#0B0B0F",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
-const themeScript = `(function(){try{var k="qp-theme";var s=localStorage.getItem(k);var m=window.matchMedia("(prefers-color-scheme: dark)").matches;var d=s==="dark"||(s!=="light"&&m);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";var t=document.querySelector('meta[name="theme-color"]');var c=getComputedStyle(r).getPropertyValue("--color-bg").trim();if(t&&c)t.setAttribute("content",c);}catch(e){}})();`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" data-scroll-behavior="smooth" className={beVietnam.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="vi" data-scroll-behavior="smooth" className={beVietnam.variable}>
       <body className="min-h-dvh">
         <Providers>{children}</Providers>
         <Toaster />

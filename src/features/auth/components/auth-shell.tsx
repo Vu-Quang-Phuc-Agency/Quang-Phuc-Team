@@ -1,6 +1,5 @@
 "use client";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { AuthBrandPanel } from "./auth-brand-panel";
 import { AuthShowcasePanel } from "./auth-showcase-panel";
 import { BrandMark } from "./brand-mark";
@@ -40,7 +39,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
           <div className="ml-auto flex items-center gap-1.5 rounded-full border border-line bg-card p-1 shadow-soft">
             <LanguageSelect />
-            <ThemeToggle className="size-9 border-0 bg-transparent shadow-none backdrop-blur-none" />
           </div>
         </header>
 

@@ -99,7 +99,7 @@ Cách hoạt động:
 - ❌ Quản lý công việc nâng cao: KPI, lương, thu nhập (chỉ giao việc & duyệt video cơ bản — xem M6)
 - ❌ Chat nội bộ
 - ❌ Trend hashtag, trend format nội dung
-- ❌ Giao diện tối (dark mode), đa ngôn ngữ — chỉ tiếng Việt, giao diện sáng
+- ❌ Đa ngôn ngữ, đổi giao diện sáng/tối — chỉ tiếng Việt, **chỉ nền tối** (từ 2026-12-24)
 - ❌ API trả phí cho tải TikTok / quét trend (thiết kế sẵn, chưa bật)
 - ❌ App native iOS/Android (dùng PWA thay thế)
 
@@ -234,12 +234,12 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 
 Trang chủ chỉ làm một việc: giới thiệu team trong 1–2 câu rồi hướng dẫn người ngoài **đăng ký làm nhà sáng tạo mẫu CapCut** qua đại lý Quang Phúc.
 
-- Thanh trên: logo, đổi sáng/tối, link nhỏ **Đăng nhập** (đã đăng nhập thì **Vào ứng dụng**).
-- Giới thiệu ngắn + 2 nút: **Liên hệ Zalo** (`settings.zalo_url`) và **Tham gia nhóm Zalo** (`settings.zalo_group_url`). Nút nào chưa có link thì ẩn.
-- Ô **mã giới thiệu** (`settings.referral_code`) có nút Chép.
-- **Bước 1 — Tìm đại lý trên CapCut**: video quay màn hình (`public/landing/huong-dan-tim-dai-ly.mp4`) + 6 bước; từ khóa tìm `qphucs` có nút Chép.
-- **Bước 2 — Kiểm tra form đăng ký**: Trường hợp A (form đã mở, 7 bước điền) và Trường hợp B (form chưa mở, nhiệm vụ 3 ngày).
-- Cuối trang: lời nhắn hỗ trợ + 2 nút Zalo, chân trang 1 dòng; nút liên hệ nhanh ở góc giữ nguyên.
+- Bố cục trải rộng toàn màn hình (khung 1280px), mỗi phần là một dải ngang; điện thoại tự xếp 1 cột.
+- Thanh trên (kính mờ): logo, menu nhảy tới Mã giới thiệu · Bước 1 · Bước 2 · Hỗ trợ (máy tính), nút **Đăng nhập** (đã đăng nhập thì **Vào ứng dụng**).
+- Phần đầu: tiêu đề + giới thiệu ngắn, nút **Liên hệ Zalo** (`settings.zalo_url`), **Tham gia nhóm Zalo** (`settings.zalo_group_url`) và **Xem cách đăng ký**; nút Zalo nào chưa có link thì ẩn. Cột phải: thẻ **mã giới thiệu** (`settings.referral_code`, nút Chép) và thẻ **Lộ trình đăng ký** 3 mốc. Dưới cùng: 3 ô điểm nổi bật.
+- **Bước 1 — Tìm đại lý trên CapCut**: video quay màn hình trong khung điện thoại (`public/landing/huong-dan-tim-dai-ly.mp4`) + 6 thẻ thao tác; từ khóa `qphucs` có nút Chép.
+- **Bước 2 — Kiểm tra form đăng ký**: hai thẻ cạnh nhau — Trường hợp A (form đã mở, 7 bước điền) và Trường hợp B (form chưa mở, thanh 3 ngày → mở form, 4 bước nhiệm vụ).
+- **Cần hỗ trợ?**: dải liên hệ với 2 nút Zalo. Chân trang: © + liên kết nhanh; nút liên hệ nhanh ở góc giữ nguyên.
 - Không có phần kiến thức CapCut, bảng so sánh, hỏi đáp, hiệu ứng quầng sáng/chữ hiện dần.
 - **Mã AGC đã bỏ hoàn toàn (2026-12-24)**: không hiển thị, không còn ô cài đặt, không còn key `agc_code`.
 - Trang chủ không có nút trỏ sang `/thongtin`; `/thongtin` vẫn hoạt động như mục 9.

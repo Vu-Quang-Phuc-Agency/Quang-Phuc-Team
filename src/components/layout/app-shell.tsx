@@ -10,7 +10,6 @@ import { GlobalSearch } from "./global-search";
 import { RealtimeBridge } from "./realtime-bridge";
 import { Sidebar } from "./sidebar";
 import { RouteTransition } from "./route-transition";
-import { ThemeToggle } from "./theme-toggle";
 
 export type ShellUser = {
   id: string;
@@ -59,7 +58,6 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
               </Link>
             ) : null}
             <NotificationBellLoader userId={user.id} />
-            <ThemeToggle />
             <Link
               href="/profile"
               aria-label="Mở hồ sơ của tôi"

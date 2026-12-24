@@ -1,6 +1,8 @@
-# 02 — Design System — 🔒 KHÓA v5 (Xanh dương)
+# 02 — Design System — 🔒 KHÓA v6 (Xanh dương · chỉ nền tối)
 
-> Cập nhật: 2026-12-11 · Mọi màn hình, component, email, ảnh xuất ra đều phải theo file này.
+> **v6 (2026-12-24): toàn bộ web chỉ dùng nền tối, không còn giao diện sáng và không có nút đổi giao diện.** Các cột "Light" trong bảng dưới đây không còn dùng; giá trị thực tế là cột "Dark" ở mục 1.7.
+>
+> Cập nhật: 2026-12-24 · Mọi màn hình, component, email, ảnh xuất ra đều phải theo file này.
 > Muốn đổi bất kỳ giá trị nào → sửa file này trước (tăng version), rồi mới sửa code.
 > Bảng màu v5 đã được chủ dự án khóa: xanh dương `#38BDF8`, xanh dương đậm `#0284C7`, xanh dương nhạt `#E0F2FE` / `#BAE6FD`, đen than `#0B0B0F`, nền trắng hoặc kem xám nhạt.
 
@@ -38,7 +40,7 @@ Không còn `accent-blue`, `accent-violet`, `accent-pink`, `violet-tint`, `pink-
 
 **Bề mặt:** sidebar và top bar nền trắng (dark: nền `card`), viền `line`. Chỉ bottom sheet, toast và bottom nav dùng kính mờ. Không dùng vệt màu nền trang.
 
-**Top bar desktop:** cao 64px, chứa ô tìm kiếm toàn cục (`Ctrl/⌘ K`), thông báo, đổi sáng/tối và avatar. Sidebar thành viên rộng 240px, chỉ gồm nhóm **Cá nhân** và **Thư viện**.
+**Top bar desktop:** cao 64px, chứa ô tìm kiếm toàn cục (`Ctrl/⌘ K`), thông báo và avatar. Sidebar thành viên rộng 240px, chỉ gồm nhóm **Cá nhân** và **Thư viện**.
 
 **Admin shell (tách riêng):** route `/admin/**` dùng shell quản trị riêng — sidebar 240px với các nhóm **Tổng quan / Nội dung / Vận hành / Hệ thống**, top bar riêng, tìm kiếm chỉ gợi ý chức năng quản trị và không có thanh tab thành viên. Trên mobile, menu quản trị mở bằng nút hamburger trong `Sheet`; không trộn mục quản trị vào nav của thành viên.
 
@@ -116,9 +118,9 @@ Không còn `accent-blue`, `accent-cyan`, `accent-violet`, `accent-pink`. Mọi 
 - **Kính mờ** chỉ dùng cho lớp nổi: thanh tab dưới, sidebar, top bar, bottom sheet, toast, nút phụ trên ảnh.
 - Không neon, không glow chói. Chỉ dùng bóng mềm; không dùng `shadow-glow`.
 
-### 1.7 Dark mode
+### 1.7 Nền tối (giao diện duy nhất)
 
-Bật bằng class `dark` trên `<html>`. Mặc định theo hệ thống (`prefers-color-scheme`); người dùng chọn Sáng/Tối bằng nút đổi giao diện ở thanh trên (mobile) hoặc sidebar (desktop), lưu `localStorage` key `qp-theme` (`light` | `dark` | `system`). Nền tối dùng than chì `#0B0B0F` (cùng họ với `ink`), không dùng đen tuyệt đối.
+Từ v6 các giá trị dưới đây là giá trị gốc của token trong `@theme` (`src/styles/tokens.css`); không có class `dark`, không có biến thể `dark:`, không đọc `prefers-color-scheme`, không có nút đổi giao diện. `theme-color` và manifest dùng `#0B0B0F`. Nền tối dùng than chì `#0B0B0F` (cùng họ với `ink`), không dùng đen tuyệt đối.
 
 | Token                          | Dark                      | Dùng cho                            |
 | ------------------------------ | ------------------------- | ----------------------------------- |
@@ -158,7 +160,7 @@ Bật bằng class `dark` trên `<html>`. Mặc định theo hệ thống (`pref
 - Chữ trên nền brand/xanh dương dùng `text-night`; chữ trên nền tối cố định dùng `text-white`.
 - Overlay trên ảnh/video dùng gradient từ `night` (không dùng `ink`, vì `ink` đổi sang màu sáng trong dark).
 - Nút xóa/nguy hiểm dùng `bg-danger-solid text-white`; chữ lỗi dùng `text-danger-ink`.
-- Không dùng `dark:` rải rác trong component; chỉ dùng cho ngoại lệ (ví dụ đổi icon Sun/Moon).
+- Không có biến thể `dark:` (đã bỏ cùng giao diện sáng).
 - Bật `color-scheme: dark` để form control, scrollbar và autofill hiển thị đúng.
 
 **Kiểm tra tương phản (dark):**

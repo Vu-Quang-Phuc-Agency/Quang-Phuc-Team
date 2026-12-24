@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -121,7 +120,6 @@ export default async function ThongTinPage() {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-2">
-            <ThemeToggle className="size-9 border-0 bg-transparent shadow-none" />
             {session ? (
               <Button asChild size="sm" className="h-10 px-4">
                 <Link href="/overview">Vào ứng dụng</Link>

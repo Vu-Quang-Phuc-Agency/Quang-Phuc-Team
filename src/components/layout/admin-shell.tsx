@@ -10,7 +10,6 @@ import type { ShellUser } from "./app-shell";
 import { GlobalSearch } from "./global-search";
 import { RealtimeBridge } from "./realtime-bridge";
 import { RouteTransition } from "./route-transition";
-import { ThemeToggle } from "./theme-toggle";
 
 /** Dedicated admin shell — no member tab bar and no member navigation mixed in. */
 export function AdminShell({ user, isOwner, children }: { user: ShellUser; isOwner: boolean; children: ReactNode }) {
@@ -52,7 +51,6 @@ export function AdminShell({ user, isOwner, children }: { user: ShellUser; isOwn
               <span className="hidden md:inline">Trang thành viên</span>
             </Link>
             <NotificationBellLoader userId={user.id} />
-            <ThemeToggle />
             <Link
               href="/profile"
               aria-label="Mở hồ sơ của tôi"
