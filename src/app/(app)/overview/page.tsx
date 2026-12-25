@@ -165,27 +165,6 @@ export default async function HomePage() {
           </ul>
         )}
       </Card>
-
-      <Link
-        href="/download"
-        className="group relative overflow-hidden rounded-xl bg-brand p-4 text-night shadow-card transition-colors hover:bg-brand-strong focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
-      >
-        <div aria-hidden className="absolute -top-10 -right-6 size-28 rounded-full bg-white/20" />
-        <div aria-hidden className="absolute right-16 -bottom-14 size-24 rounded-full bg-white/20" />
-        <div className="relative flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-night/10 ring-1 ring-night/15">
-            <Download className="size-5" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Tải TikTok không logo</p>
-            <p className="text-caption text-night/70">Video, ảnh và nhạc trong vài giây</p>
-          </div>
-          <ArrowRight
-            className="size-5 shrink-0 text-night/80 transition-transform group-hover:translate-x-0.5"
-            aria-hidden
-          />
-        </div>
-      </Link>
     </div>
   );
 }

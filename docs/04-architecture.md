@@ -197,7 +197,7 @@ files ──< feedback_submissions
 
 | Tab       | Màn hình                                                                                                                     |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Trang chủ | Lời chào · Trend nóng hôm nay (3) · Lối tắt Hướng dẫn, Tư liệu, Mẹo, Trend, Tải TikTok, Mẫu CapCut                           |
+| Trang chủ | Lời chào · Lối tắt Hướng dẫn, Tư liệu, Mẹo, Trend, Tải TikTok, Mẫu CapCut · Trend nóng hôm nay (3)                           |
 | Trend     | Tab: Edit CapCut · Nhạc · Đã lưu · Lọc Hôm nay/7 ngày · Chi tiết: video/sound, số liệu, bài "cách làm", nút Tải video TikTok |
 | Tải       | Ô dán link (tự đọc clipboard) · Xem trước · Nút Tải video / Tải ảnh / Tải MP3 · Lịch sử của tôi · Còn X lượt hôm nay         |
 | Tôi       | Hồ sơ, kênh TikTok, đổi mật khẩu, thiết bị & phiên đăng nhập, bài đã lưu                                                     |
