@@ -148,6 +148,13 @@
       "when": 1798116979855,
       "tag": "0020_creator_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798191847662,
+      "tag": "0021_capcut_templates",
+      "breakpoints": true
     }
   ]
 }

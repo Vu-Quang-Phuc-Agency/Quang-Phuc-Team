@@ -36,6 +36,7 @@ const timestamps = {
 
 export const userRole = pgEnum("user_role", ["owner", "admin", "member"]);
 export const userStatus = pgEnum("user_status", ["active", "paused", "left"]);
+export const capcutTemplateStatus = pgEnum("capcut_template_status", ["ok", "missing_tag", "unavailable"]);
 export const creatorRegion = pgEnum("creator_region", ["north", "central", "south"]);
 
 /* ---------- Auth (shape required by Better Auth + username/admin plugins) ---------- */
@@ -159,6 +160,53 @@ export const tiktokChannels = pgTable(
   (t) => [
     index("tiktok_channels_user_id_idx").on(t.userId),
     uniqueIndex("tiktok_channels_user_username_uq").on(t.userId, t.username),
+  ],
+);
+
+/** One CapCut creator channel per member, bound by CapCut's stable author id and confirmed once by an admin. */
+export const capcutChannels = pgTable(
+  "capcut_channels",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    secUid: text().notNull().unique(),
+    name: text().notNull(),
+    avatarUrl: text(),
+    /** Null while waiting for an admin; templates only count once this is set. */
+    confirmedAt: timestamp({ withTimezone: true }),
+    confirmedBy: uuid().references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [index("capcut_channels_confirmed_by_idx").on(t.confirmedBy)],
+);
+
+export const capcutTemplates = pgTable(
+  "capcut_templates",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    channelId: uuid()
+      .notNull()
+      .references(() => capcutChannels.id, { onDelete: "cascade" }),
+    // Kept as text: CapCut ids exceed the safe integer range.
+    templateId: text().notNull().unique(),
+    title: text().notNull().default(""),
+    coverUrl: text(),
+    usageCount: integer().notNull(),
+    likeCount: integer().notNull().default(0),
+    status: capcutTemplateStatus().notNull().default("ok"),
+    publishedAt: timestamp({ withTimezone: true }),
+    /** Last time the numbers were actually read from CapCut. */
+    syncedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Last attempt, successful or not. Lets a stopped refresh continue where it left off. */
+    syncAttemptedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    ...timestamps,
+  },
+  (t) => [
+    index("capcut_templates_channel_idx").on(t.channelId),
+    index("capcut_templates_sync_attempted_idx").on(t.syncAttemptedAt),
   ],
 );
 
@@ -607,6 +655,7 @@ export const settings = pgTable("settings", {
 
 export type UserRole = (typeof userRole.enumValues)[number];
 export type UserStatus = (typeof userStatus.enumValues)[number];
+export type CapcutTemplateStatus = (typeof capcutTemplateStatus.enumValues)[number];
 export type VideoTaskStatus = (typeof videoTaskStatus.enumValues)[number];
 export type ContentStatus = (typeof contentStatus.enumValues)[number];
 export type GuideVideoKind = (typeof guideVideoKind.enumValues)[number];

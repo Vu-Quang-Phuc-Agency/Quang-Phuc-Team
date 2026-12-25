@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Download,
   Images,
+  LayoutTemplate,
   Music2,
   TrendingUp,
   type LucideIcon,
@@ -45,6 +46,7 @@ const SHORTCUTS: Shortcut[] = [
   { href: "/trends?type=sound" as Route, label: "Nhạc", hint: "Âm thanh thịnh hành", icon: Music2 },
   { href: "/download", label: "Tải TikTok", hint: "Video, ảnh, nhạc", icon: Download },
   { href: "/tasks", label: "Việc của tôi", hint: "Việc được giao", icon: ClipboardList },
+  { href: "/templates", label: "Mẫu CapCut", hint: "Lượt xuất và xếp hạng", icon: LayoutTemplate },
 ];
 
 function greeting(date = new Date()) {

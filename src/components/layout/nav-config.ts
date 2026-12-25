@@ -6,6 +6,7 @@ import {
   House,
   Images,
   LayoutDashboard,
+  LayoutTemplate,
   TrendingUp,
   type LucideIcon,
   UserRound,
@@ -31,9 +32,10 @@ export const MAIN_NAV: NavItem[] = [
 ];
 
 /** The desktop sidebar lists /guides and /trends under the library group instead. */
-export const SIDEBAR_MAIN_NAV: NavItem[] = MAIN_NAV.filter(
-  (item) => item.href !== "/trends" && item.href !== "/guides",
-);
+export const SIDEBAR_MAIN_NAV: NavItem[] = [
+  ...MAIN_NAV.filter((item) => item.href !== "/trends" && item.href !== "/guides"),
+  { href: "/templates", label: "Mẫu CapCut", icon: LayoutTemplate },
+];
 
 /** Shared library modules — desktop sidebar group + home shortcuts + global search. */
 export const LIBRARY_NAV: NavItem[] = [

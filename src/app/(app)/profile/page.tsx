@@ -1,4 +1,12 @@
-import { ChevronRight, ClipboardList, KeyRound, LayoutDashboard, ShieldCheck, type LucideIcon } from "lucide-react";
+import {
+  ChevronRight,
+  ClipboardList,
+  KeyRound,
+  LayoutDashboard,
+  LayoutTemplate,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
@@ -91,6 +99,14 @@ export default async function MePage() {
               icon={ClipboardList}
               title="Việc của tôi"
               subtitle="Việc được giao và trạng thái xử lý"
+            />
+          ) : null}
+          {can(user, "template:submit") ? (
+            <AccountRow
+              href="/templates"
+              icon={LayoutTemplate}
+              title="Mẫu CapCut của tôi"
+              subtitle="Gửi link mẫu, xem lượt xuất và xếp hạng"
             />
           ) : null}
           {can(user, "member:manage") ? (

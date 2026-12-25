@@ -36,6 +36,9 @@ export function RealtimeBridge() {
         void queryClient.invalidateQueries({ queryKey: ["tasks-admin"] });
         void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       }
+      if (type.startsWith("template.")) {
+        void queryClient.invalidateQueries({ queryKey: ["templates"] });
+      }
       if (type.startsWith("guide.")) {
         void queryClient.invalidateQueries({ queryKey: ["guides"] });
         void queryClient.invalidateQueries({ queryKey: ["guide"] });

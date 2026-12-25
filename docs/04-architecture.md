@@ -137,6 +137,14 @@ Nguyên tắc:
 - Thành viên chỉ thấy và thao tác trên việc của mình; admin có `task:review` để duyệt/yêu cầu sửa, `task:manage` để giao/sửa/hủy.
 - Mỗi chuyển trạng thái ghi audit, phát realtime `task.updated` và gửi thông báo trong app cho người liên quan.
 
+### 3.8 Mẫu CapCut của creator (2026-12-25)
+
+- Đọc trang công khai `https://www.capcut.com/template-detail/{id}`, lấy `loaderData.$.templateDetail` trong `<script id="__MODERN_ROUTER_DATA__">`: tiêu đề, mô tả, `usageAmount`, `likeAmount`, `author.secUid`, ảnh bìa. Trang trả 404 nghĩa là mẫu không còn.
+- Link ngắn (`/tv2/…`, `/t/…`) chỉ được mở khi creator tự dán, để lấy ra ID mẫu; không dò link.
+- `author.secUid` là mã tác giả cố định, dùng để gắn kênh với thành viên. CapCut không công khai CapCut ID/UID trên trang mẫu nên admin phải xác nhận kênh một lần.
+- Cập nhật theo lô 6 mẫu mỗi lần gọi, trang đang mở gọi lặp đến khi hết. Mẫu vừa thử trong 15 phút (creator) hoặc 60 phút (cả team) được bỏ qua, nhờ vậy dừng giữa chừng vẫn làm tiếp được. Không cron, không worker.
+- Tổng và xếp hạng tính trực tiếp từ bảng mẫu; phát realtime `template.updated`.
+
 ## 4. Database (bản v1)
 
 ```
@@ -145,6 +153,7 @@ users ──< tiktok_channels
   ├──< saved_items (trend)
   ├──< downloads
   ├──< notifications
+  ├──  capcut_channels ──< capcut_templates
   ├──< video_tasks (assignee / người giao)
   └──< audit_logs
 
@@ -185,6 +194,8 @@ files ──< feedback_submissions
 | **member_applications**               | id, code (unique), user_id (sau duyệt), full_name, phone, contact_email, capcut_id, capcut_uid, birth_date, region (`north\|central\|south`), status (`PENDING_APPROVAL\|UNDER_REVIEW\|APPROVED\|REJECTED`), admin_message (lý do từ chối), internal_note, reviewed_by, reviewed_at, submitted_at, timestamps                                      |
 | **member_application_events**         | id, application_id, from_status, to_status, message, actor_id, created_at                                                                                                                                                                                                                                                                          |
 | **feedback_submissions**              | id, code (unique), full_name, contact, title, category (`bug\|suggestion\|complaint\|support\|other`), content, attachment_id, status (`new\|received\|in_progress\|resolved`), admin_note, handled_by, handled_at, timestamps                                                                                                                     |
+| **capcut_channels**                   | id, user_id (unique, cascade), sec_uid (unique), name, avatar_url, confirmed_at (null = chờ xác nhận), confirmed_by, timestamps                                                                                                                                                                                                                    |
+| **capcut_templates**                  | id, channel_id (cascade), template_id (unique), title, cover_url, usage_count, like_count, status (`ok\|missing_tag\|unavailable`), published_at, synced_at, sync_attempted_at, timestamps                                                                                                                                                         |
 
 ## 5. Bản đồ màn hình
 
@@ -205,6 +216,8 @@ files ──< feedback_submissions
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `/`         | Giới thiệu 1–2 câu · Nút Liên hệ Zalo + Tham gia nhóm Zalo · Mã giới thiệu (Chép) · Bước 1 có video tìm đại lý · Bước 2 trường hợp A/B · Không cần đăng nhập |
 | `/thongtin` | Hero + form đăng ký **hoặc** góp ý theo cấu hình · Liên hệ ban quản trị · Không cần đăng nhập                                                                |
+
+> **Mẫu CapCut** (`/templates`) mở từ lối tắt Trang chủ, mục trong Tôi và sidebar: ô dán link · tổng mẫu, tổng lượt xuất · danh sách mẫu của tôi · bảng xếp hạng.
 
 **Thư viện Creator (member) — bổ sung 2026-12-11**
 
@@ -227,6 +240,7 @@ files ──< feedback_submissions
 | Thành viên      | Bảng danh sách + lọc Tất cả / Đang hoạt động (chưa khóa) / Đã khóa · Tạo tài khoản · Tạo nhanh từ danh sách · Chi tiết: hồ sơ, kênh, lịch sử tải                                                                           |
 | Trend           | Hàng chờ duyệt (vuốt/duyệt nhanh) · Đã đăng · Thêm thủ công · Xóa trend · Tình trạng nguồn quét                                                                                                                            |
 | Giao việc       | Tạo việc cho thành viên · Lọc theo trạng thái · Duyệt / yêu cầu sửa video · Hủy việc                                                                                                                                       |
+| Mẫu CapCut      | Tổng cả team · Kênh chờ xác nhận · Danh sách theo creator, xem/xóa mẫu, gỡ kênh · Cập nhật số liệu cả team có tiến độ                                                                                                      |
 | Nhật ký         | Audit log · Log tải                                                                                                                                                                                                        |
 | Cài đặt (owner) | Giới hạn tải, lịch quét, quản lý admin                                                                                                                                                                                     |
 | Hồ sơ đăng ký   | Danh sách/tìm kiếm + lọc Tất cả / Chờ duyệt (gồm cả đang xem xét) / Đã duyệt / Từ chối · Chi tiết hồ sơ, lịch sử xử lý · Bắt đầu xem xét, sửa thông tin, duyệt (tạo tài khoản, hiện mật khẩu tạm), từ chối, ghi chú nội bộ |

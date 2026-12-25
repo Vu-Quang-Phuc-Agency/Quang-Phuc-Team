@@ -29,6 +29,8 @@
 | Giao việc, duyệt / yêu cầu sửa video           |   ✅    |   ✅    |    ❌    |
 | Tạo / xóa admin, cài đặt hệ thống              |   ✅    |   ❌    |    ❌    |
 | Duyệt hồ sơ, xử lý góp ý, cấu hình `/thongtin` |   ✅    |   ✅    |    ❌    |
+| Gửi mẫu CapCut của mình, xem bảng xếp hạng     |   ✅    |   ✅    |    ✅    |
+| Xác nhận kênh CapCut, quản lý mẫu cả team      |   ✅    |   ✅    |    ❌    |
 
 > Chỉ 3 vai trò. Không thêm vai trò mới khi chưa sửa tài liệu này.
 
@@ -55,7 +57,7 @@ Hồ sơ **cơ bản**:
 
 **Realtime:** danh sách thành viên, trạng thái online cập nhật ngay không cần F5.
 
-🟡 **"Mẫu đăng"**: chưa đưa vào MVP — xem giải thích ở cuối, chờ bạn xác nhận.
+**"Mẫu đăng"**: xem mục 11 (Mẫu CapCut).
 
 ### M3. Thư viện Skill + Lộ trình học — ĐÃ BỎ (2026-12-24)
 
@@ -239,3 +241,31 @@ Trang chủ chỉ làm một việc: giới thiệu team trong 1–2 câu rồi 
 - Không có phần kiến thức CapCut, bảng so sánh, hỏi đáp, hiệu ứng quầng sáng/chữ hiện dần.
 - **Mã AGC đã bỏ hoàn toàn (2026-12-24)**: không hiển thị, không còn ô cài đặt, không còn key `agc_code`.
 - Trang chủ không có nút trỏ sang `/thongtin`; `/thongtin` vẫn hoạt động như mục 9.
+
+## 11. Bổ sung 2026-12-25 — Mẫu CapCut của creator
+
+Creator gửi link mẫu của mình; web đọc số liệu công khai rồi tính **tổng mẫu**, **tổng lượt xuất** và **xếp hạng cả team**. Tổng chỉ gồm mẫu đã gửi, không phải toàn bộ mẫu trên kênh.
+
+**Gửi link** (`/templates`)
+
+- Dán tối đa 20 link mỗi lần, nhận cả đoạn chữ chép từ app CapCut. Nhận `capcut.com/tv2/…`, `capcut.com/t/…` và `capcut.com/…/template-detail/…`.
+- Mỗi link báo kết quả riêng: đã thêm · đã có rồi · thiếu `#vqpteam` · sai kênh · không đọc được.
+- **Chỉ mẫu có `#vqpteam`** trong tiêu đề hoặc mô tả mới được thêm. Mỗi mẫu tính một lần trong cả team.
+- Creator xóa được mẫu của mình khỏi danh sách.
+
+**Xác nhận kênh**
+
+- Mỗi creator có **một** kênh CapCut, lấy từ link hợp lệ đầu tiên. Admin xác nhận một lần; trước đó mẫu ở trạng thái "Chờ xác nhận" và chưa tính vào tổng hay xếp hạng.
+- Sau đó mẫu cùng kênh được tính ngay, mẫu của kênh khác bị chặn. Một kênh không thuộc về hai người.
+- Admin từ chối hoặc gỡ kênh thì mẫu của kênh đó bị xóa khỏi web, creator gửi lại từ đầu.
+
+**Cập nhật số liệu: chỉ khi bấm nút** (không tự chạy)
+
+- Creator cập nhật mẫu của mình; admin cập nhật cả team, có tiến độ, phải giữ trang mở. Dừng giữa chừng thì lần sau làm tiếp phần còn lại.
+- Mẫu bị xóa khỏi CapCut hoặc bỏ `#vqpteam` thì thôi tính, vẫn nằm trong danh sách kèm lý do. Lỗi mạng thì giữ số cũ.
+- Chỉ lưu số mới nhất, không có lịch sử theo ngày.
+
+**Ai xem gì**
+
+- Creator: danh sách và tổng của mình. Cả team: bảng xếp hạng theo tổng lượt xuất (tên, ảnh, số mẫu, lượt xuất). Người bị khóa, tạm nghỉ hoặc đã nghỉ không hiện.
+- Admin (`/admin/templates`): mẫu của từng người, xác nhận/gỡ kênh, xóa mẫu sai, cập nhật cả team.

@@ -179,7 +179,11 @@
 - [x] Admin sửa hồ sơ, duyệt kèm tên đăng nhập, nhận mật khẩu tạm một lần; bỏ "Yêu cầu bổ sung"
 - [x] CapCut UID, ngày sinh, khu vực trong hồ sơ thành viên
 
-### Đợt tiếp theo — Mẫu và lượt xuất của creator (chưa làm)
+### Sprint 14 — Mẫu CapCut của creator (2026-12-25)
 
-- [ ] Nhập file tải từ trang quản lý đại lý CapCut, ghép theo CapCut UID rồi CapCut ID; xem trước dòng khớp/không khớp trước khi lưu
-- [ ] Cần file mẫu từ chủ dự án trước khi thiết kế. Không quét trang creator của CapCut: UID bị ẩn và `robots.txt` chặn
+- [x] Creator gửi link mẫu, chỉ nhận mẫu có `#vqpteam`
+- [x] Admin xác nhận kênh CapCut một lần
+- [x] Tổng mẫu, tổng lượt xuất, bảng xếp hạng cả team
+- [x] Cập nhật số liệu bằng nút cho creator và cho cả team
+
+> Thay cho kế hoạch nhập file từ trang quản lý đại lý CapCut.
