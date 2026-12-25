@@ -1,7 +1,6 @@
 import {
   BookMarked,
   Clapperboard,
-  ClipboardList,
   Download,
   Flag,
   Images,
@@ -50,7 +49,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/members", label: "Thành viên", icon: Users },
       { href: "/admin/applications", label: "Hồ sơ đăng ký", icon: UserCheck },
       { href: "/admin/templates", label: "Mẫu CapCut", icon: LayoutTemplate },
-      { href: "/admin/tasks", label: "Giao việc", icon: ClipboardList },
       { href: "/admin/reports", label: "Báo lỗi", icon: Flag },
       { href: "/admin/feedback", label: "Góp ý", icon: MessagesSquare },
       { href: "/admin/downloads", label: "Nhật ký tải", icon: Download },

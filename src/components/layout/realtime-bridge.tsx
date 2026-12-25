@@ -31,11 +31,6 @@ export function RealtimeBridge() {
         void queryClient.invalidateQueries({ queryKey: ["trends"] });
         void queryClient.invalidateQueries({ queryKey: ["trend-queue"] });
       }
-      if (type.startsWith("task.")) {
-        void queryClient.invalidateQueries({ queryKey: ["tasks"] });
-        void queryClient.invalidateQueries({ queryKey: ["tasks-admin"] });
-        void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      }
       if (type.startsWith("template.")) {
         void queryClient.invalidateQueries({ queryKey: ["templates"] });
       }

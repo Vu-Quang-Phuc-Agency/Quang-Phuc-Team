@@ -2,6 +2,7 @@
 
 > Cập nhật: 2026-12-02 · Trạng thái: **Chốt v1** (các mục đánh dấu 🟡 là mặc định Claude đề xuất, chờ bạn xác nhận)
 > Bổ sung 2026-12-02: **Giao việc & duyệt video** (M6) vào giai đoạn 2 — không phải MVP 6 sprint.
+> Cập nhật 2026-12-25: **đã bỏ hoàn toàn** M6 (giao việc, duyệt video, việc của tôi, thông báo việc, bảng `video_tasks`). Xem mục 11.
 
 ## 1. Định nghĩa sản phẩm (1 câu)
 
@@ -25,8 +26,6 @@
 | Duyệt / ẩn / ghim Trend                        |   ✅    |   ✅    |    ❌    |
 | Tạo / khóa / xóa / reset mật khẩu member       |   ✅    |   ✅    |    ❌    |
 | Xem log tải của mọi người                      |   ✅    |   ✅    |    ❌    |
-| Nhận việc được giao, bắt đầu làm, gửi video    |   ✅    |   ✅    |    ✅    |
-| Giao việc, duyệt / yêu cầu sửa video           |   ✅    |   ✅    |    ❌    |
 | Tạo / xóa admin, cài đặt hệ thống              |   ✅    |   ❌    |    ❌    |
 | Duyệt hồ sơ, xử lý góp ý, cấu hình `/thongtin` |   ✅    |   ✅    |    ❌    |
 | Gửi mẫu CapCut của mình, xem bảng xếp hạng     |   ✅    |   ✅    |    ✅    |
@@ -85,20 +84,16 @@ Cách hoạt động:
 - Lịch sử tải của mình; admin xem log toàn team.
 - Dùng nguồn **miễn phí** trước; thiết kế sẵn để đổi sang API trả phí sau mà không sửa giao diện.
 
-### M6. Giao việc & duyệt video (giai đoạn 2 — 2026-12-02)
+### M6. Giao việc & duyệt video — ĐÃ BỎ (2026-12-25)
 
-- Admin giao việc làm video cho từng thành viên: tiêu đề, mô tả, deadline, link tham khảo, gắn trend (tuỳ chọn).
-- Thành viên: nhận thông báo, bắt đầu làm, gửi link video + ghi chú; làm lại khi bị yêu cầu sửa.
-- Admin: duyệt hoặc yêu cầu sửa kèm lý do; hủy việc; xem toàn bộ việc theo trạng thái.
-- Trạng thái: mới giao → đang làm → chờ duyệt → đã duyệt / cần sửa; có thể hủy.
-- Realtime + thông báo trong app; mọi thao tác ghi audit log.
+Chủ dự án bỏ hoàn toàn phần giao việc: trang Việc của tôi, mục Giao việc trong admin, bảng `video_tasks`, thông báo và quyền `task:*`. Nhật ký hoạt động cũ vẫn giữ để tra cứu.
 
 ## 5. KHÔNG làm trong MVP (để tránh phình)
 
 - ❌ Trang công khai ngoài trang chủ `/` (hướng dẫn đăng ký) và cổng `/thongtin` (giới thiệu agency dài, nhận khách)
 - ❌ Tự đăng ký tài khoản dùng ngay, đăng nhập Google/Facebook
 - ❌ Đồng bộ lịch sử video, view từng video hoặc số liệu phân tích kênh TikTok — để giai đoạn 2 (chỉ lấy hồ sơ công khai cơ bản)
-- ❌ Quản lý công việc nâng cao: KPI, lương, thu nhập (chỉ giao việc & duyệt video cơ bản — xem M6)
+- ❌ Quản lý công việc nâng cao: KPI, lương, thu nhập
 - ❌ Chat nội bộ
 - ❌ Trend hashtag, trend format nội dung
 - ❌ Đa ngôn ngữ, đổi giao diện sáng/tối — chỉ tiếng Việt, **chỉ nền tối** (từ 2026-12-24)

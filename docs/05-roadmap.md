@@ -109,7 +109,7 @@
 - [x] Đăng nhập & hồ sơ chuyên nghiệp: Việt hóa, hiện/ẩn mật khẩu, ghi nhớ tài khoản, quản lý phiên/thiết bị đăng nhập — 2026-12-09
 - [x] Kéo số liệu kênh TikTok của thành viên (follower, following, like, video; view để sau) — 2026-12-02
 - [ ] API trả phí cho tải & trend
-- [x] Giao việc / quy trình duyệt video — 2026-12-02
+- [x] ~~Giao việc / quy trình duyệt video~~ — 2026-12-02, đã bỏ hoàn toàn 2026-12-25
 - [x] Dark mode — 2026-12-02
 - [x] Production hardening: health check, security headers, error pages, ETag — 2026-12-02
 

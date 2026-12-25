@@ -130,12 +130,9 @@ Nguyên tắc:
 - Góp ý sinh mã `PB-…`; tệp đính kèm upload qua `POST /api/feedback/upload` (ảnh/PDF/ZIP ≤ 10 MB, giới hạn tần suất), admin đọc qua `/api/files/[id]` khi có `feedback:manage`.
 - Mọi thay đổi trạng thái/ghi chú ghi audit, phát realtime `application.updated`/`feedback.updated`; lưu cấu hình phát `form.updated`.
 
-### 3.7 Giao việc & duyệt video (giai đoạn 2)
+### 3.7 Giao việc & duyệt video — đã bỏ (2026-12-25)
 
-- Admin giao một việc cho một thành viên: tiêu đề, mô tả, deadline, link tham khảo, gắn trend tuỳ chọn. Bảng `video_tasks`.
-- Trạng thái: `assigned → in_progress → submitted → approved | rejected`; admin có thể `cancelled` trước khi duyệt. Bị `rejected` thì thành viên sửa và gửi lại.
-- Thành viên chỉ thấy và thao tác trên việc của mình; admin có `task:review` để duyệt/yêu cầu sửa, `task:manage` để giao/sửa/hủy.
-- Mỗi chuyển trạng thái ghi audit, phát realtime `task.updated` và gửi thông báo trong app cho người liên quan.
+Không còn bảng `video_tasks`, route `/tasks`, `/admin/tasks`, quyền `task:*` hay sự kiện realtime `task.updated`.
 
 ### 3.8 Mẫu CapCut của creator (2026-12-25)
 
@@ -154,11 +151,9 @@ users ──< tiktok_channels
   ├──< downloads
   ├──< notifications
   ├──  capcut_channels ──< capcut_templates
-  ├──< video_tasks (assignee / người giao)
   └──< audit_logs
 
 trend_items ──< trend_snapshots
-     └──< video_tasks (việc tham chiếu trend, tuỳ chọn)
 trend_runs
 settings
 
@@ -182,7 +177,6 @@ files ──< feedback_submissions
 | **trend_runs**                        | id, source, started_at, finished_at, ok, found_count, new_count, error                                                                                                                                                                                                                                                                             |
 | **saved_items**                       | user_id, item_type (`trend`) , item_id, created_at                                                                                                                                                                                                                                                                                                 |
 | **downloads**                         | id, user_id, source_url, kind, title, author, status (`ok\|failed`), error, created_at                                                                                                                                                                                                                                                             |
-| **video_tasks**                       | id, title, brief, assignee_id, assigned_by, trend_id, reference_url, due_at, status (`assigned\|in_progress\|submitted\|approved\|rejected\|cancelled`), submission_url, submission_note, submitted_at, review_note, reviewed_by, reviewed_at                                                                                                      |
 | **notifications**                     | id, user_id, type, title, link, read_at                                                                                                                                                                                                                                                                                                            |
 | **audit_logs**                        | id, actor_id, action, target_type, target_id, meta jsonb, created_at                                                                                                                                                                                                                                                                               |
 | **settings**                          | key, value jsonb (vd: `contact_url`, `download_daily_limit`)                                                                                                                                                                                                                                                                                       |
@@ -203,12 +197,12 @@ files ──< feedback_submissions
 
 | Tab       | Màn hình                                                                                                                     |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Trang chủ | Lời chào · Việc đang làm · Trend nóng hôm nay (3) · Lối tắt "Tải TikTok"                                                     |
+| Trang chủ | Lời chào · Trend nóng hôm nay (3) · Lối tắt Hướng dẫn, Tư liệu, Mẹo, Trend, Tải TikTok, Mẫu CapCut                           |
 | Trend     | Tab: Edit CapCut · Nhạc · Đã lưu · Lọc Hôm nay/7 ngày · Chi tiết: video/sound, số liệu, bài "cách làm", nút Tải video TikTok |
 | Tải       | Ô dán link (tự đọc clipboard) · Xem trước · Nút Tải video / Tải ảnh / Tải MP3 · Lịch sử của tôi · Còn X lượt hôm nay         |
-| Tôi       | Hồ sơ, kênh TikTok, đổi mật khẩu, thiết bị & phiên đăng nhập, bài đã lưu, việc của tôi                                       |
+| Tôi       | Hồ sơ, kênh TikTok, đổi mật khẩu, thiết bị & phiên đăng nhập, bài đã lưu                                                     |
 
-> **Việc của tôi** (`/tasks`) mở từ thẻ trên Trang chủ, mục trong Tôi và thông báo — bottom nav vẫn giữ đúng 5 tab.
+> Bottom nav giữ đúng 5 tab. Mục Việc của tôi đã bỏ (2026-12-25).
 
 **Cổng công khai — bổ sung 2026-12-11, cập nhật 2026-12-24**
 
@@ -239,7 +233,7 @@ files ──< feedback_submissions
 | Tổng quan       | Số thành viên · Đang online · Trend chờ duyệt · Lượt tải hôm nay · Hoạt động gần đây (realtime)                                                                                                                            |
 | Thành viên      | Bảng danh sách + lọc Tất cả / Đang hoạt động (chưa khóa) / Đã khóa · Tạo tài khoản · Tạo nhanh từ danh sách · Chi tiết: hồ sơ, kênh, lịch sử tải                                                                           |
 | Trend           | Hàng chờ duyệt (vuốt/duyệt nhanh) · Đã đăng · Thêm thủ công · Xóa trend · Tình trạng nguồn quét                                                                                                                            |
-| Giao việc       | Tạo việc cho thành viên · Lọc theo trạng thái · Duyệt / yêu cầu sửa video · Hủy việc                                                                                                                                       |
+| ~~Giao việc~~   | Đã bỏ 2026-12-25                                                                                                                                                                                                           |
 | Mẫu CapCut      | Tổng cả team · Kênh chờ xác nhận · Danh sách theo creator, xem/xóa mẫu, gỡ kênh · Cập nhật số liệu cả team có tiến độ                                                                                                      |
 | Nhật ký         | Audit log · Log tải                                                                                                                                                                                                        |
 | Cài đặt (owner) | Giới hạn tải, lịch quét, quản lý admin                                                                                                                                                                                     |

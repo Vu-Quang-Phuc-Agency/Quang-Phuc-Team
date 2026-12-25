@@ -155,6 +155,13 @@
       "when": 1798191847662,
       "tag": "0021_capcut_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798215813044,
+      "tag": "0022_drop_video_tasks",
+      "breakpoints": true
     }
   ]
 }

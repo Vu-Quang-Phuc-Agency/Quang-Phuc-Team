@@ -12,7 +12,6 @@ import {
   memberApplications,
   trendItems,
   users,
-  videoTasks,
 } from "@/db/schema";
 import { AUDIT_LABELS } from "@/lib/audit-labels";
 import { startOfTodayInVietnam } from "@/lib/format";
@@ -26,7 +25,6 @@ export async function getDashboard() {
   const [
     [members],
     [pendingTrends],
-    [pendingTasks],
     [downloadsToday],
     [newMembers],
     activity,
@@ -48,10 +46,6 @@ export async function getDashboard() {
       .select({ value: sql<number>`count(*)::int` })
       .from(trendItems)
       .where(eq(trendItems.status, "pending")),
-    db
-      .select({ value: sql<number>`count(*)::int` })
-      .from(videoTasks)
-      .where(eq(videoTasks.status, "submitted")),
     db
       .select({
         ok: sql<number>`count(*) filter (where ${downloads.status} = 'ok')::int`,
@@ -104,7 +98,6 @@ export async function getDashboard() {
     members: members?.total ?? 0,
     onlineNow: members?.online ?? 0,
     pendingTrends: pendingTrends?.value ?? 0,
-    pendingTasks: pendingTasks?.value ?? 0,
     downloadsToday: downloadsToday?.ok ?? 0,
     failedDownloadsToday: downloadsToday?.failed ?? 0,
     newMembers: newMembers?.value ?? 0,

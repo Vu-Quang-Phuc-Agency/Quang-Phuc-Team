@@ -348,49 +348,6 @@ export const savedTrends = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.trendId] }), index("saved_trends_trend_idx").on(t.trendId)],
 );
 
-/* ---------- Video tasks / approval workflow (giai đoạn 2) ---------- */
-
-export const videoTaskStatus = pgEnum("video_task_status", [
-  "assigned",
-  "in_progress",
-  "submitted",
-  "approved",
-  "rejected",
-  "cancelled",
-]);
-
-export const videoTasks = pgTable(
-  "video_tasks",
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    title: text().notNull(),
-    brief: text().notNull().default(""),
-    assigneeId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    assignedBy: uuid().references(() => users.id, { onDelete: "set null" }),
-    trendId: uuid().references(() => trendItems.id, { onDelete: "set null" }),
-    referenceUrl: text(),
-    dueAt: timestamp({ withTimezone: true }),
-    status: videoTaskStatus().notNull().default("assigned"),
-    submissionUrl: text(),
-    submissionNote: text().notNull().default(""),
-    submittedAt: timestamp({ withTimezone: true }),
-    reviewNote: text().notNull().default(""),
-    reviewedBy: uuid().references(() => users.id, { onDelete: "set null" }),
-    reviewedAt: timestamp({ withTimezone: true }),
-    ...timestamps,
-  },
-  (t) => [
-    index("video_tasks_assignee_status_idx").on(t.assigneeId, t.status, t.createdAt),
-    index("video_tasks_status_submitted_idx").on(t.status, t.submittedAt),
-    index("video_tasks_status_created_idx").on(t.status, t.createdAt),
-    index("video_tasks_trend_idx").on(t.trendId),
-    index("video_tasks_assigned_by_idx").on(t.assignedBy),
-    index("video_tasks_reviewed_by_idx").on(t.reviewedBy),
-  ],
-);
-
 /* ---------- Creator content library (MVP 2026-12-11) ---------- */
 
 export const contentStatus = pgEnum("content_status", ["draft", "published", "hidden"]);
@@ -656,7 +613,6 @@ export const settings = pgTable("settings", {
 export type UserRole = (typeof userRole.enumValues)[number];
 export type UserStatus = (typeof userStatus.enumValues)[number];
 export type CapcutTemplateStatus = (typeof capcutTemplateStatus.enumValues)[number];
-export type VideoTaskStatus = (typeof videoTaskStatus.enumValues)[number];
 export type ContentStatus = (typeof contentStatus.enumValues)[number];
 export type GuideVideoKind = (typeof guideVideoKind.enumValues)[number];
 export type MaterialFitMode = (typeof materialFitMode.enumValues)[number];

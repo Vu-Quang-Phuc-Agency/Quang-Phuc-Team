@@ -5,7 +5,6 @@ export const EVENT_TYPES = [
   "member.created",
   "member.updated",
   "trend.updated",
-  "task.updated",
   "template.updated",
   "guide.updated",
   "material.updated",

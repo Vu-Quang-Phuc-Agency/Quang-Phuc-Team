@@ -5,8 +5,6 @@ describe("permissions (docs/01-scope.md §3)", () => {
   it("members can use the app but not manage it", () => {
     const member = { role: "member" };
     expect(can(member, "download:use")).toBe(true);
-    expect(can(member, "task:use")).toBe(true);
-    expect(can(member, "task:manage")).toBe(false);
     expect(can(member, "template:submit")).toBe(true);
     expect(can(member, "template:manage")).toBe(false);
     expect(can(member, "member:manage")).toBe(false);
@@ -21,8 +19,6 @@ describe("permissions (docs/01-scope.md §3)", () => {
   it("admins manage content and members but not other admins", () => {
     const admin = { role: "admin" };
     expect(can(admin, "member:manage")).toBe(true);
-    expect(can(admin, "task:manage")).toBe(true);
-    expect(can(admin, "task:review")).toBe(true);
     expect(can(admin, "template:manage")).toBe(true);
     expect(can(admin, "guide:write")).toBe(true);
     expect(can(admin, "material:write")).toBe(true);

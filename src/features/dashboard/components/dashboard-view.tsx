@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Clapperboard,
-  ClipboardList,
   Download,
   Flag,
   Images,
@@ -116,7 +115,7 @@ export function DashboardView() {
   if (query.isError) return <QueryError message={query.error.message} onRetry={() => query.refetch()} />;
   const d = query.data;
   const needAttention =
-    d.pendingTasks + d.pendingTrends + d.failedDownloadsToday + d.openReports + d.pendingApplications + d.newFeedback;
+    d.pendingTrends + d.failedDownloadsToday + d.openReports + d.pendingApplications + d.newFeedback;
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -145,14 +144,6 @@ export function DashboardView() {
           ) : null}
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <PriorityCard
-            icon={ClipboardList}
-            label="Video chờ duyệt"
-            detail="Duyệt hoặc trả lại video thành viên đã gửi"
-            value={d.pendingTasks}
-            href="/admin/tasks"
-            tone={d.pendingTasks > 0 ? "warning" : "brand"}
-          />
           <PriorityCard
             icon={TrendingUp}
             label="Trend chờ duyệt"
@@ -198,7 +189,6 @@ export function DashboardView() {
       <section className="flex flex-col gap-3">
         <h2 className="text-h3 font-semibold text-ink">Thao tác nhanh</h2>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <QuickAction href="/admin/tasks" icon={ClipboardList} label="Giao việc" />
           <QuickAction href="/admin/trends" icon={TrendingUp} label="Duyệt trend" />
           <QuickAction href="/admin/guides/new" icon={Clapperboard} label="Thêm hướng dẫn" />
           <QuickAction href="/admin/materials/new" icon={Images} label="Thêm tư liệu" />

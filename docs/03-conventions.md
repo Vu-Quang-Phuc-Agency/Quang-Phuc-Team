@@ -101,7 +101,7 @@ web-quang-phuc-team/
 | Biến, hàm         | `camelCase`                                  | `getGuideById`                                |
 | Hằng số           | `SCREAMING_SNAKE_CASE`                       | `MAX_UPLOAD_MB`                               |
 | Kiểu / Zod schema | `PascalCase` / `camelCase` + `Schema`        | `Guide` / `guideCreateSchema`                 |
-| Bảng DB           | `snake_case`, **số nhiều**                   | `guides`, `video_tasks`                       |
+| Bảng DB           | `snake_case`, **số nhiều**                   | `guides`, `articles`                          |
 | Cột DB            | `snake_case`                                 | `created_at`, `tiktok_username`               |
 | Field trong TS    | `camelCase` (Drizzle tự map)                 | `createdAt`                                   |
 | Enum DB           | `snake_case`, giá trị `snake_case` tiếng Anh | `trend_type: capcut_edit \| sound`            |
@@ -186,7 +186,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 
 ## 7. Phân quyền
 
-- Quyền đặt tên `tai-nguyen:hanh-dong`: `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `admin:manage`, `system:settings`, `task:use`, `task:manage`, `task:review`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
+- Quyền đặt tên `tai-nguyen:hanh-dong`: `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `admin:manage`, `system:settings`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
 - `src/lib/permissions.ts` là bảng `role → permissions[]` theo đúng ma trận ở `01-scope.md` mục 3.
 - Giao diện ẩn/hiện theo `can(user, "guide:write")`; server **luôn** kiểm tra lại.
 - Route công khai `/thongtin` dùng `publicAction` (`lib/public-action.ts`) + `consumeRateLimit` theo IP; không đọc/ghi session, mọi input đi qua Zod và trả cùng hình dạng `Result<T>`.

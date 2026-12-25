@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BookMarked,
   Clapperboard,
-  ClipboardList,
   Download,
   Flag,
   House,
@@ -36,7 +35,6 @@ const MEMBER_QUICK_LINKS: QuickLink[] = [
   { href: "/articles", label: "Mẹo hay & xử lý lỗi", hint: "Mẹo và cách xử lý lỗi thường gặp", icon: BookMarked },
   { href: "/trends", label: "Xu hướng", hint: "Trend CapCut và nhạc đang hot", icon: TrendingUp },
   { href: "/download", label: "Tải TikTok", hint: "Tải video, ảnh, nhạc không logo", icon: Download },
-  { href: "/tasks", label: "Việc của tôi", hint: "Việc được giao và video đã gửi", icon: ClipboardList },
   { href: "/profile", label: "Hồ sơ của tôi", hint: "Thông tin cá nhân và tài khoản", icon: UserRound },
 ];
 
@@ -47,7 +45,6 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
   { href: "/admin/materials", label: "Kho tư liệu", hint: "Quản lý ảnh tư liệu", icon: Images },
   { href: "/admin/articles", label: "Mẹo hay & xử lý lỗi", hint: "Soạn mẹo và cách xử lý lỗi", icon: BookMarked },
   { href: "/admin/trends", label: "Trend xu hướng", hint: "Hàng chờ và nguồn quét trend", icon: TrendingUp },
-  { href: "/admin/tasks", label: "Giao việc", hint: "Tạo và duyệt việc cho thành viên", icon: ClipboardList },
   { href: "/admin/reports", label: "Báo lỗi", hint: "Xử lý phản hồi của thành viên", icon: Flag },
   { href: "/admin/downloads", label: "Nhật ký tải", hint: "Lịch sử tải toàn team", icon: Download },
   {
