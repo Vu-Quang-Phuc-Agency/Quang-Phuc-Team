@@ -26,6 +26,8 @@ export const PERMISSIONS = [
   "application:manage",
   "feedback:manage",
   "form:manage",
+  "download:manage",
+  "notification:send",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -55,6 +57,8 @@ const ADMIN: Permission[] = [
   "feedback:manage",
   "form:manage",
   "system:settings",
+  "download:manage",
+  "notification:send",
 ];
 
 const OWNER: Permission[] = [...ADMIN, "admin:manage"];

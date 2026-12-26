@@ -1,8 +1,10 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray, lt } from "drizzle-orm";
 import { db } from "@/db";
 import { downloads, users, type downloadKind } from "@/db/schema";
 import { AppError } from "@/lib/errors";
+import { writeAudit } from "@/lib/audit";
+import type { SessionUser } from "@/lib/auth";
 import { buildFileName, isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
 import { resolveCached, type MediaInfo } from "@/lib/tiktok-provider";
 import { buildZip, type ZipEntry } from "./zip";
@@ -222,6 +224,31 @@ export async function listMyDownloads(userId: string, limit = 20) {
     .where(eq(downloads.userId, userId))
     .orderBy(desc(downloads.createdAt))
     .limit(limit);
+}
+
+export async function deleteDownloads(actor: SessionUser, ids: string[]) {
+  const removed = await db.delete(downloads).where(inArray(downloads.id, ids)).returning({ id: downloads.id });
+  await writeAudit({
+    actorId: actor.id,
+    action: "download.deleted",
+    targetType: "download",
+    targetId: removed.length === 1 ? (removed[0]?.id ?? "") : "many",
+    meta: { count: removed.length },
+  });
+  return { removed: removed.length };
+}
+
+export async function purgeDownloads(actor: SessionUser, olderThanDays: number) {
+  const cutoff = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000);
+  const removed = await db.delete(downloads).where(lt(downloads.createdAt, cutoff)).returning({ id: downloads.id });
+  await writeAudit({
+    actorId: actor.id,
+    action: "download.purged",
+    targetType: "download",
+    targetId: "many",
+    meta: { count: removed.length, olderThanDays },
+  });
+  return { removed: removed.length };
 }
 
 export async function listAllDownloads(limit = 100) {

@@ -6,6 +6,7 @@ import {
   Images,
   LayoutDashboard,
   LayoutTemplate,
+  Megaphone,
   MessagesSquare,
   Settings,
   SlidersHorizontal,
@@ -52,6 +53,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/reports", label: "Báo lỗi", icon: Flag },
       { href: "/admin/feedback", label: "Góp ý", icon: MessagesSquare },
       { href: "/admin/downloads", label: "Nhật ký tải", icon: Download },
+      { href: "/admin/announcements", label: "Thông báo cho team", icon: Megaphone },
     ],
   },
   {

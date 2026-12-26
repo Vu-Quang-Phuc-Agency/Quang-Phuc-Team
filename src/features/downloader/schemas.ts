@@ -4,6 +4,17 @@ export const previewSchema = z.object({
   url: z.string().trim().min(1, "Hãy dán link TikTok.").max(2048, "Link quá dài."),
 });
 
+/** Admin clean-up (docs/01-scope.md §12.3): chosen rows, or everything older than N days. */
+export const DOWNLOAD_PURGE_DAYS = [7, 30, 90] as const;
+
+export const deleteDownloadsSchema = z.object({
+  ids: z.array(z.uuid()).min(1, "Hãy chọn ít nhất một dòng.").max(100),
+});
+
+export const purgeDownloadsSchema = z.object({
+  olderThanDays: z.union([z.literal(7), z.literal(30), z.literal(90)]),
+});
+
 /** video / audio / image = one file. zip = every image of a slideshow in one archive. */
 export const DOWNLOAD_KINDS = ["video", "audio", "image", "zip"] as const;
 

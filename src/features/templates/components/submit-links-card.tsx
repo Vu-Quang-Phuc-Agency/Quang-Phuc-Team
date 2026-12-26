@@ -5,11 +5,15 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FieldError, Label, Textarea } from "@/components/ui/input";
-import { submitTemplatesAction } from "../actions";
+import { submitTemplatesAction, submitTemplatesForMemberAction } from "../actions";
 import { extractCapcutLinks, TEAM_TAG } from "@/lib/capcut-links";
 import { LINKS_PER_CALL, MAX_LINKS_PER_SUBMIT, type SubmitResult } from "../schemas";
 
-export function SubmitLinksCard() {
+/**
+ * Paste box for CapCut template links. With `memberId` an admin adds the links for that member
+ * (docs/01-scope.md §12.3); the same checks apply.
+ */
+export function SubmitLinksCard({ memberId, memberName }: { memberId?: string; memberName?: string } = {}) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [sent, setSent] = useState<number | null>(null);
@@ -33,7 +37,10 @@ export function SubmitLinksCard() {
     setSent(0);
     try {
       for (let start = 0; start < links.length; start += LINKS_PER_CALL) {
-        const result = await submitTemplatesAction({ links: links.slice(start, start + LINKS_PER_CALL) });
+        const batch = links.slice(start, start + LINKS_PER_CALL);
+        const result = memberId
+          ? await submitTemplatesForMemberAction({ userId: memberId, links: batch })
+          : await submitTemplatesAction({ links: batch });
         if (!result.ok) {
           setError(result.error.message);
           break;
@@ -67,7 +74,7 @@ export function SubmitLinksCard() {
         }}
       >
         <div>
-          <Label htmlFor="template-links">Link mẫu của bạn</Label>
+          <Label htmlFor="template-links">{memberName ? `Link mẫu của ${memberName}` : "Link mẫu của bạn"}</Label>
           <Textarea
             id="template-links"
             rows={3}

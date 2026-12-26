@@ -66,17 +66,29 @@ export async function getMyTemplates(userId: string) {
   };
 }
 
-/** Finds the member's channel or binds it from this template. */
-async function ensureChannel(actor: SessionUser, author: CapcutTemplatePage["author"]) {
+type Owner = { id: string; name: string };
+
+/**
+ * Finds the member's channel or binds it from this template. When an admin adds templates for
+ * the member (`confirmer`), the new channel is confirmed at once (docs/01-scope.md §12.3).
+ */
+async function ensureChannel(actor: Owner, author: CapcutTemplatePage["author"], confirmer?: SessionUser) {
   const existing = await findChannel(actor.id);
   if (existing) return existing;
   const [created] = await db
     .insert(capcutChannels)
-    .values({ userId: actor.id, secUid: author.secUid, name: author.name, avatarUrl: author.avatarUrl })
+    .values({
+      userId: actor.id,
+      secUid: author.secUid,
+      name: author.name,
+      avatarUrl: author.avatarUrl,
+      ...(confirmer ? { confirmedAt: new Date(), confirmedBy: confirmer.id } : {}),
+    })
     .onConflictDoNothing()
     .returning();
   // No row: either another tab just bound this member, or another member already holds the channel.
   if (!created) return findChannel(actor.id);
+  if (confirmer) return created;
   await notifyAdmins({
     type: "template",
     title: "Có kênh CapCut chờ xác nhận",
@@ -119,7 +131,12 @@ async function readLink(link: string): Promise<ReadLink> {
   }
 }
 
-async function saveTemplate(actor: SessionUser, link: string, page: CapcutTemplatePage): Promise<SubmitResult> {
+async function saveTemplate(
+  actor: Owner,
+  link: string,
+  page: CapcutTemplatePage,
+  confirmer?: SessionUser,
+): Promise<SubmitResult> {
   const result = (status: SubmitStatus, message: string): SubmitResult => ({
     link,
     status,
@@ -130,12 +147,20 @@ async function saveTemplate(actor: SessionUser, link: string, page: CapcutTempla
     return result("missing_tag", `Mẫu chưa có ${TEAM_TAG}. Hãy thêm hashtag trên CapCut rồi gửi lại.`);
   }
 
-  const channel = await ensureChannel(actor, page.author);
+  const channel = await ensureChannel(actor, page.author, confirmer);
   if (!channel) {
-    return result("channel_taken", `Kênh ${page.author.name} đã gắn với thành viên khác. Hãy báo quản trị viên.`);
+    return result(
+      "channel_taken",
+      confirmer
+        ? `Kênh ${page.author.name} đã gắn với thành viên khác.`
+        : `Kênh ${page.author.name} đã gắn với thành viên khác. Hãy báo quản trị viên.`,
+    );
   }
   if (channel.secUid !== page.author.secUid) {
-    return result("wrong_channel", `Mẫu này của kênh ${page.author.name}, không phải kênh ${channel.name} của bạn.`);
+    return result(
+      "wrong_channel",
+      `Mẫu này của kênh ${page.author.name}, không phải kênh ${channel.name} của ${confirmer ? actor.name : "bạn"}.`,
+    );
   }
 
   const inserted = await db
@@ -168,6 +193,58 @@ export async function submitTemplates(actor: SessionUser, links: string[]): Prom
   }
   if (results.some((item) => item.status === "added")) await emit("template.updated", {});
   return results;
+}
+
+/** Admin pastes links for a member (docs/01-scope.md §12.3). Same checks as the member's own paste box. */
+export async function submitTemplatesForMember(
+  actor: SessionUser,
+  userId: string,
+  links: string[],
+): Promise<SubmitResult[]> {
+  const [member] = await db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(and(eq(users.id, userId), activeUser))
+    .limit(1);
+  if (!member) throw new AppError("NOT_FOUND", "Thành viên không còn hoạt động.");
+  if (!consumeRateLimit(`template-submit-admin:${actor.id}`, SUBMIT_CALLS_PER_HOUR * 3, 60 * MINUTE_MS).allowed) {
+    throw new AppError("RATE_LIMITED", "Bạn đã gửi quá nhiều link. Hãy thử lại sau một giờ.");
+  }
+  const pages = await Promise.all(links.map(readLink));
+  const results: SubmitResult[] = [];
+  for (const item of pages) {
+    if (item.page) results.push(await saveTemplate(member, item.link, item.page, actor));
+    else results.push({ link: item.link, status: item.status, title: null, message: item.message });
+  }
+  const added = results.filter((item) => item.status === "added");
+  if (added.length > 0) {
+    await writeAudit({
+      actorId: actor.id,
+      action: "template.added_by_admin",
+      targetType: "user",
+      targetId: member.id,
+      meta: { count: added.length },
+    });
+    await notifyUsers([member.id], {
+      type: "template",
+      title: "Quản trị viên đã thêm mẫu cho bạn",
+      body: `${added.length} mẫu mới đã vào danh sách mẫu của bạn.`,
+      link: "/templates",
+      exceptUserId: actor.id,
+    });
+    await emit("template.updated", {});
+  }
+  return results;
+}
+
+/** Active members for the admin "Thêm mẫu hộ" picker. */
+export async function listMembersForTemplates() {
+  return db
+    .select({ id: users.id, name: users.name, username: users.username, channelName: capcutChannels.name })
+    .from(users)
+    .leftJoin(capcutChannels, eq(capcutChannels.userId, users.id))
+    .where(activeUser)
+    .orderBy(asc(users.name));
 }
 
 export async function removeMyTemplate(actor: SessionUser, id: string) {

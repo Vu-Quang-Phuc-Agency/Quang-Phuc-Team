@@ -261,10 +261,10 @@ files ──< feedback_submissions
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tổng quan       | Số thành viên · Đang online · Trend chờ duyệt · Lượt tải hôm nay · Hoạt động gần đây (realtime)                                                                                                                            |
 | Thành viên      | Bảng danh sách + lọc Tất cả / Đang hoạt động (chưa khóa) / Đã khóa · Tạo tài khoản · Tạo nhanh từ danh sách · Chi tiết: hồ sơ, kênh, lịch sử tải                                                                           |
-| Trend           | Hàng chờ duyệt (vuốt/duyệt nhanh) · Đã đăng · Thêm thủ công · Xóa trend · Tình trạng nguồn quét                                                                                                                            |
+| Trend           | Hàng chờ duyệt (vuốt/duyệt nhanh) · Đã đăng · Thêm thủ công · Sửa trend · Xóa trend · Danh mục · Tình trạng nguồn quét                                                                                                     |
 | ~~Giao việc~~   | Đã bỏ 2026-12-25                                                                                                                                                                                                           |
-| Mẫu CapCut      | Tổng cả team · Kênh chờ xác nhận · Danh sách theo creator, xem/xóa mẫu, gỡ kênh · Cập nhật số liệu cả team có tiến độ                                                                                                      |
-| Nhật ký         | Audit log · Log tải                                                                                                                                                                                                        |
+| Mẫu CapCut      | Tổng cả team · Kênh chờ xác nhận · Danh sách theo creator, xem/xóa mẫu, gỡ kênh · Thêm mẫu hộ thành viên · Cập nhật số liệu cả team có tiến độ                                                                             |
+| Nhật ký         | Audit log · Log tải (xóa dòng, dọn dòng cũ)                                                                                                                                                                                |
 | Cài đặt (owner) | Giới hạn tải, lịch quét, quản lý admin                                                                                                                                                                                     |
 | Hồ sơ đăng ký   | Danh sách/tìm kiếm + lọc Tất cả / Chờ duyệt (gồm cả đang xem xét) / Đã duyệt / Từ chối · Chi tiết hồ sơ, lịch sử xử lý · Bắt đầu xem xét, sửa thông tin, duyệt (tạo tài khoản, hiện mật khẩu tạm), từ chối, ghi chú nội bộ |
 | Góp ý           | Danh sách/lọc/tìm kiếm · Chi tiết, tệp đính kèm · Cập nhật trạng thái + ghi chú nội bộ                                                                                                                                     |
@@ -273,6 +273,7 @@ files ──< feedback_submissions
 | Kho tư liệu     | Upload nhiều ảnh, xử lý Crop/Fit 9:16 + vị trí cắt, xem trước, nháp/đăng/ẩn, ghim, xóa, đồng bộ Pinterest, tải nhanh từng ảnh/ZIP                                                                                          |
 | Kiến thức       | Danh sách · Soạn bài có định dạng, media/tài liệu, nguồn, ngày cập nhật, nháp/đăng/ẩn, ghim, xóa                                                                                                                           |
 | Báo lỗi         | Danh sách báo lỗi, lọc mở/đã xử lý, xem người gửi + nội dung, đánh dấu đã xử lý kèm ghi chú                                                                                                                                |
+| Thông báo       | Gửi thông báo vào chuông của mọi thành viên đang hoạt động (tiêu đề, nội dung, link trong web) · Lịch sử đã gửi (lấy từ audit log `announcement.sent`)                                                                     |
 
 ## 6. Vận hành & bảo mật
 

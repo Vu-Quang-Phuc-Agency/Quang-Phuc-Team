@@ -11,6 +11,8 @@ export const submitTemplatesSchema = z.object({
   links: z.array(z.string().trim().min(1).max(2000)).min(1).max(LINKS_PER_CALL),
 });
 
+export const submitForMemberSchema = submitTemplatesSchema.extend({ userId: z.uuid() });
+
 export type SubmitStatus =
   "added" | "duplicate" | "missing_tag" | "wrong_channel" | "channel_taken" | "not_found" | "invalid_link" | "failed";
 

@@ -1,6 +1,6 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ExternalLink, Inbox, LayoutTemplate, RefreshCw, Unlink } from "lucide-react";
+import { CheckCircle2, ExternalLink, Inbox, LayoutTemplate, Plus, RefreshCw, Unlink } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Avatar } from "@/components/ui/avatar";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Label, Select } from "@/components/ui/input";
 import { QueryError } from "@/components/ui/query-error";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +19,7 @@ import { unwrap } from "@/lib/result";
 import {
   confirmChannelAction,
   listChannelsAction,
+  listMembersForTemplatesAction,
   listMemberTemplatesAction,
   refreshTeamTemplatesAction,
   removeChannelAction,
@@ -25,6 +27,7 @@ import {
 } from "../actions";
 import { RefreshProgress } from "./refresh-progress";
 import { StatCard } from "./stat-card";
+import { SubmitLinksCard } from "./submit-links-card";
 import { TemplateList, type TemplateItem } from "./template-list";
 import { useRefreshTemplates } from "./use-refresh-templates";
 
@@ -35,6 +38,7 @@ export function AdminTemplates() {
   const [viewing, setViewing] = useState<ChannelRow | null>(null);
   const [unbinding, setUnbinding] = useState<ChannelRow | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const { progress, run, stop } = useRefreshTemplates(
     refreshTeamTemplatesAction,
     "Số liệu cả team vừa được cập nhật. Hãy thử lại sau 60 phút.",
@@ -68,10 +72,16 @@ export function AdminTemplates() {
         title="Mẫu CapCut"
         description="Xác nhận kênh, xem mẫu và lượt xuất của từng creator."
         action={
-          <Button disabled={progress !== null || counted.length === 0} onClick={() => void run()}>
-            <RefreshCw aria-hidden />
-            Cập nhật cả team
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden />
+              Thêm mẫu hộ
+            </Button>
+            <Button disabled={progress !== null || counted.length === 0} onClick={() => void run()}>
+              <RefreshCw aria-hidden />
+              Cập nhật cả team
+            </Button>
+          </div>
         }
       />
 
@@ -164,6 +174,8 @@ export function AdminTemplates() {
           ) : null}
         </>
       )}
+
+      <AddForMemberSheet open={adding} onOpenChange={setAdding} />
 
       <Sheet
         open={viewing !== null}
@@ -265,4 +277,49 @@ function MemberTemplates({ userId }: { userId: string }) {
   }
   if (query.data.length === 0) return <EmptyState icon={LayoutTemplate} text="Creator này chưa có mẫu nào." />;
   return <TemplateList items={query.data} onRemove={setRemoving} />;
+}
+
+/** Admin picks a member, then pastes links for them. A member without a channel gets it confirmed at once. */
+function AddForMemberSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [memberId, setMemberId] = useState("");
+  const members = useQuery({
+    queryKey: ["templates", "admin", "members"],
+    queryFn: async () => unwrap(await listMembersForTemplatesAction({})),
+    enabled: open,
+  });
+  const member = members.data?.find((item) => item.id === memberId);
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Thêm mẫu hộ thành viên"
+      description="Thành viên chưa có kênh thì kênh của link hợp lệ đầu tiên được gắn và xác nhận luôn."
+    >
+      <div className="flex flex-col gap-4">
+        <div>
+          <Label htmlFor="template-member">Thành viên</Label>
+          <Select
+            id="template-member"
+            value={memberId}
+            disabled={members.isPending}
+            onChange={(event) => setMemberId(event.target.value)}
+          >
+            <option value="">{members.isPending ? "Đang tải…" : "Chọn thành viên"}</option>
+            {(members.data ?? []).map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} (@{item.username}){item.channelName ? ` · kênh ${item.channelName}` : " · chưa có kênh"}
+              </option>
+            ))}
+          </Select>
+          {members.isError ? (
+            <p role="alert" className="mt-1.5 text-sm text-danger-ink">
+              {members.error.message}
+            </p>
+          ) : null}
+        </div>
+        {member ? <SubmitLinksCard key={member.id} memberId={member.id} memberName={member.name} /> : null}
+      </div>
+    </Sheet>
+  );
 }

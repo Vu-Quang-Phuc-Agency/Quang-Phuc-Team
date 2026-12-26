@@ -41,3 +41,36 @@ test("Admin thêm, đổi tên và xóa danh mục; tab trend luôn hiện", asy
     page.getByRole("radio", { name: "Đã đăng" }).or(page.getByRole("button", { name: "Đã đăng" })),
   ).toBeVisible();
 });
+
+test("Admin gửi thông báo cho team và thành viên thấy trong chuông", async ({ page, browser }) => {
+  const title = `E2E thông báo ${Date.now().toString().slice(-6)}`;
+  await page.goto("/admin/announcements");
+  await page.getByLabel("Tiêu đề").fill(title);
+  await page.getByLabel("Mở trang khi bấm (không bắt buộc)").fill("https://example.com");
+  await page.getByRole("button", { name: "Gửi thông báo" }).click();
+  await expect(page.getByText("Chỉ dùng đường dẫn trong web", { exact: false })).toBeVisible();
+  await page.getByLabel("Mở trang khi bấm (không bắt buộc)").fill("/trends");
+  await page.getByRole("button", { name: "Gửi thông báo" }).click();
+  await page.getByRole("button", { name: "Gửi ngay" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: title })).toBeVisible();
+
+  const member = await browser.newContext({ storageState: "e2e/.auth/e2emember.json" });
+  const memberPage = await member.newPage();
+  await memberPage.goto("/overview");
+  await memberPage
+    .getByRole("button", { name: /Thông báo/ })
+    .first()
+    .click();
+  await expect(memberPage.getByText(title)).toBeVisible();
+  await member.close();
+});
+
+test("Admin xóa nhật ký tải cũ", async ({ page }) => {
+  await page.goto("/admin/downloads");
+  await expect(page.getByRole("heading", { name: "Nhật ký tải" })).toBeVisible();
+  await page.getByLabel("Dọn nhật ký cũ").selectOption("90");
+  await page.getByRole("button", { name: "Xóa nhật ký cũ" }).click();
+  await expect(page.getByRole("dialog").getByText("Xóa nhật ký cũ hơn 90 ngày?")).toBeVisible();
+  await page.getByRole("button", { name: "Xóa vĩnh viễn" }).click();
+  await expect(page.getByText(/Đã xóa|Không có dòng nào để xóa/)).toBeVisible();
+});

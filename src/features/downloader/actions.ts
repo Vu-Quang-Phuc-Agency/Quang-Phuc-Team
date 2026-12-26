@@ -1,8 +1,8 @@
 "use server";
 import { z } from "zod";
 import { action } from "@/lib/action";
-import { listAllDownloads, listMyDownloads, previewMedia } from "./service";
-import { previewSchema } from "./schemas";
+import { deleteDownloads, listAllDownloads, listMyDownloads, previewMedia, purgeDownloads } from "./service";
+import { deleteDownloadsSchema, previewSchema, purgeDownloadsSchema } from "./schemas";
 
 export const previewDownload = action({
   schema: previewSchema,
@@ -20,4 +20,16 @@ export const getAllDownloads = action({
   schema: z.object({}),
   permission: "download:view_all",
   handler: () => listAllDownloads(),
+});
+
+export const deleteDownloadsAction = action({
+  schema: deleteDownloadsSchema,
+  permission: "download:manage",
+  handler: (input, { user }) => deleteDownloads(user, input.ids),
+});
+
+export const purgeDownloadsAction = action({
+  schema: purgeDownloadsSchema,
+  permission: "download:manage",
+  handler: (input, { user }) => purgeDownloads(user, input.olderThanDays),
 });

@@ -1,11 +1,12 @@
 "use server";
 import { action } from "@/lib/action";
-import { emptySchema, idSchema, submitTemplatesSchema, userIdSchema } from "./schemas";
+import { emptySchema, idSchema, submitForMemberSchema, submitTemplatesSchema, userIdSchema } from "./schemas";
 import {
   confirmChannel,
   getMyTemplates,
   getRanking,
   listChannelsForAdmin,
+  listMembersForTemplates,
   listMemberTemplates,
   refreshMyTemplates,
   refreshTeamTemplates,
@@ -13,6 +14,7 @@ import {
   removeMyTemplate,
   removeTemplateAsAdmin,
   submitTemplates,
+  submitTemplatesForMember,
 } from "./service";
 
 export const getMyTemplatesAction = action({
@@ -79,4 +81,16 @@ export const refreshTeamTemplatesAction = action({
   schema: emptySchema,
   permission: "template:manage",
   handler: () => refreshTeamTemplates(),
+});
+
+export const listMembersForTemplatesAction = action({
+  schema: emptySchema,
+  permission: "template:manage",
+  handler: () => listMembersForTemplates(),
+});
+
+export const submitTemplatesForMemberAction = action({
+  schema: submitForMemberSchema,
+  permission: "template:manage",
+  handler: (input, { user }) => submitTemplatesForMember(user, input.userId, input.links),
 });

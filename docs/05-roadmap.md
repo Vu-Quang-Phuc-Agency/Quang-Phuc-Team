@@ -194,6 +194,6 @@
 - [x] Danh mục do admin quản lý cho Hướng dẫn, Tư liệu, Mẹo hay, Trend (bảng `content_categories`)
 - [x] Mới nhất lên đầu + dòng thời gian theo ngày ở Trend, Tư liệu, Mẫu của tôi
 - [x] Sửa trend (tiêu đề, ảnh bìa, ghi chú, danh mục)
-- [ ] Admin thêm mẫu CapCut hộ thành viên
-- [ ] Gửi thông báo cho cả team
-- [ ] Xóa nhật ký tải
+- [x] Admin thêm mẫu CapCut hộ thành viên
+- [x] Gửi thông báo cho cả team
+- [x] Xóa nhật ký tải
