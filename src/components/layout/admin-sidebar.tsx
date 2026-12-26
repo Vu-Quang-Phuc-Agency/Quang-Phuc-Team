@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { ADMIN_NAV_GROUPS, isAdminActive } from "./admin-nav-config";
 import type { ShellUser } from "./app-shell";
 
-export function AdminSidebar({ user, isOwner }: { user: ShellUser; isOwner: boolean }) {
+export function AdminSidebar({ user }: { user: ShellUser }) {
   const pathname = usePathname();
 
   return (
@@ -27,7 +27,7 @@ export function AdminSidebar({ user, isOwner }: { user: ShellUser; isOwner: bool
 
       <nav aria-label="Điều hướng quản trị" className="flex flex-1 flex-col overflow-y-auto px-3 py-3">
         {ADMIN_NAV_GROUPS.map((group) => {
-          const items = group.items.filter((item) => !item.ownerOnly || isOwner);
+          const items = group.items;
           if (items.length === 0) return null;
           return (
             <div key={group.label} className="mb-4 last:mb-0">

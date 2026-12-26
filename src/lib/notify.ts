@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { notifications, users } from "@/db/schema";
 import { emit } from "@/lib/realtime";
@@ -49,7 +49,7 @@ export async function notifyActiveMembers(entry: NotificationEntry) {
   );
 }
 
-/** Sends one notification to every active owner/admin. */
+/** Sends one notification to every active admin. */
 export async function notifyAdmins(entry: NotificationEntry) {
   const recipients = await db
     .select({ id: users.id })
@@ -59,7 +59,7 @@ export async function notifyAdmins(entry: NotificationEntry) {
         isNull(users.deletedAt),
         eq(users.banned, false),
         eq(users.status, "active"),
-        inArray(users.role, ["owner", "admin"]),
+        eq(users.role, "admin"),
         entry.exceptUserId ? ne(users.id, entry.exceptUserId) : undefined,
       ),
     );

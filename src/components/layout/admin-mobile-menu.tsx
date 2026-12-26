@@ -7,7 +7,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { ADMIN_NAV_GROUPS, isAdminActive } from "./admin-nav-config";
 
-export function AdminMobileMenu({ isOwner }: { isOwner: boolean }) {
+export function AdminMobileMenu() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -29,7 +29,7 @@ export function AdminMobileMenu({ isOwner }: { isOwner: boolean }) {
     >
       <nav aria-label="Điều hướng quản trị" className="flex flex-col gap-5">
         {ADMIN_NAV_GROUPS.map((group) => {
-          const items = group.items.filter((item) => !item.ownerOnly || isOwner);
+          const items = group.items;
           if (items.length === 0) return null;
           return (
             <div key={group.label}>

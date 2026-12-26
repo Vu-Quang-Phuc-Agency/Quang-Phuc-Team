@@ -85,11 +85,11 @@ export const updateMemberSchema = z.object({
     .optional(),
   status: z.enum(MEMBER_STATUSES).optional(),
   adminNote: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự.").optional(),
-  role: z.enum(["member", "admin"]).optional(),
 });
 export type UpdateMemberInput = z.input<typeof updateMemberSchema>;
 
 export const setBannedSchema = z.object({ id: z.uuid(), banned: z.boolean() });
+export const setRoleSchema = z.object({ id: z.uuid(), role: z.enum(["admin", "member"]) });
 
 const channelUsername = z
   .string()

@@ -2,6 +2,7 @@
 export const AUDIT_LABELS: Record<string, string> = {
   "member.created": "Tạo tài khoản",
   "member.updated": "Cập nhật thông tin",
+  "member.role_changed": "Đổi quyền",
   "member.banned": "Khóa tài khoản",
   "member.unbanned": "Mở khóa tài khoản",
   "member.password_reset": "Đặt lại mật khẩu",

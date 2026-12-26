@@ -11,7 +11,6 @@ export const PERMISSIONS = [
   "download:view_all",
   "profile:edit_own",
   "member:manage",
-  "admin:manage",
   "system:settings",
   "template:submit",
   "template:manage",
@@ -61,22 +60,19 @@ const ADMIN: Permission[] = [
   "notification:send",
 ];
 
-const OWNER: Permission[] = [...ADMIN, "admin:manage"];
-
+/** 🔒 Two roles only (docs/01-scope.md §3): every admin has full rights. */
 export const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
-  owner: new Set(OWNER),
   admin: new Set(ADMIN),
   member: new Set(MEMBER),
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  owner: "Chủ team",
-  admin: "Quản trị",
+  admin: "Admin",
   member: "Thành viên",
 };
 
 export function isRole(value: unknown): value is UserRole {
-  return value === "owner" || value === "admin" || value === "member";
+  return value === "admin" || value === "member";
 }
 
 export function can(user: { role?: string | null } | null | undefined, permission: Permission): boolean {

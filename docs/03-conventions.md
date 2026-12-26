@@ -54,7 +54,7 @@ web-quang-phuc-team/
 │  │  │  ├─ trends/
 │  │  │  ├─ download/         # Tải TikTok
 │  │  │  └─ profile/          # Hồ sơ cá nhân
-│  │  ├─ (admin)/admin/       # Chỉ owner/admin
+│  │  ├─ (admin)/admin/       # Chỉ admin
 │  │  └─ api/                 # Route handler (SSE, upload, webhook)
 │  ├─ features/               # MỖI TÍNH NĂNG 1 THƯ MỤC
 │  │  ├─ members/
@@ -188,7 +188,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 
 ## 7. Phân quyền
 
-- Quyền đặt tên `tai-nguyen:hanh-dong`: `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `download:manage`, `notification:send`, `admin:manage`, `system:settings`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
+- Quyền đặt tên `tai-nguyen:hanh-dong`: `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `download:manage`, `notification:send`, `system:settings`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
 - `src/lib/permissions.ts` là bảng `role → permissions[]` theo đúng ma trận ở `01-scope.md` mục 3.
 - Giao diện ẩn/hiện theo `can(user, "guide:write")`; server **luôn** kiểm tra lại.
 - Route công khai `/thongtin` dùng `publicAction` (`lib/public-action.ts`) + `consumeRateLimit` theo IP; không đọc/ghi session, mọi input đi qua Zod và trả cùng hình dạng `Result<T>`.

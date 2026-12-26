@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { Input, Label } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
@@ -40,6 +41,7 @@ import {
   resetMemberPassword,
   setMemberAvatar,
   setMemberBanned,
+  setMemberRole,
   syncMemberChannel,
 } from "../actions";
 import { EditMemberForm } from "./edit-member-form";
@@ -47,15 +49,7 @@ import { EditMemberForm } from "./edit-member-form";
 const STATUS_LABEL = { active: "Đang làm", paused: "Tạm nghỉ", left: "Đã nghỉ" } as const;
 const DOWNLOAD_KIND_LABEL = { video: "Video", audio: "Nhạc", image: "Ảnh" } as const;
 
-export function MemberDetail({
-  id,
-  viewerId,
-  viewerIsOwner,
-}: {
-  id: string;
-  viewerId: string;
-  viewerIsOwner: boolean;
-}) {
+export function MemberDetail({ id, viewerId }: { id: string; viewerId: string }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -95,10 +89,9 @@ export function MemberDetail({
 
   const { member, channels, downloads, history } = query.data;
   const isSelf = member.id === viewerId;
-  const isOwnerTarget = member.role === "owner";
-  const canManage = !isSelf && !isOwnerTarget && (viewerIsOwner || member.role !== "admin");
-  // Lock and delete also reach other owners when the viewer is an owner (docs/01-scope.md M2).
-  const canRemove = canManage || (!isSelf && isOwnerTarget && viewerIsOwner);
+  // Every admin manages every account except their own (docs/01-scope.md §3).
+  const canManage = !isSelf;
+  const canRemove = canManage;
   const roleLabel = isRole(member.role) ? ROLE_LABELS[member.role] : "";
   const failedDownloads = downloads.stats.total - downloads.stats.ok;
 
@@ -215,6 +208,8 @@ export function MemberDetail({
           />
         </>
       ) : null}
+
+      <RoleCard memberId={member.id} memberName={member.name} role={member.role} isSelf={isSelf} onChanged={refresh} />
 
       <div className="grid grid-cols-2 gap-2">
         <StatCard
@@ -544,12 +539,7 @@ export function MemberDetail({
       {canManage ? (
         <>
           <Sheet open={editing} onOpenChange={setEditing} title="Sửa thông tin">
-            <EditMemberForm
-              member={{ ...member, role: member.role }}
-              canChangeRole={viewerIsOwner}
-              canChangeStatus
-              onDone={() => setEditing(false)}
-            />
+            <EditMemberForm member={member} canChangeStatus onDone={() => setEditing(false)} />
           </Sheet>
 
           <Sheet
@@ -636,5 +626,69 @@ function ResetPasswordStep({
         Hủy
       </Button>
     </div>
+  );
+}
+
+const ROLE_OPTIONS = [
+  { value: "member", label: "Thành viên" },
+  { value: "admin", label: "Admin" },
+] as const;
+
+/** 🔒 Admin / Thành viên switch (docs/01-scope.md §3). Admins get every right; nobody changes their own role. */
+function RoleCard({
+  memberId,
+  memberName,
+  role,
+  isSelf,
+  onChanged,
+}: {
+  memberId: string;
+  memberName: string;
+  role: "admin" | "member";
+  isSelf: boolean;
+  onChanged: () => void;
+}) {
+  const [next, setNext] = useState<"admin" | "member" | null>(null);
+  return (
+    <Card className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-h3 font-semibold text-ink">Quyền</h2>
+        <p className="mt-0.5 text-sm text-body">
+          {isSelf
+            ? "Bạn không tự đổi quyền của mình được. Nhờ một admin khác nếu cần."
+            : "Admin có toàn quyền: quản lý thành viên, nội dung, cài đặt và đặt quyền cho người khác."}
+        </p>
+      </div>
+      {isSelf ? null : (
+        <SegmentedControl
+          label="Quyền của thành viên"
+          options={ROLE_OPTIONS}
+          value={role}
+          onChange={(value) => {
+            if (value !== role) setNext(value);
+          }}
+        />
+      )}
+      <ConfirmSheet
+        open={next !== null}
+        onOpenChange={(open) => (open ? null : setNext(null))}
+        title={next === "admin" ? `Cấp quyền Admin cho ${memberName}?` : `Gỡ quyền Admin của ${memberName}?`}
+        description={
+          next === "admin"
+            ? "Người này sẽ có toàn quyền như bạn, kể cả khóa, xóa và đổi quyền của admin khác."
+            : "Người này trở về quyền Thành viên và không vào được khu vực Quản trị nữa."
+        }
+        confirmLabel={next === "admin" ? "Cấp quyền Admin" : "Gỡ quyền Admin"}
+        danger={next === "member"}
+        onConfirm={async () => {
+          if (!next) return { ok: true };
+          const result = await setMemberRole({ id: memberId, role: next });
+          if (!result.ok) return { ok: false, message: result.error.message };
+          toast.success(next === "admin" ? `${memberName} đã là Admin.` : `${memberName} đã về quyền Thành viên.`);
+          onChanged();
+          return { ok: true };
+        }}
+      />
+    </Card>
   );
 }

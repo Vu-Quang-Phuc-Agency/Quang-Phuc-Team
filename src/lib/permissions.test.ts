@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can } from "./permissions";
+import { can, PERMISSIONS } from "./permissions";
 
 describe("permissions (docs/01-scope.md §3)", () => {
   it("members can use the app but not manage it", () => {
@@ -16,7 +16,7 @@ describe("permissions (docs/01-scope.md §3)", () => {
     expect(can(member, "report:manage")).toBe(false);
   });
 
-  it("admins manage content and members but not other admins", () => {
+  it("admins have every permission", () => {
     const admin = { role: "admin" };
     expect(can(admin, "member:manage")).toBe(true);
     expect(can(admin, "template:manage")).toBe(true);
@@ -24,12 +24,12 @@ describe("permissions (docs/01-scope.md §3)", () => {
     expect(can(admin, "material:write")).toBe(true);
     expect(can(admin, "article:write")).toBe(true);
     expect(can(admin, "report:manage")).toBe(true);
-    expect(can(admin, "admin:manage")).toBe(false);
     expect(can(admin, "system:settings")).toBe(true);
+    for (const permission of PERMISSIONS) expect(can(admin, permission)).toBe(true);
   });
 
-  it("owner can do everything; unknown roles nothing", () => {
-    expect(can({ role: "owner" }, "system:settings")).toBe(true);
+  it("the removed owner role and unknown roles get nothing", () => {
+    expect(can({ role: "owner" }, "system:settings")).toBe(false);
     expect(can({ role: "hacker" }, "guide:read")).toBe(false);
     expect(can(null, "guide:read")).toBe(false);
   });

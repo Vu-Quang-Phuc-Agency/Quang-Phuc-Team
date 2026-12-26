@@ -1,6 +1,6 @@
 /**
- * Creates the first owner account.
- * Run: pnpm seed            (username defaults to "owner")
+ * Creates the first admin account.
+ * Run: pnpm seed            (username defaults to "admin")
  *      pnpm seed -- phuc    (custom username)
  * A random temporary password is printed once; it must be changed at first sign-in.
  */
@@ -11,7 +11,7 @@ import { users } from "@/db/schema";
 import { auth, toSyntheticEmail } from "@/lib/auth";
 
 async function main() {
-  const username = (process.argv[2] ?? "owner").toLowerCase();
+  const username = (process.argv[2] ?? "admin").toLowerCase();
 
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.username, username));
   if (existing.length > 0) {
@@ -30,7 +30,7 @@ async function main() {
       emailVerified: true,
       username,
       displayUsername: username,
-      role: "owner",
+      role: "admin",
       mustChangePassword: true,
     },
     { method: "admin" },
@@ -42,7 +42,7 @@ async function main() {
     password: hash,
   });
 
-  console.log("\n✅ Đã tạo tài khoản chủ team");
+  console.log("\n✅ Đã tạo tài khoản admin");
   console.log(`   Tên đăng nhập : ${username}`);
   console.log(`   Mật khẩu tạm  : ${password}`);
   console.log("   (Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên)\n");

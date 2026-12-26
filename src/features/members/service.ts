@@ -10,6 +10,7 @@ import { isUniqueViolation } from "@/lib/db-errors";
 import { AppError } from "@/lib/errors";
 import { APP_TIME_ZONE } from "@/lib/format";
 import { generateTempPassword, hashPassword } from "@/lib/password";
+import { notifyUsers } from "@/lib/notify";
 import { emit } from "@/lib/realtime";
 import { channelProfileValues, fetchTikTokProfile } from "@/lib/tiktok-profile";
 import type { UserRole, UserStatus } from "@/db/schema";
@@ -30,25 +31,8 @@ const channelColumns = {
   profileSyncedAt: tiktokChannels.profileSyncedAt,
 };
 
-type Target = { id: string; role: UserRole };
-
 /** A member counts as online if they made a request in the last 2 minutes. */
 const ONLINE_WINDOW_MS = 2 * 60_000;
-
-/** 🔒 Who can act on whom (docs/01-scope.md §3). Self-actions are checked by callers. */
-function assertCanManage(actor: SessionUser, target: Target) {
-  if (target.id === actor.id) return;
-  if (target.role === "owner") throw new AppError("FORBIDDEN", "Không thể thay đổi tài khoản chủ team.");
-  if (target.role === "admin" && actor.role !== "owner") {
-    throw new AppError("FORBIDDEN", "Chỉ chủ team mới quản lý được quản trị viên.");
-  }
-}
-
-/** 🔒 Lock / delete (docs/01-scope.md M2): like assertCanManage, but an owner may also act on another owner. */
-function assertCanRemove(actor: SessionUser, target: Target) {
-  if (target.role === "owner" && actor.role === "owner") return;
-  assertCanManage(actor, target);
-}
 
 async function loadMember(id: string) {
   const [row] = await db
@@ -376,18 +360,13 @@ export async function updateMemberRecord(
     joinedAt?: string;
     status?: UserStatus;
     adminNote?: string;
-    role?: "member" | "admin";
   },
 ) {
   const target = await loadMember(input.id);
-  assertCanManage(actor, target);
 
   const isSelf = target.id === actor.id;
-  if (isSelf && (input.status !== undefined || input.role !== undefined)) {
-    throw new AppError("FORBIDDEN", "Không thể tự thay đổi trạng thái hoặc vai trò của bạn.");
-  }
-  if (input.role !== undefined && actor.role !== "owner") {
-    throw new AppError("FORBIDDEN", "Chỉ chủ team mới đổi được vai trò.");
+  if (isSelf && input.status !== undefined) {
+    throw new AppError("FORBIDDEN", "Không thể tự thay đổi trạng thái của bạn.");
   }
 
   const patch: Partial<typeof users.$inferInsert> = {};
@@ -413,7 +392,6 @@ export async function updateMemberRecord(
   }
   if (input.status !== undefined) patch.status = input.status;
   if (input.adminNote !== undefined) patch.adminNote = input.adminNote === "" ? null : input.adminNote;
-  if (input.role !== undefined) patch.role = input.role;
 
   if (Object.keys(patch).length > 0) {
     try {
@@ -438,10 +416,38 @@ export async function updateMemberRecord(
   return { id: input.id };
 }
 
+/**
+ * 🔒 Sets a member's role (docs/01-scope.md §3). Nobody changes their own role, so the team always keeps
+ * at least the acting admin. The role is read from the database on every request, so it applies at once.
+ */
+export async function setMemberRoleRecord(actor: SessionUser, id: string, role: UserRole) {
+  if (id === actor.id) throw new AppError("FORBIDDEN", "Không thể tự đổi quyền của bạn.");
+  const target = await loadMember(id);
+  if (target.role === role) return { id, role };
+
+  await db.update(users).set({ role }).where(eq(users.id, id));
+  await writeAudit({
+    actorId: actor.id,
+    action: "member.role_changed",
+    targetType: "user",
+    targetId: id,
+    meta: { from: target.role, to: role },
+  });
+  await notifyUsers([id], {
+    type: "member",
+    title: role === "admin" ? "Bạn đã được cấp quyền Admin" : "Quyền Admin của bạn đã được gỡ",
+    body:
+      role === "admin" ? "Bạn có thể vào khu vực Quản trị từ trang Tôi." : "Tài khoản của bạn trở về quyền Thành viên.",
+    link: role === "admin" ? "/admin" : "/overview",
+    exceptUserId: actor.id,
+  });
+  await emit("member.updated", { id });
+  return { id, role };
+}
+
 export async function setMemberBannedRecord(actor: SessionUser, id: string, banned: boolean) {
   if (id === actor.id) throw new AppError("FORBIDDEN", "Không thể tự khóa tài khoản của bạn.");
-  const target = await loadMember(id);
-  assertCanRemove(actor, target);
+  await loadMember(id);
 
   await db
     .update(users)
@@ -466,7 +472,6 @@ export async function setMemberBannedRecord(actor: SessionUser, id: string, bann
 export async function deleteMemberRecord(actor: SessionUser, id: string) {
   if (id === actor.id) throw new AppError("FORBIDDEN", "Không thể tự xóa tài khoản của bạn.");
   const target = await loadMember(id);
-  assertCanRemove(actor, target);
 
   await db.delete(users).where(eq(users.id, id));
 
@@ -486,7 +491,6 @@ export async function resetMemberPasswordRecord(actor: SessionUser, id: string) 
     throw new AppError("FORBIDDEN", "Hãy dùng mục Đổi mật khẩu để đổi mật khẩu của bạn.");
   }
   const target = await loadMember(id);
-  assertCanManage(actor, target);
 
   const tempPassword = generateTempPassword();
   const hash = await hashPassword(tempPassword);
@@ -508,8 +512,7 @@ export async function resetMemberPasswordRecord(actor: SessionUser, id: string) 
 }
 
 export async function addMemberChannelRecord(actor: SessionUser, input: { userId: string; username: string }) {
-  const target = await loadMember(input.userId);
-  assertCanManage(actor, target);
+  await loadMember(input.userId);
 
   const handle = input.username.replace(/^@/, "");
   const [existing] = await db
@@ -542,8 +545,7 @@ export async function addMemberChannelRecord(actor: SessionUser, input: { userId
 }
 
 export async function syncMemberChannelRecord(actor: SessionUser, input: { userId: string; channelId: string }) {
-  const target = await loadMember(input.userId);
-  assertCanManage(actor, target);
+  await loadMember(input.userId);
 
   const [channel] = await db
     .select({ id: tiktokChannels.id, username: tiktokChannels.username })
@@ -573,8 +575,7 @@ export async function syncMemberChannelRecord(actor: SessionUser, input: { userI
 }
 
 export async function removeMemberChannelRecord(actor: SessionUser, input: { userId: string; channelId: string }) {
-  const target = await loadMember(input.userId);
-  assertCanManage(actor, target);
+  await loadMember(input.userId);
 
   const removed = await db
     .delete(tiktokChannels)
@@ -594,8 +595,7 @@ export async function removeMemberChannelRecord(actor: SessionUser, input: { use
 }
 
 export async function setMemberAvatarRecord(actor: SessionUser, input: { id: string; fileId: string }) {
-  const target = await loadMember(input.id);
-  assertCanManage(actor, target);
+  await loadMember(input.id);
 
   const [file] = await db.select({ kind: files.kind }).from(files).where(eq(files.id, input.fileId)).limit(1);
   if (!file || file.kind !== "image") throw new AppError("VALIDATION_ERROR", "Hãy chọn một ảnh.");

@@ -45,7 +45,7 @@ const STATUS_LABEL: Record<string, { label: string; variant: "success" | "warnin
   left: { label: "Đã nghỉ", variant: "neutral" },
 };
 
-export function MembersList({ isOwner }: { isOwner: boolean }) {
+export function MembersList() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("name");
@@ -198,7 +198,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
         title="Tạo tài khoản"
         description="Admin tạo, thành viên đăng nhập, đổi mật khẩu rồi hoàn thiện hồ sơ."
       >
-        <CreateMemberForm isOwner={isOwner} onDone={() => setCreating(false)} />
+        <CreateMemberForm onDone={() => setCreating(false)} />
       </Sheet>
 
       <Sheet

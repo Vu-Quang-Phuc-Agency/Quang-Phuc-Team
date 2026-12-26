@@ -1,6 +1,5 @@
 "use server";
 import { action } from "@/lib/action";
-import { AppError } from "@/lib/errors";
 import {
   addMemberChannelRecord,
   createMemberRecord,
@@ -12,6 +11,7 @@ import {
   resetMemberPasswordRecord,
   setMemberAvatarRecord,
   setMemberBannedRecord,
+  setMemberRoleRecord,
   syncMemberChannelRecord,
   updateMemberRecord,
 } from "./service";
@@ -23,6 +23,7 @@ import {
   memberIdSchema,
   removeMemberChannelSchema,
   setBannedSchema,
+  setRoleSchema,
   setMemberAvatarSchema,
   syncMemberChannelSchema,
   updateMemberSchema,
@@ -31,12 +32,7 @@ import {
 export const createMember = action({
   schema: createMemberSchema,
   permission: "member:manage",
-  handler: async (input, { user }) => {
-    if (input.role === "admin" && user.role !== "owner") {
-      throw new AppError("FORBIDDEN", "Chỉ chủ team mới tạo được quản trị viên.");
-    }
-    return createMemberRecord({ ...input, actorId: user.id });
-  },
+  handler: (input, { user }) => createMemberRecord({ ...input, actorId: user.id }),
 });
 
 export const bulkCreateMembers = action({
@@ -103,4 +99,10 @@ export const setMemberAvatar = action({
   schema: setMemberAvatarSchema,
   permission: "member:manage",
   handler: (input, { user }) => setMemberAvatarRecord(user, input),
+});
+
+export const setMemberRole = action({
+  schema: setRoleSchema,
+  permission: "member:manage",
+  handler: (input, { user }) => setMemberRoleRecord(user, input.id, input.role),
 });

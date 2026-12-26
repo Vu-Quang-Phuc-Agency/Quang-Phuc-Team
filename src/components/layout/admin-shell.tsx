@@ -12,7 +12,7 @@ import { RealtimeBridge } from "./realtime-bridge";
 import { RouteTransition } from "./route-transition";
 
 /** Dedicated admin shell — no member tab bar and no member navigation mixed in. */
-export function AdminShell({ user, isOwner, children }: { user: ShellUser; isOwner: boolean; children: ReactNode }) {
+export function AdminShell({ user, children }: { user: ShellUser; children: ReactNode }) {
   return (
     <div className="relative min-h-dvh bg-bg">
       <a
@@ -22,11 +22,11 @@ export function AdminShell({ user, isOwner, children }: { user: ShellUser; isOwn
         Bỏ qua tới nội dung
       </a>
 
-      <AdminSidebar user={user} isOwner={isOwner} />
+      <AdminSidebar user={user} />
 
       <header className="fixed inset-x-0 top-0 z-30 h-16 border-b border-line bg-card lg:left-60 lg:bg-card/95 lg:backdrop-blur-md">
         <div className="flex h-full w-full items-center gap-2 px-4 md:px-6 lg:gap-4 lg:px-8">
-          <AdminMobileMenu isOwner={isOwner} />
+          <AdminMobileMenu />
 
           <Link
             href="/admin"
@@ -37,7 +37,7 @@ export function AdminShell({ user, isOwner, children }: { user: ShellUser; isOwn
           </Link>
 
           <div className="flex min-w-0 flex-1 items-center lg:flex-none">
-            <GlobalSearch scope="admin" isOwner={isOwner} />
+            <GlobalSearch scope="admin" />
           </div>
 
           <div className="ml-auto flex items-center gap-1.5 md:gap-2">

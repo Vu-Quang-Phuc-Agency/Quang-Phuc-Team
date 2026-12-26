@@ -26,7 +26,7 @@ import { unwrap } from "@/lib/result";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { cn } from "@/lib/utils";
 
-type QuickLink = { href: Route; label: string; hint: string; icon: LucideIcon; ownerOnly?: boolean };
+type QuickLink = { href: Route; label: string; hint: string; icon: LucideIcon };
 
 const MEMBER_QUICK_LINKS: QuickLink[] = [
   { href: "/overview", label: "Trang chủ", hint: "Việc cần làm và trend hôm nay", icon: House },
@@ -69,7 +69,7 @@ function normalize(value: string) {
     .trim();
 }
 
-export function GlobalSearch({ scope = "member", isOwner = false }: { scope?: "member" | "admin"; isOwner?: boolean }) {
+export function GlobalSearch({ scope = "member" }: { scope?: "member" | "admin" }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -97,11 +97,10 @@ export function GlobalSearch({ scope = "member", isOwner = false }: { scope?: "m
     const needle = normalize(q);
     const source = scope === "admin" ? ADMIN_QUICK_LINKS : MEMBER_QUICK_LINKS;
     return source.filter((item) => {
-      if (item.ownerOnly && !isOwner) return false;
       if (!needle) return true;
       return normalize(`${item.label} ${item.hint}`).includes(needle);
     });
-  }, [q, scope, isOwner]);
+  }, [q, scope]);
 
   const showResults = scope === "member" && debouncedQ.length >= 2;
   const groups = useMemo(

@@ -22,19 +22,16 @@ type Member = {
   region: CreatorRegion | null;
   joinedAt: Date | string;
   status: "active" | "paused" | "left";
-  role: "owner" | "admin" | "member";
   adminNote: string | null;
 };
 
-/** Admin edits a member. Status and role are hidden when not allowed (server re-checks anyway). */
+/** Admin edits a member. Status is hidden when not allowed (server re-checks anyway). The role has its own card. */
 export function EditMemberForm({
   member,
-  canChangeRole,
   canChangeStatus,
   onDone,
 }: {
   member: Member;
-  canChangeRole: boolean;
   canChangeStatus: boolean;
   onDone: () => void;
 }) {
@@ -58,7 +55,6 @@ export function EditMemberForm({
       region: member.region ?? "",
       joinedAt: toDateInputValue(member.joinedAt),
       status: member.status,
-      role: member.role === "admin" ? "admin" : "member",
       adminNote: member.adminNote ?? "",
     },
   });
@@ -207,15 +203,6 @@ export function EditMemberForm({
             <option value="active">Đang làm</option>
             <option value="paused">Tạm nghỉ</option>
             <option value="left">Đã nghỉ</option>
-          </Select>
-        </div>
-      ) : null}
-      {canChangeRole ? (
-        <div>
-          <Label htmlFor="edit-role">Vai trò</Label>
-          <Select id="edit-role" {...register("role")}>
-            <option value="member">Thành viên</option>
-            <option value="admin">Quản trị viên</option>
           </Select>
         </div>
       ) : null}

@@ -8,9 +8,5 @@ import { AdminShell } from "./admin-shell";
 export async function SignedInAdminShell({ children }: { children: ReactNode }) {
   const user = await requirePermission("member:manage");
   const roleLabel = isRole(user.role) ? ROLE_LABELS[user.role] : "";
-  return (
-    <AdminShell user={{ id: user.id, name: user.name, image: user.image, roleLabel }} isOwner={user.role === "owner"}>
-      {children}
-    </AdminShell>
-  );
+  return <AdminShell user={{ id: user.id, name: user.name, image: user.image, roleLabel }}>{children}</AdminShell>;
 }

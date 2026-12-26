@@ -21,7 +21,6 @@ export type AdminNavItem = {
   href: Route;
   label: string;
   icon: LucideIcon;
-  ownerOnly?: boolean;
 };
 
 export type AdminNavGroup = {

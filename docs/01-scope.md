@@ -22,22 +22,25 @@
 
 ## 3. Vai trò & quyền (khóa)
 
-| Quyền \ Vai trò                                | `owner` | `admin` | `member` |
-| ---------------------------------------------- | :-----: | :-----: | :------: |
-| Xem Trend, dùng Tải TikTok                     |   ✅    |   ✅    |    ✅    |
-| Sửa hồ sơ cá nhân của mình                     |   ✅    |   ✅    |    ✅    |
-| Duyệt / ẩn / ghim Trend                        |   ✅    |   ✅    |    ❌    |
-| Tạo / khóa / xóa / reset mật khẩu member       |   ✅    |   ✅    |    ❌    |
-| Xem log tải của mọi người                      |   ✅    |   ✅    |    ❌    |
-| Tạo / xóa admin, cài đặt hệ thống              |   ✅    |   ❌    |    ❌    |
-| Duyệt hồ sơ, xử lý góp ý, cấu hình `/thongtin` |   ✅    |   ✅    |    ❌    |
-| Gửi mẫu CapCut của mình, xem bảng xếp hạng     |   ✅    |   ✅    |    ✅    |
-| Xác nhận kênh CapCut, quản lý mẫu cả team      |   ✅    |   ✅    |    ❌    |
-| Quản lý danh mục nội dung (mục 12.1)           |   ✅    |   ✅    |    ❌    |
-| Gửi thông báo cho cả team (mục 12.3)           |   ✅    |   ✅    |    ❌    |
-| Xóa log tải (mục 12.3)                         |   ✅    |   ✅    |    ❌    |
+| Quyền \ Vai trò                                | `admin` | `member` |
+| ---------------------------------------------- | :-----: | :------: |
+| Xem Trend, dùng Tải TikTok                     |   ✅    |    ✅    |
+| Sửa hồ sơ cá nhân của mình                     |   ✅    |    ✅    |
+| Duyệt / ẩn / ghim Trend                        |   ✅    |    ❌    |
+| Tạo / khóa / xóa / reset mật khẩu member       |   ✅    |    ❌    |
+| Xem log tải của mọi người                      |   ✅    |    ❌    |
+| Đặt quyền admin / thành viên, cài đặt hệ thống |   ✅    |    ❌    |
+| Duyệt hồ sơ, xử lý góp ý, cấu hình `/thongtin` |   ✅    |    ❌    |
+| Gửi mẫu CapCut của mình, xem bảng xếp hạng     |   ✅    |    ✅    |
+| Xác nhận kênh CapCut, quản lý mẫu cả team      |   ✅    |    ❌    |
+| Quản lý danh mục nội dung (mục 12.1)           |   ✅    |    ❌    |
+| Gửi thông báo cho cả team (mục 12.3)           |   ✅    |    ❌    |
+| Xóa log tải (mục 12.3)                         |   ✅    |    ❌    |
 
-> Chỉ 3 vai trò. Không thêm vai trò mới khi chưa sửa tài liệu này.
+> Chỉ 2 vai trò (cập nhật 2026-12-26: bỏ `owner`, mọi admin có toàn quyền). Không thêm vai trò mới khi chưa sửa tài liệu này.
+
+- Admin đặt quyền trong trang chi tiết thành viên: **Admin** hoặc **Thành viên**. Có bước xác nhận và ghi nhật ký hoạt động.
+- Không ai tự đổi quyền, tự khóa hay tự xóa chính mình, nên team luôn còn ít nhất một admin.
 
 ## 4. Các module (MVP + giai đoạn 2)
 
@@ -58,7 +61,7 @@ Hồ sơ **cơ bản**:
 - Ghi chú nội bộ (chỉ admin thấy)
 - **Khóa tài khoản (ngừng hoạt động)** — cập nhật 2026-12-23: tài khoản và toàn bộ dữ liệu vẫn giữ nguyên, chỉ đăng xuất mọi thiết bị và chặn đăng nhập; mở khóa lại được bất cứ lúc nào.
 - **Xóa tài khoản** — cập nhật 2026-12-23: **xóa cứng** khỏi database cùng dữ liệu cá nhân (phiên, cách đăng nhập, kênh TikTok, lịch sử tải, thông báo…); nội dung người đó đã đăng (hướng dẫn, tư liệu, file…) vẫn giữ, chỉ bỏ trống người đăng. Không hoàn tác được, phải gõ lại tên đăng nhập để xác nhận.
-- Ai làm được: admin khóa/xóa member; owner khóa/xóa admin **và owner khác**. Không ai tự khóa hay tự xóa chính mình.
+- Ai làm được: admin khóa/xóa mọi tài khoản, kể cả admin khác. Không ai tự khóa hay tự xóa chính mình.
 
 **Realtime:** danh sách thành viên, trạng thái online cập nhật ngay không cần F5.
 
@@ -138,9 +141,9 @@ Chủ dự án bỏ hoàn toàn phần giao việc: trang Việc của tôi, m�
 
 ### 8.1 Người dùng & vai trò
 
-- Giữ nguyên 3 vai trò `owner`, `admin`, `member`. Không thêm Moderator.
+- Vai trò: `admin`, `member` (bỏ `owner` 2026-12-26). Không thêm Moderator.
 - Member: xem nội dung đã đăng, tìm kiếm, tải tư liệu, gửi báo lỗi.
-- Admin: quản lý toàn bộ nội dung của 3 phân hệ mới, xử lý báo lỗi. Owner giữ toàn quyền.
+- Admin: toàn quyền, gồm quản lý nội dung, xử lý báo lỗi và đặt quyền.
 
 ### 8.2 MVP mới — 3 phân hệ cốt lõi
 
@@ -222,7 +225,7 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 
 ### 9.6 Quyền & bảo mật
 
-- Quyền mới: `application:manage`, `feedback:manage`, `form:manage` — chỉ `owner`/`admin`.
+- Quyền mới: `application:manage`, `feedback:manage`, `form:manage` — chỉ `admin`.
 - Public action đi qua wrapper riêng, rate limit in-memory theo IP; upload công khai giới hạn tần suất và loại/kích thước tệp.
 - Tệp góp ý chỉ người có `feedback:manage` được đọc qua `/api/files/[id]`.
 - Cấu hình biểu mẫu lưu trong `settings` key `thongtin_forms`; mọi thay đổi của admin ghi audit và phát realtime.

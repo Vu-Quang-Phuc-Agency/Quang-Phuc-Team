@@ -34,7 +34,7 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
-export const userRole = pgEnum("user_role", ["owner", "admin", "member"]);
+export const userRole = pgEnum("user_role", ["admin", "member"]);
 export const userStatus = pgEnum("user_status", ["active", "paused", "left"]);
 export const capcutTemplateStatus = pgEnum("capcut_template_status", ["ok", "missing_tag", "unavailable"]);
 export const creatorRegion = pgEnum("creator_region", ["north", "central", "south"]);

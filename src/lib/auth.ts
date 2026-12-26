@@ -77,12 +77,12 @@ export const auth = betterAuth({
   },
   plugins: [
     username({ minUsernameLength: 3, maxUsernameLength: 32 }),
-    // Better Auth's built-in admin endpoints are restricted to the owner.
+    // Better Auth's built-in admin endpoints are restricted to admins.
     // Day-to-day admin work goes through our own Server Actions + lib/permissions.ts.
     admin({
-      roles: { owner: adminAc, admin: userAc, member: userAc },
+      roles: { admin: adminAc, member: userAc },
       defaultRole: "member",
-      adminRoles: ["owner"],
+      adminRoles: ["admin"],
     }),
     nextCookies(), // must be last
   ],

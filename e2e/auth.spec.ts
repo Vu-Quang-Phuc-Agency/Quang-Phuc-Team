@@ -13,7 +13,7 @@ test.describe("Xác thực", () => {
     await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
   });
 
-  test("owner đăng nhập và thấy trang chủ", async ({ page }) => {
+  test("admin đăng nhập và thấy trang chủ", async ({ page }) => {
     await signIn(page, "e2eowner");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("E2E Owner");
   });

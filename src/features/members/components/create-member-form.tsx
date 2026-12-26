@@ -13,7 +13,7 @@ import { createMemberSchema, type CreateMemberInput } from "../schemas";
 
 type Created = { username: string; tempPassword: string };
 
-export function CreateMemberForm({ isOwner, onDone }: { isOwner: boolean; onDone?: () => void }) {
+export function CreateMemberForm({ onDone }: { onDone?: () => void }) {
   const queryClient = useQueryClient();
   const [created, setCreated] = useState<Created | null>(null);
   const {
@@ -188,15 +188,13 @@ export function CreateMemberForm({ isOwner, onDone }: { isOwner: boolean; onDone
         </Select>
         <FieldError id="region-error">{errors.region?.message}</FieldError>
       </div>
-      {isOwner ? (
-        <div>
-          <Label htmlFor="role">Vai trò</Label>
-          <Select id="role" {...register("role")}>
-            <option value="member">Thành viên</option>
-            <option value="admin">Quản trị viên</option>
-          </Select>
-        </div>
-      ) : null}
+      <div>
+        <Label htmlFor="role">Quyền</Label>
+        <Select id="role" {...register("role")}>
+          <option value="member">Thành viên</option>
+          <option value="admin">Admin (toàn quyền)</option>
+        </Select>
+      </div>
       <Button type="submit" size="lg" loading={isSubmitting} className="mt-2 w-full">
         Tạo tài khoản
       </Button>
