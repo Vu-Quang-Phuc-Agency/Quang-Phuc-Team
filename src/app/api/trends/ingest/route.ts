@@ -1,5 +1,7 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { ingestCapcutAppTrends } from "@/features/trends/service";
+import { queueTrendVideos } from "@/features/trends/video";
 import { ingestSchema } from "@/features/trends/schemas";
 import { AppError, ERROR_CODES, fail, ok, type ErrorCode } from "@/lib/errors";
 import { checkIngestToken } from "@/lib/ingest-token";
@@ -48,7 +50,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    return reply(ok(await ingestCapcutAppTrends(parsed.data.items)));
+    const result = await ingestCapcutAppTrends(parsed.data.items);
+    // Pushed templates are published at once: save their videos after the reply.
+    after(queueTrendVideos);
+    return reply(ok(result));
   } catch (cause) {
     if (cause instanceof AppError) return error(cause.code, cause.message);
     console.error("[trends] ingest failed", cause);

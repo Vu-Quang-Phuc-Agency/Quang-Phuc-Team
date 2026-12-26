@@ -34,7 +34,7 @@
 | Realtime                      | **Server-Sent Events** + Postgres `LISTEN/NOTIFY`                                  | Free, không cần dịch vụ ngoài                                |
 | Lịch chạy (quét trend)        | **node-cron** trong tiến trình worker riêng                                        |                                                              |
 | Lưu file                      | Ổ đĩa local (dev) → **Cloudflare R2** (khi deploy, free 10GB)                      | Qua 1 lớp `storage` chung                                    |
-| Xử lý video/ảnh               | **ffmpeg** (tạo thumbnail), **sharp** (nén ảnh)                                    |                                                              |
+| Xử lý video/ảnh               | **ffmpeg** (đổi video trend sang H.264, tạo thumbnail), **sharp** (nén ảnh)        |                                                              |
 | Tạo file ZIP (tải cả bài ảnh) | **fflate** (nhẹ, không phụ thuộc, chạy trên Node)                                  |
 | Ngày giờ                      | **date-fns** + `date-fns-tz`                                                       |                                                              |
 | Kiểm thử                      | **Vitest** (logic) · **Playwright** (luồng chính)                                  |                                                              |

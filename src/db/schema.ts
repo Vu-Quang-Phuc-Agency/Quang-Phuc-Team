@@ -300,6 +300,10 @@ export const trendItems = pgTable(
     addedBy: uuid().references(() => users.id, { onDelete: "set null" }),
     firstSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     publishedAt: timestamp({ withTimezone: true }),
+    /** Edit CapCut video saved on the VPS as H.264 (docs/04-architecture.md §3.1.1). */
+    videoKey: text(),
+    videoAttempts: integer().notNull().default(0),
+    videoAttemptedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [

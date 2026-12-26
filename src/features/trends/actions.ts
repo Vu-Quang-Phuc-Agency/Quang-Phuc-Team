@@ -1,4 +1,5 @@
 "use server";
+import { after } from "next/server";
 import { action } from "@/lib/action";
 import { getCapcutScanState, requestCapcutScan } from "./capcut-agent";
 import {
@@ -22,17 +23,27 @@ import {
   emptySchema,
   trendStatusSchema,
 } from "./schemas";
+import { queueTrendVideos } from "./video";
 
 export const addTrendAction = action({
   schema: addTrendSchema,
   permission: "trend:approve",
-  handler: (input, { user }) => addManualTrend(user, input),
+  handler: async (input, { user }) => {
+    const result = await addManualTrend(user, input);
+    // Published trends get their video saved on the VPS right after the reply (docs/04-architecture.md §3.1.1).
+    after(queueTrendVideos);
+    return result;
+  },
 });
 
 export const setTrendStatusAction = action({
   schema: trendStatusSchema,
   permission: "trend:approve",
-  handler: (input, { user }) => setTrendStatus(user, input.id, input.status),
+  handler: async (input, { user }) => {
+    const result = await setTrendStatus(user, input.id, input.status);
+    if (input.status === "published") after(queueTrendVideos);
+    return result;
+  },
 });
 
 export const setTrendPinAction = action({

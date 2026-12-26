@@ -1,0 +1,230 @@
+import "server-only";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { createWriteStream } from "node:fs";
+import { mkdir, rm } from "node:fs/promises";
+import path from "node:path";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import type { ReadableStream as WebReadableStream } from "node:stream/web";
+import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { trendItems } from "@/db/schema";
+import { fetchTemplate } from "@/lib/capcut";
+import { isCapcutVideoUrl, parseCapcutLink } from "@/lib/capcut-links";
+import { AppError } from "@/lib/errors";
+import { deleteStored, moveIntoStorage, storagePath } from "@/lib/storage";
+import { isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
+import { resolveCached } from "@/lib/tiktok-provider";
+import { ffmpegArgs, trendVideoKey, videoCodecFromProbe } from "./video-encode";
+
+/**
+ * Trend videos saved on the VPS (docs/04-architecture.md §3.1.1). Source links expire and many CapCut
+ * previews are HEVC, so each published Edit CapCut trend is downloaded once, converted to H.264 when
+ * needed, and served from disk.
+ */
+
+export type TrendVideo = { url: string; title: string; isAllowed: (url: string) => boolean };
+
+const FETCH_TIMEOUT_MS = 60_000;
+const MAX_REDIRECTS = 4;
+const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
+const FFMPEG_TIMEOUT_MS = 3 * 60_000;
+const BATCH_SIZE = 20;
+const MAX_ATTEMPTS = 3;
+const RETRY_AFTER_MS = 10 * 60_000;
+
+/** The source MP4 of an Edit CapCut trend: CapCut template preview or watermark-free TikTok video. */
+export async function resolveSourceVideo(url: string, title: string): Promise<TrendVideo | null> {
+  const template = parseCapcutLink(url);
+  if (template?.kind === "template") {
+    const page = await fetchTemplate(template.id);
+    return page?.videoUrl && isCapcutVideoUrl(page.videoUrl)
+      ? { url: page.videoUrl, title, isAllowed: isCapcutVideoUrl }
+      : null;
+  }
+  const tiktokUrl = template ? null : normalizeTikTokUrl(url);
+  if (!tiktokUrl) throw new AppError("NOT_FOUND");
+  const info = await resolveCached(tiktokUrl);
+  return info.video && isAllowedMediaUrl(info.video)
+    ? { url: info.video, title: title || info.title, isAllowed: isAllowedMediaUrl }
+    : null;
+}
+
+/** Fetches a source video, following redirects by hand and re-checking every hop's host (SSRF). */
+export async function fetchSourceVideo(video: TrendVideo): Promise<Response> {
+  let current = video.url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    if (!video.isAllowed(current)) throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
+    let response: Response;
+    try {
+      response = await fetch(current, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; QPTeam/1.0)" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+    } catch {
+      throw new AppError("UPSTREAM_ERROR");
+    }
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new AppError("UPSTREAM_ERROR");
+      current = new URL(location, current).toString();
+      continue;
+    }
+    if (!response.ok || !response.body) throw new AppError("UPSTREAM_ERROR");
+    return response;
+  }
+  throw new AppError("UPSTREAM_ERROR", "Nguồn chuyển hướng quá nhiều lần.");
+}
+
+function ffmpegPath(): string {
+  return process.env.FFMPEG_PATH?.trim() || "ffmpeg";
+}
+
+/** Runs ffmpeg and returns its exit code and error output. */
+function runFfmpeg(args: string[]): Promise<{ code: number | null; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(ffmpegPath(), args, { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk: string) => {
+      if (stderr.length < 64_000) stderr += chunk;
+    });
+    const timer = setTimeout(() => child.kill(), FFMPEG_TIMEOUT_MS);
+    child.on("error", (cause) => {
+      clearTimeout(timer);
+      reject(cause);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stderr });
+    });
+  });
+}
+
+async function download(response: Response, file: string): Promise<void> {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_VIDEO_BYTES) throw new Error("video too large");
+  let received = 0;
+  const limit = new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      received += chunk.byteLength;
+      callback(received > MAX_VIDEO_BYTES ? new Error("video too large") : null, chunk);
+    },
+  });
+  const body = Readable.fromWeb(response.body as unknown as WebReadableStream<Uint8Array>);
+  await pipeline(body, limit, createWriteStream(file));
+}
+
+/** Downloads one trend's video, converts it to browser-safe H.264 and stores it. Returns the storage key. */
+async function saveTrendVideo(trend: { id: string; url: string; title: string }): Promise<string> {
+  const source = await resolveSourceVideo(trend.url, trend.title);
+  if (!source) throw new Error("source has no video");
+
+  const tmpDir = storagePath("tmp/trend");
+  await mkdir(tmpDir, { recursive: true });
+  const input = path.join(tmpDir, `${randomUUID()}.src`);
+  const output = path.join(tmpDir, `${randomUUID()}.mp4`);
+  try {
+    await download(await fetchSourceVideo(source), input);
+    const probe = await runFfmpeg(["-hide_banner", "-i", input]);
+    const codec = videoCodecFromProbe(probe.stderr);
+    if (!codec) throw new Error("no video stream");
+    const encoded = await runFfmpeg(ffmpegArgs(codec, input, output));
+    if (encoded.code !== 0) throw new Error(`ffmpeg failed: ${encoded.stderr.slice(-300)}`);
+    const key = trendVideoKey(trend.id);
+    await moveIntoStorage(output, key);
+    return key;
+  } finally {
+    await rm(input, { force: true });
+    await rm(output, { force: true });
+  }
+}
+
+async function processBatch(): Promise<number> {
+  const now = new Date();
+  const due = await db
+    .select({ id: trendItems.id, url: trendItems.url, title: trendItems.title })
+    .from(trendItems)
+    .where(
+      and(
+        eq(trendItems.status, "published"),
+        eq(trendItems.type, "capcut_edit"),
+        isNull(trendItems.videoKey),
+        lt(trendItems.videoAttempts, MAX_ATTEMPTS),
+        or(
+          isNull(trendItems.videoAttemptedAt),
+          lt(trendItems.videoAttemptedAt, new Date(now.getTime() - RETRY_AFTER_MS)),
+        ),
+      ),
+    )
+    .orderBy(desc(trendItems.publishedAt))
+    .limit(BATCH_SIZE);
+
+  for (const trend of due) {
+    await db
+      .update(trendItems)
+      .set({ videoAttempts: sql`${trendItems.videoAttempts} + 1`, videoAttemptedAt: new Date() })
+      .where(eq(trendItems.id, trend.id));
+    try {
+      const key = await saveTrendVideo(trend);
+      const saved = await db
+        .update(trendItems)
+        .set({ videoKey: key })
+        .where(eq(trendItems.id, trend.id))
+        .returning({ id: trendItems.id });
+      // Deleted while converting: drop the orphan file.
+      if (saved.length === 0) await deleteStored(key);
+    } catch (cause) {
+      console.error(`[trends] video ${trend.id} not saved:`, cause instanceof Error ? cause.message : cause);
+    }
+  }
+  return due.length;
+}
+
+type QueueState = { running: boolean; again: boolean };
+const globalQueue = globalThis as typeof globalThis & { __trendVideoQueue?: QueueState };
+
+/**
+ * Saves videos of published trends that do not have one yet, one at a time. Called from `after()` when
+ * trends are published or a video is requested; overlapping calls only schedule one more pass.
+ */
+export async function queueTrendVideos(): Promise<void> {
+  const queue = (globalQueue.__trendVideoQueue ??= { running: false, again: false });
+  if (queue.running) {
+    queue.again = true;
+    return;
+  }
+  queue.running = true;
+  try {
+    let pass = 0;
+    do {
+      queue.again = false;
+      pass += 1;
+      const handled = await processBatch();
+      if (handled === BATCH_SIZE) queue.again = true;
+    } while (queue.again && pass < 10);
+  } catch (cause) {
+    console.error("[trends] video queue failed", cause);
+  } finally {
+    queue.running = false;
+  }
+}
+
+/** A saved file went missing (e.g. storage wiped): forget it so the queue downloads it again. */
+export async function forgetTrendVideo(trendId: string): Promise<void> {
+  await db
+    .update(trendItems)
+    .set({ videoKey: null, videoAttempts: 0, videoAttemptedAt: null })
+    .where(eq(trendItems.id, trendId));
+}
+
+export async function deleteTrendVideo(videoKey: string | null): Promise<void> {
+  if (!videoKey) return;
+  try {
+    await deleteStored(videoKey);
+  } catch (cause) {
+    console.error("[trends] video file not deleted", cause);
+  }
+}

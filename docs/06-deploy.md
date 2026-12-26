@@ -118,14 +118,15 @@ Không chạy worker nền và không dùng cron. Admin vào `/admin/trends`, b�
 ### 6.1 Mẫu CapCut từ app (tool đẩy lên)
 
 1. Tạo khóa: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
-2. Thêm `TREND_INGEST_TOKEN=<khóa>` vào `C:\qpteam\.env.production` trên VPS (và `deploy/.env.production` trên máy deploy) rồi deploy lại. Không có biến này thì API nhận trend tắt hẳn.
-3. Trên máy chạy BlueStacks, đặt cùng khóa vào biến môi trường rồi chạy tool:
+2. **ffmpeg cho video trend** (2026-12-26): chép `ffmpeg.exe` vào `C:\qpteam\tools\ffmpeg\ffmpeg.exe` trên VPS và đặt `FFMPEG_PATH=C:\qpteam\tools\ffmpeg\ffmpeg.exe` trong `deploy/.env.production`. Video trend lưu ở `C:\qpteam\storage\trend` (mỗi video ~0,5–4 MB).
+3. Thêm `TREND_INGEST_TOKEN=<khóa>` vào `C:\qpteam\.env.production` trên VPS (và `deploy/.env.production` trên máy deploy) rồi deploy lại. Không có biến này thì API nhận trend tắt hẳn.
+4. Trên máy chạy BlueStacks, đặt cùng khóa vào biến môi trường rồi chạy tool:
    ```powershell
    $env:QPTEAM_INGEST_TOKEN = "<khóa>"
    python capcut_app_scan.py --limit 30 --push https://vuquangphuc.com
    ```
    Mẫu mới hiện ngay ở tab **Edit CapCut** của `/trends`.
-4. **Nút Quét CapCut** trên web: trên máy chạy BlueStacks đặt khóa vào biến môi trường người dùng một lần (`[Environment]::SetEnvironmentVariable('QPTEAM_INGEST_TOKEN', '<khóa>', 'User')`), rồi mỗi khi muốn quét từ web thì bấm đúp `D:\Tool CapCut\Bat tram quet.bat` (cửa sổ trạm quét phải để mở) và mở BlueStacks. Sau đó admin bấm **Quét CapCut** ở `/admin/trends`, kể cả từ điện thoại.
+5. **Nút Quét CapCut** trên web: trên máy chạy BlueStacks đặt khóa vào biến môi trường người dùng một lần (`[Environment]::SetEnvironmentVariable('QPTEAM_INGEST_TOKEN', '<khóa>', 'User')`), rồi mỗi khi muốn quét từ web thì bấm đúp `D:\Tool CapCut\Bat tram quet.bat` (cửa sổ trạm quét phải để mở) và mở BlueStacks. Sau đó admin bấm **Quét CapCut** ở `/admin/trends`, kể cả từ điện thoại.
 
 ## 7. Tên miền riêng (sau này)
 

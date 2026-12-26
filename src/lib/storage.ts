@@ -1,6 +1,6 @@
 import "server-only";
 import { createReadStream } from "node:fs";
-import { access, constants, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { access, constants, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
@@ -103,6 +103,24 @@ function resolveKey(storageKey: string): string {
   // Defence in depth: the key must stay inside the storage root.
   if (!full.startsWith(STORAGE_ROOT + path.sep)) throw new AppError("NOT_FOUND");
   return full;
+}
+
+/** Absolute path of a disk-stored key, for tools (ffmpeg) that need a real file. */
+export function storagePath(storageKey: string): string {
+  return resolveKey(storageKey);
+}
+
+/** Moves a finished file (e.g. ffmpeg output) into place under the given key; the folder is created. */
+export async function moveIntoStorage(sourcePath: string, storageKey: string): Promise<void> {
+  const target = resolveKey(storageKey);
+  await mkdir(path.dirname(target), { recursive: true });
+  await rename(sourcePath, target);
+}
+
+/** Deletes a disk-stored file. Missing files are fine. */
+export async function deleteStored(storageKey: string): Promise<void> {
+  if (storageKey.startsWith(DB_STORAGE_PREFIX)) return;
+  await rm(resolveKey(storageKey), { force: true });
 }
 
 async function readDbBlob(storageKey: string): Promise<Uint8Array> {

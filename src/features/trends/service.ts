@@ -7,14 +7,13 @@ import { AppError } from "@/lib/errors";
 import { startOfTodayInVietnam } from "@/lib/format";
 import { notifyActiveMembers } from "@/lib/notify";
 import { emit } from "@/lib/realtime";
-import { isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
-import { resolveCached } from "@/lib/tiktok-provider";
+import { normalizeTikTokUrl } from "@/lib/tiktok-link";
 import { heatScore } from "./heat";
 import { fetchOembed } from "./oembed";
-import { fetchTemplate } from "@/lib/capcut";
-import { isCapcutVideoUrl, parseCapcutLink, templateUrl } from "@/lib/capcut-links";
+import { templateUrl } from "@/lib/capcut-links";
 import { CAPCUT_APP_SOURCE, type PushedTemplate } from "./schemas";
 import { TREND_SOURCES, type RawTrend, type TrendSource } from "./sources";
+import { deleteTrendVideo, fetchSourceVideo, resolveSourceVideo, type TrendVideo } from "./video";
 
 type TrendType = "capcut_edit" | "sound";
 
@@ -102,13 +101,14 @@ export async function setTrendPinned(actor: { id: string }, id: string, pinned: 
 
 export async function deleteTrend(actor: { id: string }, id: string) {
   const [before] = await db
-    .select({ title: trendItems.title, status: trendItems.status })
+    .select({ title: trendItems.title, status: trendItems.status, videoKey: trendItems.videoKey })
     .from(trendItems)
     .where(eq(trendItems.id, id))
     .limit(1);
   if (!before) throw new AppError("NOT_FOUND");
 
   await db.delete(trendItems).where(eq(trendItems.id, id));
+  await deleteTrendVideo(before.videoKey);
   await writeAudit({
     actorId: actor.id,
     action: "trend.deleted",
@@ -395,18 +395,29 @@ export async function ingestCapcutAppTrends(items: PushedTemplate[], now: Date =
   return { found: outcome.found, created: outcome.created };
 }
 
-type TrendVideo = { url: string; title: string; isAllowed: (url: string) => boolean };
-
 const videoCache = new Map<string, { video: TrendVideo | null; expiresAt: number }>();
 const VIDEO_CACHE_MS = 60 * 60 * 1000;
 const VIDEO_CACHE_MAX = 500;
-const VIDEO_FETCH_TIMEOUT_MS = 60_000;
-const VIDEO_MAX_REDIRECTS = 4;
+
+/** A published Edit CapCut trend's video: the file saved on the VPS, if any (docs/04-architecture.md §3.1.1). */
+export async function getTrendVideoInfo(trendId: string): Promise<{ title: string; videoKey: string | null }> {
+  const [row] = await db
+    .select({
+      title: trendItems.title,
+      status: trendItems.status,
+      type: trendItems.type,
+      videoKey: trendItems.videoKey,
+    })
+    .from(trendItems)
+    .where(eq(trendItems.id, trendId))
+    .limit(1);
+  if (!row || row.status !== "published" || row.type !== "capcut_edit") throw new AppError("NOT_FOUND");
+  return { title: row.title, videoKey: row.videoKey };
+}
 
 /**
- * A fresh, playable MP4 (with sound) for a published Edit CapCut trend: the CapCut template preview,
- * or the watermark-free TikTok video. Both kinds of link expire, so they are looked up on demand and
- * kept for 1 hour (docs/04-architecture.md §3.1.1). Returns null when the source has no video.
+ * Fallback while a trend's video is not saved yet: a fresh source link (CapCut preview or watermark-free
+ * TikTok MP4), kept for 1 hour because both kinds of link expire. Null when the source has no video.
  */
 export async function getTrendVideo(trendId: string): Promise<TrendVideo | null> {
   const cached = videoCache.get(trendId);
@@ -419,56 +430,15 @@ export async function getTrendVideo(trendId: string): Promise<TrendVideo | null>
     .limit(1);
   if (!row || row.status !== "published" || row.type !== "capcut_edit") throw new AppError("NOT_FOUND");
 
-  let video: TrendVideo | null = null;
-  const template = parseCapcutLink(row.url);
-  const tiktokUrl = template ? null : normalizeTikTokUrl(row.url);
-  if (template?.kind === "template") {
-    const page = await fetchTemplate(template.id);
-    if (page?.videoUrl && isCapcutVideoUrl(page.videoUrl)) {
-      video = { url: page.videoUrl, title: row.title, isAllowed: isCapcutVideoUrl };
-    }
-  } else if (tiktokUrl) {
-    const info = await resolveCached(tiktokUrl);
-    if (info.video && isAllowedMediaUrl(info.video)) {
-      video = { url: info.video, title: row.title || info.title, isAllowed: isAllowedMediaUrl };
-    }
-  } else {
-    throw new AppError("NOT_FOUND");
-  }
-
+  const video = await resolveSourceVideo(row.url, row.title);
   if (videoCache.size >= VIDEO_CACHE_MAX) videoCache.clear();
   videoCache.set(trendId, { video, expiresAt: Date.now() + VIDEO_CACHE_MS });
   return video;
 }
 
-/**
- * Fetches the trend video on the server so the member gets a real file download.
- * Redirects are followed by hand and every hop is re-checked against the source's allow-list (SSRF).
- */
+/** Streams the source video through the server for a real file download (fallback path). */
 export async function fetchTrendVideoFile(video: TrendVideo): Promise<Response> {
-  let current = video.url;
-  for (let hop = 0; hop <= VIDEO_MAX_REDIRECTS; hop += 1) {
-    if (!video.isAllowed(current)) throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
-    let response: Response;
-    try {
-      response = await fetch(current, {
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; QPTeam/1.0)" },
-        redirect: "manual",
-        signal: AbortSignal.timeout(VIDEO_FETCH_TIMEOUT_MS),
-      });
-    } catch {
-      throw new AppError("UPSTREAM_ERROR");
-    }
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get("location");
-      if (!location) throw new AppError("UPSTREAM_ERROR");
-      current = new URL(location, current).toString();
-      continue;
-    }
-    if (!response.ok || !response.body) throw new AppError("UPSTREAM_ERROR");
-    return response;
-  }
-  throw new AppError("UPSTREAM_ERROR", "Nguồn chuyển hướng quá nhiều lần.");
+  return fetchSourceVideo(video);
 }
 
 export async function listRecentRuns(limit = 20) {
