@@ -76,3 +76,21 @@ export const ingestSchema = z.object({
 });
 
 export type PushedTemplate = z.output<typeof pushedTemplateSchema>;
+
+/** Scan station check-in (docs/04-architecture.md §3.1.1). */
+export const agentPollSchema = z.object({
+  bluestacks: z.boolean(),
+  capcut: z.boolean(),
+  busy: z.boolean().default(false),
+});
+
+/** Scan station's report when a scan ends. */
+export const agentFinishSchema = z.object({
+  ok: z.boolean(),
+  message: z
+    .string()
+    .trim()
+    .max(500)
+    .transform((value) => value.slice(0, 300)),
+  created: z.number().int().min(0).max(100_000).nullable().default(null),
+});

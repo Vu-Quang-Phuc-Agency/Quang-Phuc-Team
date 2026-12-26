@@ -9,12 +9,13 @@ import {
   PinOff,
   Plus,
   RefreshCw,
+  Smartphone,
   Search,
   Trash2,
   TrendingUp,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -33,8 +34,10 @@ import { unwrap } from "@/lib/result";
 import {
   addTrendAction,
   deleteTrendAction,
+  getCapcutScanStateAction,
   getTrendScanStatusAction,
   listTrendQueueAction,
+  requestCapcutScanAction,
   runTrendScanAction,
   setTrendPinAction,
   setTrendStatusAction,
@@ -42,6 +45,7 @@ import {
 import { addTrendSchema, TREND_TYPES } from "../schemas";
 import type { z } from "zod";
 import { CAPCUT_APP_SOURCE } from "../schemas";
+import type { CapcutScanState } from "../capcut-agent";
 
 type Status = "pending" | "published" | "rejected";
 type TypeFilter = "all" | (typeof TREND_TYPES)[number];
@@ -76,6 +80,31 @@ export function TrendQueue() {
     queryKey: ["trend-scan-status"],
     queryFn: async () => unwrap(await getTrendScanStatusAction({})),
   });
+  const [requesting, setRequesting] = useState(false);
+  const capcut = useQuery({
+    queryKey: ["capcut-scan-state"],
+    queryFn: async () => unwrap(await getCapcutScanStateAction({})),
+    // Poll fast while a scan runs; otherwise just keep the station status fresh.
+    refetchInterval: (q) => (isActiveJob(q.state.data?.job?.status) ? 3_000 : 15_000),
+  });
+  const capcutJob = capcut.data?.job ?? null;
+  const capcutBusy = requesting || isActiveJob(capcutJob?.status);
+
+  // Tell the admin once when a scan they are watching ends.
+  const lastJob = useRef<{ id: string; status: string } | null>(null);
+  useEffect(() => {
+    if (!capcutJob) return;
+    const previous = lastJob.current;
+    lastJob.current = { id: capcutJob.id, status: capcutJob.status };
+    if (!previous || previous.id !== capcutJob.id || !isActiveJob(previous.status)) return;
+    if (capcutJob.status === "done") {
+      toast.success(capcutJob.message ?? "Đã quét xong mẫu CapCut.");
+      void queryClient.invalidateQueries({ queryKey: ["trend-queue"] });
+      void queryClient.invalidateQueries({ queryKey: ["trend-scan-status"] });
+    } else if (capcutJob.status === "failed") {
+      toast.error(capcutJob.message ?? "Quét CapCut không thành công.");
+    }
+  }, [capcutJob, queryClient]);
 
   const rows = useMemo(() => query.data ?? [], [query.data]);
   const filtered = useMemo(() => {
@@ -96,6 +125,31 @@ export function TrendQueue() {
         description="Duyệt trend trước khi thành viên thấy."
         action={
           <>
+            <Button
+              variant="secondary"
+              loading={capcutBusy}
+              onClick={async () => {
+                setRequesting(true);
+                try {
+                  const result = await requestCapcutScanAction({});
+                  if (!result.ok) {
+                    toast.error(result.error.message);
+                    void capcut.refetch();
+                    return;
+                  }
+                  lastJob.current = { id: result.data.id, status: result.data.status };
+                  toast.info(`Đã gửi lệnh tới máy quét: quét khoảng ${result.data.limit} mẫu CapCut.`);
+                  await capcut.refetch();
+                } catch {
+                  toast.error("Không gửi được lệnh quét. Vui lòng thử lại.");
+                } finally {
+                  setRequesting(false);
+                }
+              }}
+            >
+              <Smartphone aria-hidden />
+              Quét CapCut
+            </Button>
             <Button
               variant="secondary"
               loading={scanning}
@@ -123,7 +177,7 @@ export function TrendQueue() {
               }}
             >
               <RefreshCw aria-hidden />
-              Quét ngay
+              Quét TikTok
             </Button>
             <Button onClick={() => setAdding(true)}>
               <Plus aria-hidden />
@@ -279,6 +333,7 @@ export function TrendQueue() {
           <History className="size-4 text-muted" aria-hidden />
           <h2 className="text-h3 font-semibold text-ink">Tình trạng nguồn</h2>
         </div>
+        {capcut.data ? <CapcutStationRow state={capcut.data} /> : null}
         {scanStatus.isPending ? (
           <Skeleton className="h-12 w-full rounded-md" />
         ) : scanStatus.isError ? (
@@ -290,7 +345,7 @@ export function TrendQueue() {
             Chưa có nguồn tự động nào được bật. Trend thêm tay và quét thủ công vẫn dùng bình thường.
           </p>
         ) : scanStatus.data.runs.length === 0 ? (
-          <p className="text-sm text-muted">Chưa có lần quét nào. Bấm &quot;Quét ngay&quot; để chạy thử.</p>
+          <p className="text-sm text-muted">Chưa có lần quét nào. Bấm &quot;Quét TikTok&quot; để chạy thử.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
             {scanStatus.data.runs.map((run) => (
@@ -413,5 +468,36 @@ function AddTrendForm({ onDone }: { onDone: () => Promise<void> }) {
         Thêm trend
       </Button>
     </form>
+  );
+}
+
+function isActiveJob(status: string | undefined) {
+  return status === "queued" || status === "running";
+}
+
+/** Scan station on the BlueStacks PC: is it on, is BlueStacks open, how did the last scan go. */
+function CapcutStationRow({ state }: { state: CapcutScanState }) {
+  const { agent, job } = state;
+  const badge = isActiveJob(job?.status)
+    ? { variant: "brand" as const, text: job?.status === "queued" ? "Đang gửi lệnh" : "Đang quét" }
+    : !agent.online
+      ? { variant: "neutral" as const, text: "Trạm chưa bật" }
+      : !agent.bluestacks
+        ? { variant: "warning" as const, text: "BlueStacks chưa mở" }
+        : { variant: "success" as const, text: "Sẵn sàng" };
+  const detail =
+    job && !isActiveJob(job.status) && job.finishedAt
+      ? `Lần quét gần nhất ${formatRelative(new Date(job.finishedAt))}: ${job.message ?? ""}`
+      : agent.online && agent.bluestacks && !agent.capcut
+        ? "CapCut chưa mở — trạm sẽ tự mở khi quét."
+        : "Quét CapCut cần trạm quét và BlueStacks đang mở trên máy quét.";
+  return (
+    <div className="flex items-center gap-3 rounded-md bg-surface px-3 py-2">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-ink">Trạm quét CapCut (BlueStacks)</p>
+        <p className="line-clamp-2 text-caption text-muted">{detail}</p>
+      </div>
+      <Badge variant={badge.variant}>{badge.text}</Badge>
+    </div>
   );
 }

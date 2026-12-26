@@ -678,7 +678,9 @@ export function OwnerSettings() {
         </span>
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-ink">Quét trend thủ công</h2>
-          <p className="text-caption text-body">Admin bấm “Quét ngay” trong trang Trend; không chạy worker nền.</p>
+          <p className="text-caption text-body">
+            Admin bấm “Quét TikTok” hoặc “Quét CapCut” trong trang Duyệt xu hướng; không chạy worker nền.
+          </p>
         </div>
       </Card>
     </div>

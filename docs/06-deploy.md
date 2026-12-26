@@ -54,7 +54,7 @@ Script sẽ: build `standalone` → nén → gửi lên VPS qua SSH → cài Nod
 | Web (Next.js)                      | **Vercel** Hobby                      | Tự build khi push lên GitHub                 |
 | Database (PostgreSQL)              | **Neon** hoặc **Supabase**            | Lấy chuỗi `DB_URL`                           |
 | File upload (ảnh, video, tài liệu) | Ổ đĩa local (dev) → **Cloudflare R2** | Cần sửa `lib/storage` khi chuyển (xem mục 5) |
-| Quét trend                         | **Không dùng worker**                 | Admin bấm "Quét ngay"; không cron            |
+| Quét trend                         | **Không dùng worker**                 | Admin bấm "Quét TikTok"; không cron          |
 
 ## 2. Trước khi deploy
 
@@ -111,7 +111,7 @@ Script sẽ: build `standalone` → nén → gửi lên VPS qua SSH → cài Nod
 
 ## 6. Quét trend
 
-Không chạy worker nền và không dùng cron. Admin vào `/admin/trends`, bấm **Quét ngay**.
+Không chạy worker nền và không dùng cron. Admin vào `/admin/trends`, bấm **Quét TikTok**. **Quét CapCut** cần trạm quét đang bật trên máy có BlueStacks (mục 6.1).
 
 Đã bật 4 nguồn quét miễn phí (`src/features/trends/sources.ts`): TikTok VN hashtag chiến dịch Pioneer Template (`pioneertemplate`, `capcutpioneer`, `capcutvietnam`, `capcut`). Mỗi video phải có đủ `#pioneertemplate #capcut #capcutpioneer`, `region = VN`, trong 30 ngày gần nhất và luôn vào hàng chờ duyệt.
 
@@ -125,6 +125,7 @@ Không chạy worker nền và không dùng cron. Admin vào `/admin/trends`, b�
    python capcut_app_scan.py --limit 30 --push https://vuquangphuc.com
    ```
    Mẫu mới hiện ngay ở tab **Edit CapCut** của `/trends`.
+4. **Nút Quét CapCut** trên web: trên máy chạy BlueStacks đặt khóa vào biến môi trường người dùng một lần (`[Environment]::SetEnvironmentVariable('QPTEAM_INGEST_TOKEN', '<khóa>', 'User')`), rồi mỗi khi muốn quét từ web thì bấm đúp `D:\Tool CapCut\Bat tram quet.bat` (cửa sổ trạm quét phải để mở) và mở BlueStacks. Sau đó admin bấm **Quét CapCut** ở `/admin/trends`, kể cả từ điện thoại.
 
 ## 7. Tên miền riêng (sau này)
 

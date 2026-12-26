@@ -1,9 +1,8 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { ingestCapcutAppTrends } from "@/features/trends/service";
 import { ingestSchema } from "@/features/trends/schemas";
-import { env } from "@/lib/env";
 import { AppError, ERROR_CODES, fail, ok, type ErrorCode } from "@/lib/errors";
+import { checkIngestToken } from "@/lib/ingest-token";
 import { consumeRateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -20,24 +19,14 @@ function error(code: ErrorCode, message?: string, fields?: Record<string, string
   return reply(fail(code, message, fields), ERROR_CODES[code].status);
 }
 
-/** Constant-time compare of the bearer key; hashing first makes both sides the same length. */
-function keyMatches(header: string | null, expected: string): boolean {
-  const given = header?.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (!given) return false;
-  const a = createHash("sha256").update(given).digest();
-  const b = createHash("sha256").update(expected).digest();
-  return timingSafeEqual(a, b);
-}
-
 /**
  * CapCut app scanner pushes templates here (docs/04-architecture.md §3.1.1).
  * Off (404) unless TREND_INGEST_TOKEN is set.
  */
 export async function POST(request: Request) {
-  const expected = env.TREND_INGEST_TOKEN;
-  if (!expected) return error("NOT_FOUND");
-  if (!keyMatches(request.headers.get("authorization"), expected))
-    return error("UNAUTHENTICATED", "Khóa không hợp lệ.");
+  const key = checkIngestToken(request);
+  if (key === "off") return error("NOT_FOUND");
+  if (key === "invalid") return error("UNAUTHENTICATED", "Khóa không hợp lệ.");
 
   const limit = consumeRateLimit("trend-ingest", CALLS_PER_HOUR, HOUR_MS);
   if (!limit.allowed) return error("RATE_LIMITED");

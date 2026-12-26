@@ -1,5 +1,6 @@
 "use server";
 import { action } from "@/lib/action";
+import { getCapcutScanState, requestCapcutScan } from "./capcut-agent";
 import {
   addManualTrend,
   deleteTrend,
@@ -74,4 +75,17 @@ export const toggleSavedTrendAction = action({
   schema: savedTrendSchema,
   permission: "trend:read",
   handler: (input, { user }) => toggleSavedTrend(user.id, input.trendId),
+});
+
+/** "Quét CapCut": asks the scan station on the BlueStacks PC to scan about 20 templates. */
+export const requestCapcutScanAction = action({
+  schema: emptySchema,
+  permission: "trend:approve",
+  handler: async () => requestCapcutScan(),
+});
+
+export const getCapcutScanStateAction = action({
+  schema: emptySchema,
+  permission: "trend:approve",
+  handler: async () => getCapcutScanState(),
 });

@@ -87,7 +87,7 @@
 ## Sprint 5 — Radar Trend
 
 - [x] Bảng `trend_items`, `trend_snapshots`, `trend_runs`
-- [x] Nút "Quét ngay" cho admin (không worker/cron)
+- [x] Nút "Quét ngay" cho admin (không worker/cron) — 2026-12-26 tách thành "Quét TikTok" + "Quét CapCut"
 - [x] Adapter nhạc thịnh hành VN + adapter video edit CapCut theo hashtag
 - [x] Tính điểm nóng, hàng chờ duyệt (luôn chờ admin duyệt)
 - [x] Admin: duyệt nhanh, ghim, gắn bài skill "cách làm", thêm/xóa trend thủ công, xem tình trạng nguồn

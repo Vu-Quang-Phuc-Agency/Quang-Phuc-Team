@@ -18,7 +18,7 @@
           ▲
           │ Drizzle
           │
-   Admin bấm "Quét ngay" (Server Action, không worker nền)
+   Admin bấm "Quét TikTok" (Server Action, không worker nền)
           │
           ▼
   Nguồn ngoài: TikTok VN (video gắn đủ hashtag Pioneer Template), nhạc thêm thủ công, nhà cung cấp tải không logo
@@ -29,11 +29,11 @@
 |            | Local (bây giờ)                        | Deploy (sau) — vẫn free                            |
 | ---------- | -------------------------------------- | -------------------------------------------------- |
 | Web        | `pnpm dev -- -p 3001` → localhost:3001 | VPS Windows + Cloudflare (docs/06-deploy.md mục 0) |
-| Worker     | **Không dùng** — quét thủ công         | Không cron; admin bấm "Quét ngay"                  |
+| Worker     | **Không dùng** — quét thủ công         | Không cron; admin bấm "Quét TikTok"/"Quét CapCut"  |
 | PostgreSQL | **Neon remote** qua `DB_URL`           | Neon (free)                                        |
 | Lưu file   | Thư mục `./storage`                    | Cloudflare R2 (10GB free) — chưa xong              |
 
-> Quét trend chạy trong Server Action khi admin bấm **"Quét ngay"**; không có worker nền, không cron, không xử lý video nền.
+> Quét trend TikTok chạy trong Server Action khi admin bấm **"Quét TikTok"**; không có worker nền, không cron, không xử lý video nền. "Quét CapCut" chỉ xếp lệnh cho trạm quét trên máy của team (mục 3.1.1).
 > Lưu ý: Node 24 LTS được khuyến nghị cho ổn định.
 
 ## 3. Các module kỹ thuật quan trọng
@@ -80,6 +80,12 @@ Khác các nguồn TikTok (web tự đi lấy), nguồn này do **tool bên ngo�
   - `?download=1`: server tự tải file (theo dõi từng lần chuyển hướng, kiểm lại host) và trả về `Content-Disposition: attachment` tên `<tiêu đề>.mp4` — nút **Tải video** trên thẻ.
   - Trình duyệt chỉ nạp video khi member bấm phát (`preload="none"`).
 - Mã đọc trang mẫu CapCut dùng chung với M11 nằm ở `src/lib/capcut*.ts` (trước ở `features/templates`).
+- **Trạm quét & nút Quét CapCut** (2026-12-26): web (VPS) không gọi được vào máy chạy BlueStacks, nên máy đó **tự hỏi** web (pull), không mở cổng nào.
+  - `POST /api/trends/agent/poll` (cùng khóa Bearer `TREND_INGEST_TOKEN`, 404 khi chưa đặt): trạm gửi `{ bluestacks, capcut, busy }` mỗi ~5 giây; web trả `{ job: { id, limit } | null }`. Lệnh đang chờ được giao đúng một lần rồi chuyển `running`.
+  - `POST /api/trends/agent/jobs/{id}`: trạm báo `{ ok, message, created }` khi quét xong hoặc lỗi.
+  - Server Action `requestCapcutScanAction` (quyền `trend:approve`): trạm im quá 20 giây → báo "Trạm quét chưa bật"; BlueStacks chưa mở → báo; đang có lượt quét → báo; còn lại xếp lệnh `limit = 20`. Lệnh không được nhận sau 60 giây, hoặc chạy quá 15 phút, tự chuyển lỗi.
+  - Trạng thái trạm và lệnh giữ **trong bộ nhớ** của tiến trình web (một tiến trình, không cần bảng mới): web khởi động lại thì mất lệnh đang dở, trạm báo lại sau ~5 giây. Kết quả quét vẫn ghi `trend_runs` qua ingest.
+  - Trạm (`D:\Tool CapCut\capcut_agent.py`): kiểm BlueStacks bằng `adb devices`, CapCut bằng `pidof`; chưa mở CapCut thì `monkey` mở app; quét bằng `capcut_app_scan.py --limit 20 --push`.
 - Provider tải TikTok dùng chung với M5 nằm ở `src/lib/tiktok-provider.ts` (trước ở `features/downloader/provider.ts`).
 
 ### 3.2 Tải TikTok không logo (provider — đổi nguồn bằng biến môi trường)
