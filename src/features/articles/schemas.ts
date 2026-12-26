@@ -1,14 +1,5 @@
 import { z } from "zod";
-
-export const ARTICLE_CATEGORY_LABEL = {
-  policy: "Chính sách",
-  knowledge: "Kiến thức",
-  faq: "Hỏi đáp",
-  other: "Khác",
-} as const;
-
-export const ARTICLE_CATEGORIES = ["knowledge", "policy", "faq", "other"] as const;
-export type ArticleCategoryValue = (typeof ARTICLE_CATEGORIES)[number];
+import { categoryIdSchema } from "@/lib/categories";
 
 export const ARTICLE_STATUS_LABEL = {
   draft: "Nháp",
@@ -27,7 +18,7 @@ export const articleInputSchema = z.object({
   title: z.string().trim().min(3, "Tiêu đề tối thiểu 3 ký tự.").max(200, "Tiêu đề tối đa 200 ký tự."),
   summary: z.string().trim().max(500, "Tóm tắt tối đa 500 ký tự.").default(""),
   body: z.string().trim().min(1, "Hãy nhập nội dung bài viết.").max(50000, "Nội dung quá dài."),
-  category: z.enum(ARTICLE_CATEGORIES),
+  categoryId: categoryIdSchema,
   source: z.string().trim().max(300, "Nguồn tối đa 300 ký tự.").default(""),
   contentUpdatedAt: z
     .string()
@@ -52,5 +43,4 @@ export const articleSlugSchema = z.object({ slug: z.string().trim().min(1, "Thi�
 
 export const articleListSchema = z.object({
   q: z.string().trim().max(80).optional(),
-  category: z.enum(ARTICLE_CATEGORIES).optional(),
 });

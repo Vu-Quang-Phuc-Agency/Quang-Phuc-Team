@@ -1,20 +1,55 @@
 "use client";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { MATERIAL_CATEGORIES, MATERIAL_CATEGORY_LABEL, type MaterialCategory } from "../schemas";
+import { useQuery } from "@tanstack/react-query";
+import { Label, Select } from "@/components/ui/input";
+import { categoryQueryKey, UNCATEGORIZED_LABEL, type CategoryOption } from "@/lib/categories";
+import { unwrap } from "@/lib/result";
+import { listMaterialCategoriesAction } from "../actions";
 
-const OPTIONS = MATERIAL_CATEGORIES.map((value) => ({ value, label: MATERIAL_CATEGORY_LABEL[value] }));
+const EMPTY: CategoryOption[] = [];
 
-/** Two-way "Ảnh người / Ảnh cảnh" switch used wherever an admin sets a material's category. */
+/** Material categories in admin order (shared cache with the "Danh mục" manager). */
+export function useMaterialCategories() {
+  const query = useQuery({
+    queryKey: categoryQueryKey("material"),
+    queryFn: async () => unwrap(await listMaterialCategoriesAction({})),
+    staleTime: 60_000,
+  });
+  return { categories: query.data ?? EMPTY, isPending: query.isPending };
+}
+
+/** Category dropdown used wherever an admin sets a material's category. Empty value = "Chưa phân loại". */
 export function CategoryPicker({
+  id,
   value,
   onChange,
-  label = "Loại ảnh",
+  label = "Danh mục",
+  disabled,
   className,
 }: {
-  value: MaterialCategory;
-  onChange: (value: MaterialCategory) => void;
+  id: string;
+  value: string | null;
+  onChange: (value: string | null) => void;
   label?: string;
+  disabled?: boolean;
   className?: string;
 }) {
-  return <SegmentedControl label={label} options={OPTIONS} value={value} onChange={onChange} className={className} />;
+  const { categories } = useMaterialCategories();
+  return (
+    <div className={className}>
+      <Label htmlFor={id}>{label}</Label>
+      <Select
+        id={id}
+        value={value ?? ""}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value || null)}
+      >
+        <option value="">{UNCATEGORIZED_LABEL}</option>
+        {categories.map((category) => (
+          <option key={category.id} value={category.id}>
+            {category.name}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
 }

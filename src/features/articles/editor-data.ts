@@ -15,7 +15,7 @@ export async function loadArticleEditorInitial(id: string) {
       title: article.title,
       summary: article.summary,
       body: article.body,
-      category: article.category,
+      categoryId: article.categoryId,
       source: article.source,
       contentUpdatedAt: toDateInputValue(article.contentUpdatedAt),
       coverFileId: article.coverFileId,

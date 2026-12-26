@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  MATERIAL_CATEGORY_PARAM,
-  categoryFilterFromParam,
-  materialCategoryUpdateSchema,
-  materialUploadItemSchema,
-} from "./schemas";
+import { categoryFilterFromParam, materialCategoryUpdateSchema, materialUploadItemSchema } from "./schemas";
 
 const uuid = "8a6e0804-2bd0-4672-b79d-d97027f9071a";
 
@@ -16,37 +11,38 @@ const uploadItem = {
 };
 
 describe("categoryFilterFromParam", () => {
-  it("maps the Vietnamese URL values back to categories", () => {
-    expect(categoryFilterFromParam(MATERIAL_CATEGORY_PARAM.person)).toBe("person");
-    expect(categoryFilterFromParam(MATERIAL_CATEGORY_PARAM.scenery)).toBe("scenery");
+  it("keeps a category id or the uncategorized filter from the URL", () => {
+    expect(categoryFilterFromParam(uuid)).toBe(uuid);
+    expect(categoryFilterFromParam("none")).toBe("none");
   });
 
   it("falls back to every category for missing or unknown values", () => {
     expect(categoryFilterFromParam(null)).toBe("all");
     expect(categoryFilterFromParam(undefined)).toBe("all");
-    expect(categoryFilterFromParam("person")).toBe("all");
+    expect(categoryFilterFromParam("nguoi")).toBe("all");
     expect(categoryFilterFromParam("")).toBe("all");
   });
 });
 
 describe("materialUploadItemSchema", () => {
-  it("requires a category", () => {
-    const result = materialUploadItemSchema.safeParse(uploadItem);
-    expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.issues[0]?.message).toBe("Hãy chọn loại ảnh.");
+  it("treats a missing or empty category as uncategorized", () => {
+    const missing = materialUploadItemSchema.safeParse(uploadItem);
+    expect(missing.success && missing.data.categoryId).toBe(null);
+    const empty = materialUploadItemSchema.safeParse({ ...uploadItem, categoryId: "" });
+    expect(empty.success && empty.data.categoryId).toBe(null);
   });
 
-  it("accepts both categories", () => {
-    expect(materialUploadItemSchema.safeParse({ ...uploadItem, category: "person" }).success).toBe(true);
-    expect(materialUploadItemSchema.safeParse({ ...uploadItem, category: "scenery" }).success).toBe(true);
-    expect(materialUploadItemSchema.safeParse({ ...uploadItem, category: "food" }).success).toBe(false);
+  it("accepts a category id and rejects other values", () => {
+    expect(materialUploadItemSchema.safeParse({ ...uploadItem, categoryId: uuid }).success).toBe(true);
+    expect(materialUploadItemSchema.safeParse({ ...uploadItem, categoryId: "person" }).success).toBe(false);
   });
 });
 
 describe("materialCategoryUpdateSchema", () => {
-  it("needs at least one id and a valid category", () => {
-    expect(materialCategoryUpdateSchema.safeParse({ ids: [], category: "person" }).success).toBe(false);
-    expect(materialCategoryUpdateSchema.safeParse({ ids: [uuid], category: "scenery" }).success).toBe(true);
-    expect(materialCategoryUpdateSchema.safeParse({ ids: ["not-a-uuid"], category: "person" }).success).toBe(false);
+  it("needs at least one id; the category may be cleared", () => {
+    expect(materialCategoryUpdateSchema.safeParse({ ids: [], categoryId: uuid }).success).toBe(false);
+    expect(materialCategoryUpdateSchema.safeParse({ ids: [uuid], categoryId: uuid }).success).toBe(true);
+    expect(materialCategoryUpdateSchema.safeParse({ ids: [uuid], categoryId: null }).success).toBe(true);
+    expect(materialCategoryUpdateSchema.safeParse({ ids: ["not-a-uuid"], categoryId: null }).success).toBe(false);
   });
 });

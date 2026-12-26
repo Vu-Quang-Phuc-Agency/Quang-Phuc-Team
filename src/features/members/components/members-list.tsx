@@ -116,7 +116,7 @@ export function MembersList({ isOwner }: { isOwner: boolean }) {
             {FILTERS.map((f) => (
               <Chip key={f.value} active={filter === f.value} onClick={() => setFilter(f.value)}>
                 {f.label}
-                <span className={filter === f.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
+                <span className={filter === f.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>
                   {countFor[f.value]}
                 </span>
               </Chip>

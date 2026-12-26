@@ -1,6 +1,15 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { articleAttachments, articles, feedbackSubmissions, files, guides, materials, users } from "@/db/schema";
+import {
+  articleAttachments,
+  articles,
+  feedbackSubmissions,
+  files,
+  guides,
+  materials,
+  trendItems,
+  users,
+} from "@/db/schema";
 import { isAccountActive } from "@/lib/account";
 import { AppError, ERROR_CODES } from "@/lib/errors";
 import { materialDownloadName } from "@/features/materials/download-name";
@@ -13,8 +22,8 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * A member may read a file when it is someone's avatar, or when a published guide, material
- * or article uses it. Editors may read anything.
+ * A member may read a file when it is someone's avatar, or when a published guide, material,
+ * article or trend (uploaded cover) uses it. Editors may read anything.
  */
 async function memberCanRead(fileId: string): Promise<boolean> {
   const [avatar] = await db
@@ -58,11 +67,20 @@ async function memberCanRead(fileId: string): Promise<boolean> {
       ),
     )
     .limit(1);
-  return Boolean(articleMatch);
+  if (articleMatch) return true;
+
+  const [trendMatch] = await db
+    .select({ id: trendItems.id })
+    .from(trendItems)
+    .where(and(eq(trendItems.status, "published"), eq(trendItems.coverFileId, fileId)))
+    .limit(1);
+  return Boolean(trendMatch);
 }
 
 function isContentEditor(user: Parameters<typeof can>[0]): boolean {
-  return can(user, "guide:write") || can(user, "material:write") || can(user, "article:write");
+  return (
+    can(user, "guide:write") || can(user, "material:write") || can(user, "article:write") || can(user, "trend:approve")
+  );
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {

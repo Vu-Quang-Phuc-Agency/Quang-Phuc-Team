@@ -92,6 +92,8 @@ web-quang-phuc-team/
 
 **Luật import:** `features/A` **không được** import từ `features/B`. Thứ dùng chung đưa lên `lib/` hoặc `components/ui/`.
 
+**Danh mục nội dung** (01-scope mục 12.1): bảng `content_categories` dùng chung. Đọc danh sách và kiểm tra mã danh mục qua `lib/categories.ts` (dùng được ở client) và `lib/categories-server.ts` (chỉ server); thêm/sửa/xóa nằm ở `features/categories`. Trang admin truyền nút quản lý danh mục vào component của tính năng qua prop, mỗi tính năng tự có action đọc danh mục của mình.
+
 ## 4. Đặt tên
 
 | Thứ               | Quy ước                                      | Ví dụ                                         |
@@ -186,7 +188,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 
 ## 7. Phân quyền
 
-- Quyền đặt tên `tai-nguyen:hanh-dong`: `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `admin:manage`, `system:settings`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
+- Quyền đặt tên `tai-nguyen:hanh-dong`: `trend:approve`, `member:manage`, `download:use`, `download:view_all`, `download:manage`, `notification:send`, `admin:manage`, `system:settings`, `guide:read`, `guide:write`, `material:read`, `material:write`, `article:read`, `article:write`, `report:create`, `report:manage`, `application:manage`, `feedback:manage`, `form:manage`.
 - `src/lib/permissions.ts` là bảng `role → permissions[]` theo đúng ma trận ở `01-scope.md` mục 3.
 - Giao diện ẩn/hiện theo `can(user, "guide:write")`; server **luôn** kiểm tra lại.
 - Route công khai `/thongtin` dùng `publicAction` (`lib/public-action.ts`) + `consumeRateLimit` theo IP; không đọc/ghi session, mọi input đi qua Zod và trả cùng hình dạng `Result<T>`.
@@ -195,7 +197,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 
 - Client mở 1 kết nối SSE duy nhất: `GET /api/events`.
 - Server phát sự kiện dạng `{ type: "member.updated", payload: { id } }` — **chỉ gửi id, không gửi dữ liệu nhạy cảm**; client nhận rồi gọi TanStack Query tải lại phần liên quan.
-- Danh sách sự kiện khóa trong `src/lib/realtime.ts`. Thêm sự kiện = thêm vào danh sách đó.
+- Danh sách sự kiện khóa trong `src/lib/realtime-events.ts`. Thêm sự kiện = thêm vào danh sách đó. `category.updated` (payload `{ id: scope }`) báo danh mục của một mục vừa đổi.
 
 ## 9. Upload file
 

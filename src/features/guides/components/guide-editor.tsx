@@ -8,12 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
-import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
+import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
+import { UNCATEGORIZED_LABEL } from "@/lib/categories";
 import { youtubeId } from "@/lib/video";
 import { uploadFile } from "@/lib/upload";
 import { deleteGuideAction, saveGuideAction, setGuidePinnedAction, setGuideStatusAction } from "../actions";
 import { CONTENT_STATUS_LABEL, guideInputSchema, type GuideInput } from "../schemas";
+import { useGuideCategories } from "./use-guide-categories";
 
 type Status = "draft" | "published" | "hidden";
 
@@ -43,9 +45,11 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
       description: "",
       videoKind: "upload",
       isPinned: false,
+      categoryId: null,
     },
   });
   const { register, handleSubmit, setValue, control, formState } = form;
+  const categories = useGuideCategories();
   const videoKind = useWatch({ control, name: "videoKind" });
   const previewTitle = useWatch({ control, name: "title" });
   const previewDescription = useWatch({ control, name: "description" });
@@ -209,6 +213,18 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
             {...register("description")}
           />
           <FieldError id="description-error">{errors.description?.message}</FieldError>
+        </div>
+        <div className="max-w-sm">
+          <Label htmlFor="categoryId">Danh mục</Label>
+          <Select id="categoryId" {...register("categoryId", { setValueAs: (value: string) => value || null })}>
+            <option value="">{UNCATEGORIZED_LABEL}</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </Select>
+          <FieldError>{errors.categoryId?.message}</FieldError>
         </div>
         <div>
           <Label>Ảnh đại diện video (thumbnail)</Label>

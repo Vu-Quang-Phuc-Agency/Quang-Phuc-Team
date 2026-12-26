@@ -201,7 +201,7 @@ export function AdminApplicationList() {
         {FILTERS.map((item) => (
           <Chip key={item.value} active={filter === item.value} onClick={() => setFilter(item.value)}>
             {item.label}
-            <span className={filter === item.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
+            <span className={filter === item.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>
               {counts[item.value]}
             </span>
           </Chip>

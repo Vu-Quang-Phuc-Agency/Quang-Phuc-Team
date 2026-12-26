@@ -49,6 +49,9 @@ export function RealtimeBridge() {
         void queryClient.invalidateQueries({ queryKey: ["article"] });
         void queryClient.invalidateQueries({ queryKey: ["articles-admin"] });
       }
+      if (type.startsWith("category.")) {
+        void queryClient.invalidateQueries({ queryKey: ["categories"] });
+      }
       if (type.startsWith("report.")) {
         void queryClient.invalidateQueries({ queryKey: ["reports-admin"] });
       }

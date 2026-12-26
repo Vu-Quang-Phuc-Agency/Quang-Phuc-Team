@@ -1,5 +1,7 @@
 "use server";
+import { z } from "zod";
 import { action } from "@/lib/action";
+import { listCategories } from "@/lib/categories-server";
 import {
   deleteArticle,
   getArticleForEditor,
@@ -53,6 +55,12 @@ export const listAdminArticlesAction = action({
   schema: articleListSchema,
   permission: "article:write",
   handler: () => listArticlesForAdmin(),
+});
+
+export const listArticleCategoriesAction = action({
+  schema: z.object({}),
+  permission: "article:read",
+  handler: () => listCategories("article"),
 });
 
 export const listArticlesAction = action({

@@ -1,13 +1,14 @@
 import "server-only";
 import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { articleAttachments, articles, files } from "@/db/schema";
+import { articleAttachments, articles, contentCategories, files } from "@/db/schema";
 import type { SessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
+import { assertCategory } from "@/lib/categories-server";
 import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/realtime";
 import { slugify } from "@/lib/slug";
-import type { ArticleAttachment, ArticleCategoryValue, ArticleValues } from "./schemas";
+import type { ArticleAttachment, ArticleValues } from "./schemas";
 
 function pattern(q: string) {
   return `%${q.replace(/[%_\\]/g, "\\$&")}%`;
@@ -44,6 +45,7 @@ async function validateAttachments(attachments: ArticleAttachment[]) {
 export async function saveArticle(actor: SessionUser, input: ArticleValues) {
   const contentUpdatedAt = parseContentUpdatedAt(input.contentUpdatedAt);
   await validateAttachments(input.attachments);
+  const categoryId = await assertCategory("article", input.categoryId);
 
   if (input.id) {
     const [existing] = await db
@@ -60,7 +62,7 @@ export async function saveArticle(actor: SessionUser, input: ArticleValues) {
           title: input.title,
           summary: input.summary ?? "",
           body: input.body,
-          category: input.category,
+          categoryId,
           source: input.source ?? "",
           contentUpdatedAt,
           coverFileId: input.coverFileId ?? null,
@@ -93,7 +95,7 @@ export async function saveArticle(actor: SessionUser, input: ArticleValues) {
         title: input.title,
         summary: input.summary ?? "",
         body: input.body,
-        category: input.category,
+        categoryId,
         source: input.source ?? "",
         contentUpdatedAt,
         coverFileId: input.coverFileId ?? null,
@@ -117,7 +119,7 @@ export async function saveArticle(actor: SessionUser, input: ArticleValues) {
     action: "article.created",
     targetType: "article",
     targetId: created.id,
-    meta: { category: input.category },
+    meta: { categoryId },
   });
   await emit("article.updated", { id: created.id });
   return { id: created.id };
@@ -209,7 +211,7 @@ export async function listArticlesForAdmin() {
       id: articles.id,
       slug: articles.slug,
       title: articles.title,
-      category: articles.category,
+      categoryId: articles.categoryId,
       status: articles.status,
       isPinned: articles.isPinned,
       coverFileId: articles.coverFileId,
@@ -221,9 +223,8 @@ export async function listArticlesForAdmin() {
     .orderBy(desc(articles.isPinned), desc(articles.updatedAt));
 }
 
-export async function listPublishedArticles(input: { q?: string; category?: ArticleCategoryValue }) {
+export async function listPublishedArticles(input: { q?: string }) {
   const conditions = [eq(articles.status, "published"), isNull(articles.deletedAt)];
-  if (input.category) conditions.push(eq(articles.category, input.category));
   if (input.q) {
     const p = pattern(input.q);
     conditions.push(or(ilike(articles.title, p), ilike(articles.summary, p), ilike(articles.body, p))!);
@@ -234,7 +235,7 @@ export async function listPublishedArticles(input: { q?: string; category?: Arti
       slug: articles.slug,
       title: articles.title,
       summary: articles.summary,
-      category: articles.category,
+      categoryId: articles.categoryId,
       coverFileId: articles.coverFileId,
       isPinned: articles.isPinned,
       contentUpdatedAt: articles.contentUpdatedAt,
@@ -263,5 +264,12 @@ export async function getPublishedArticleBySlug(slug: string) {
     .from(articleAttachments)
     .innerJoin(files, eq(files.id, articleAttachments.fileId))
     .where(eq(articleAttachments.articleId, article.id));
-  return { article, attachments };
+  const [category] = article.categoryId
+    ? await db
+        .select({ name: contentCategories.name })
+        .from(contentCategories)
+        .where(eq(contentCategories.id, article.categoryId))
+        .limit(1)
+    : [];
+  return { article, attachments, categoryName: category?.name ?? null };
 }

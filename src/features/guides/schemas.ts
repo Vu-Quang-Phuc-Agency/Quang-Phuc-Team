@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { categoryIdSchema } from "@/lib/categories";
 import { isAllowedEmbedUrl } from "@/lib/video";
 
 const optionalUrl = z
@@ -31,6 +32,7 @@ export const guideInputSchema = z
     videoFileId: z.uuid().nullable().optional(),
     videoEmbedUrl: embedUrl,
     isPinned: z.boolean().default(false),
+    categoryId: categoryIdSchema,
   })
   .superRefine((value, ctx) => {
     if (value.videoKind === "upload" && !value.videoFileId) {

@@ -1,5 +1,7 @@
 "use server";
+import { z } from "zod";
 import { action } from "@/lib/action";
+import { listCategories } from "@/lib/categories-server";
 import {
   deleteGuide,
   getGuideForEditor,
@@ -46,6 +48,12 @@ export const listAdminGuidesAction = action({
   schema: guideListSchema,
   permission: "guide:write",
   handler: () => listGuidesForAdmin(),
+});
+
+export const listGuideCategoriesAction = action({
+  schema: z.object({}),
+  permission: "guide:read",
+  handler: () => listCategories("guide"),
 });
 
 export const listGuidesAction = action({

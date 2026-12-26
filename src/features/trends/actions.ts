@@ -1,6 +1,8 @@
 "use server";
 import { after } from "next/server";
+import { z } from "zod";
 import { action } from "@/lib/action";
+import { listCategories } from "@/lib/categories-server";
 import { getCapcutScanState, requestCapcutScan } from "./capcut-agent";
 import {
   addManualTrend,
@@ -12,6 +14,7 @@ import {
   setTrendPinned,
   setTrendStatus,
   toggleSavedTrend,
+  updateTrend,
 } from "./service";
 import {
   addTrendSchema,
@@ -22,6 +25,7 @@ import {
   trendPinSchema,
   emptySchema,
   trendStatusSchema,
+  trendUpdateSchema,
 } from "./schemas";
 import { queueTrendVideos } from "./video";
 
@@ -50,6 +54,18 @@ export const setTrendPinAction = action({
   schema: trendPinSchema,
   permission: "trend:approve",
   handler: (input, { user }) => setTrendPinned(user, input.id, input.pinned),
+});
+
+export const updateTrendAction = action({
+  schema: trendUpdateSchema,
+  permission: "trend:approve",
+  handler: (input, { user }) => updateTrend(user, input),
+});
+
+export const listTrendCategoriesAction = action({
+  schema: z.object({}),
+  permission: "trend:read",
+  handler: () => listCategories("trend"),
 });
 
 export const deleteTrendAction = action({

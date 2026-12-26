@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Image as ImageIcon, Images, ListChecks, Pin, Plus, Search, Trash2, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,19 +11,22 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
+import {
+  categoryFilterOptions,
+  categoryLabel,
+  matchesCategory,
+  UNCATEGORIZED_LABEL,
+  type CategoryFilter,
+} from "@/lib/categories";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { cn } from "@/lib/utils";
 import { deleteMaterialAction, listAdminMaterialsAction, setMaterialsCategoryAction } from "../actions";
-import {
-  MATERIAL_CATEGORY_LABEL,
-  MATERIAL_STATUS_LABEL,
-  type MaterialCategory,
-  type MaterialCategoryFilter,
-} from "../schemas";
+import { MATERIAL_STATUS_LABEL } from "../schemas";
+import { useMaterialCategories } from "./category-picker";
 import { PinterestImportSheet } from "./pinterest-import-sheet";
 
 type StatusFilter = "all" | "published" | "draft" | "hidden";
@@ -35,20 +38,23 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "hidden", label: "Đã ẩn" },
 ];
 
-const CATEGORY_FILTERS: { value: MaterialCategoryFilter; label: string }[] = [
-  { value: "all", label: "Mọi loại" },
-  { value: "person", label: MATERIAL_CATEGORY_LABEL.person },
-  { value: "scenery", label: MATERIAL_CATEGORY_LABEL.scenery },
-];
-
-export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?: string[] }) {
+export function AdminMaterialList({
+  pinterestSources = [],
+  categoryManager,
+}: {
+  pinterestSources?: string[];
+  /** "Danh mục" button from features/categories, passed in by the page. */
+  categoryManager?: ReactNode;
+}) {
   const queryClient = useQueryClient();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [category, setCategory] = useState<MaterialCategoryFilter>("all");
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const { categories } = useMaterialCategories();
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [moving, setMoving] = useState<MaterialCategory | null>(null);
+  const [moveTarget, setMoveTarget] = useState("");
+  const [moving, setMoving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const query = useQuery({
     queryKey: ["materials-admin"],
@@ -64,22 +70,18 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
     }),
     [rows],
   );
-  const categoryCounts = useMemo(
-    () => ({
-      all: rows.length,
-      person: rows.filter((row) => row.category === "person").length,
-      scenery: rows.filter((row) => row.category === "scenery").length,
-    }),
-    [rows],
+  const categoryOptions = useMemo(
+    () => categoryFilterOptions(categories, rows, { hideEmpty: false, allLabel: "Mọi danh mục" }),
+    [categories, rows],
   );
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((row) => {
       if (status !== "all" && row.status !== status) return false;
-      if (category !== "all" && row.category !== category) return false;
+      if (!matchesCategory(categories, row.categoryId, category)) return false;
       return !needle || row.title.toLowerCase().includes(needle);
     });
-  }, [rows, q, status, category]);
+  }, [rows, q, status, category, categories]);
 
   function toggleSelected(id: string) {
     setSelected((prev) => {
@@ -95,19 +97,21 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
     setSelected(new Set());
   }
 
-  async function moveSelected(next: MaterialCategory) {
+  async function moveSelected() {
     if (selected.size === 0) return;
-    setMoving(next);
-    const result = await setMaterialsCategoryAction({ ids: [...selected], category: next });
-    setMoving(null);
+    const next = moveTarget || null;
+    const label = categoryLabel(categories, next);
+    setMoving(true);
+    const result = await setMaterialsCategoryAction({ ids: [...selected], categoryId: next });
+    setMoving(false);
     if (!result.ok) {
       toast.error(result.error.message);
       return;
     }
     toast.success(
       result.data.count > 0
-        ? `Đã chuyển ${result.data.count} ảnh sang ${MATERIAL_CATEGORY_LABEL[next]}.`
-        : `Các ảnh đã chọn đều là ${MATERIAL_CATEGORY_LABEL[next]}.`,
+        ? `Đã chuyển ${result.data.count} ảnh sang "${label}".`
+        : `Các ảnh đã chọn đều thuộc "${label}".`,
     );
     stopSelecting();
     await queryClient.invalidateQueries({ queryKey: ["materials-admin"] });
@@ -132,6 +136,7 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
         }
         action={
           <div className="flex flex-wrap gap-2">
+            {categoryManager}
             <PinterestImportSheet sources={pinterestSources} />
             <Button variant="secondary" onClick={downloadAll} disabled={filtered.length === 0}>
               <Download aria-hidden />
@@ -180,18 +185,18 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
               {STATUS_FILTERS.map((filter) => (
                 <Chip key={filter.value} active={status === filter.value} onClick={() => setStatus(filter.value)}>
                   {filter.label}
-                  <span className={status === filter.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
+                  <span className={status === filter.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>
                     {counts[filter.value]}
                   </span>
                 </Chip>
               ))}
             </div>
-            <div role="group" aria-label="Lọc theo loại ảnh" className="flex flex-wrap gap-2">
-              {CATEGORY_FILTERS.map((filter) => (
+            <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+              {categoryOptions.map((filter) => (
                 <Chip key={filter.value} active={category === filter.value} onClick={() => setCategory(filter.value)}>
                   {filter.label}
-                  <span className={category === filter.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
-                    {categoryCounts[filter.value]}
+                  <span className={category === filter.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>
+                    {filter.count}
                   </span>
                 </Chip>
               ))}
@@ -207,24 +212,28 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
                 >
                   Chọn tất cả đang lọc ({filtered.length})
                 </Button>
-                <div className="flex flex-wrap gap-2 sm:ml-auto">
+                <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                  <Select
+                    aria-label="Danh mục cần chuyển tới"
+                    value={moveTarget}
+                    onChange={(event) => setMoveTarget(event.target.value)}
+                    className="h-9 w-auto min-w-40 text-sm"
+                  >
+                    <option value="">{UNCATEGORIZED_LABEL}</option>
+                    {categories.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.name}
+                      </option>
+                    ))}
+                  </Select>
                   <Button
                     type="button"
                     size="sm"
-                    disabled={selected.size === 0 || moving !== null}
-                    loading={moving === "person"}
-                    onClick={() => void moveSelected("person")}
+                    disabled={selected.size === 0 || moving}
+                    loading={moving}
+                    onClick={() => void moveSelected()}
                   >
-                    Chuyển sang Ảnh người
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={selected.size === 0 || moving !== null}
-                    loading={moving === "scenery"}
-                    onClick={() => void moveSelected("scenery")}
-                  >
-                    Chuyển sang Ảnh cảnh
+                    Chuyển danh mục
                   </Button>
                   <Button type="button" variant="secondary" size="sm" onClick={stopSelecting}>
                     <X aria-hidden />
@@ -235,7 +244,7 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
             ) : (
               <Button type="button" variant="secondary" size="sm" className="w-fit" onClick={() => setSelecting(true)}>
                 <ListChecks aria-hidden />
-                Chọn nhiều để đổi loại
+                Chọn nhiều để đổi danh mục
               </Button>
             )}
           </div>
@@ -274,7 +283,7 @@ export function AdminMaterialList({ pinterestSources = [] }: { pinterestSources?
                         </span>
                       ) : null}
                       <span className="absolute right-2 bottom-2 rounded-full bg-night/80 px-2 py-0.5 text-caption font-semibold text-white">
-                        {MATERIAL_CATEGORY_LABEL[row.category]}
+                        {categoryLabel(categories, row.categoryId)}
                       </span>
                     </span>
                     <span className="line-clamp-2 px-2.5 pt-2 text-sm font-semibold text-ink transition-colors group-hover:text-brand-ink">

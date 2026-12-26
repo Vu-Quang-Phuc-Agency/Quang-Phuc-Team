@@ -169,6 +169,34 @@
       "when": 1798291288906,
       "tag": "0023_trend_video_files",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798293903785,
+      "tag": "0024_content_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798293912646,
+      "tag": "0025_copy_old_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798293925940,
+      "tag": "0026_drop_old_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798294367489,
+      "tag": "0027_trend_cover_file",
+      "breakpoints": true
     }
   ]
 }

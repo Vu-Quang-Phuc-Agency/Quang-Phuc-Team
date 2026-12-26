@@ -10,34 +10,32 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { categoryFilterOptions, categoryLabel, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { listArticlesAction } from "../actions";
-import { ARTICLE_CATEGORY_LABEL, type ArticleCategoryValue } from "../schemas";
-
-type Category = "all" | ArticleCategoryValue;
-
-const CATEGORY_FILTERS: { value: Category; label: string }[] = [
-  { value: "all", label: "Tất cả" },
-  { value: "knowledge", label: "Kiến thức" },
-  { value: "policy", label: "Chính sách" },
-  { value: "faq", label: "Hỏi đáp" },
-  { value: "other", label: "Khác" },
-];
+import { useArticleCategories } from "./use-article-categories";
 
 export function ArticleLibrary({ initialQuery = "" }: { initialQuery?: string }) {
   const [q, setQ] = useState(initialQuery);
-  const [category, setCategory] = useState<Category>("all");
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const categories = useArticleCategories();
   const debouncedQ = useDebouncedValue(q.trim(), 250);
   const query = useQuery({
-    queryKey: ["articles", debouncedQ, category],
-    queryFn: async () =>
-      unwrap(
-        await listArticlesAction({ q: debouncedQ || undefined, category: category === "all" ? undefined : category }),
-      ),
+    queryKey: ["articles", debouncedQ],
+    queryFn: async () => unwrap(await listArticlesAction({ q: debouncedQ || undefined })),
   });
-  const rows = useMemo(() => query.data ?? [], [query.data]);
+  const allRows = useMemo(() => query.data ?? [], [query.data]);
+  const categoryOptions = useMemo(
+    () => categoryFilterOptions(categories, allRows, { hideEmpty: true }),
+    [categories, allRows],
+  );
+  const activeCategory = categoryOptions.some((option) => option.value === category) ? category : "all";
+  const rows = useMemo(
+    () => allRows.filter((row) => matchesCategory(categories, row.categoryId, activeCategory)),
+    [allRows, categories, activeCategory],
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -61,13 +59,19 @@ export function ArticleLibrary({ initialQuery = "" }: { initialQuery?: string })
             className="rounded-full pl-11"
           />
         </div>
-        <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
-          {CATEGORY_FILTERS.map((filter) => (
-            <Chip key={filter.value} active={category === filter.value} onClick={() => setCategory(filter.value)}>
-              {filter.label}
-            </Chip>
-          ))}
-        </div>
+        {categoryOptions.length > 2 ? (
+          <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+            {categoryOptions.map((filter) => (
+              <Chip
+                key={filter.value}
+                active={activeCategory === filter.value}
+                onClick={() => setCategory(filter.value)}
+              >
+                {filter.label}
+              </Chip>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {query.isPending ? (
@@ -113,9 +117,7 @@ export function ArticleLibrary({ initialQuery = "" }: { initialQuery?: string })
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant={row.category === "policy" ? "warning" : "brand"}>
-                      {ARTICLE_CATEGORY_LABEL[row.category]}
-                    </Badge>
+                    <Badge variant="brand">{categoryLabel(categories, row.categoryId)}</Badge>
                     {row.isPinned ? (
                       <Badge variant="brand">
                         <Pin aria-hidden /> Nổi bật

@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import { action } from "@/lib/action";
+import { listCategories } from "@/lib/categories-server";
 import { setPinterestSources, SETTING_KEYS } from "@/lib/settings";
 import { normalizePinterestUrl } from "./pinterest";
 import {
@@ -51,7 +52,7 @@ export const setMaterialStatusAction = action({
 export const setMaterialsCategoryAction = action({
   schema: materialCategoryUpdateSchema,
   permission: "material:write",
-  handler: (input, { user }) => setMaterialsCategory(user, input.ids, input.category),
+  handler: (input, { user }) => setMaterialsCategory(user, input.ids, input.categoryId),
 });
 
 export const setMaterialPinnedAction = action({
@@ -76,6 +77,12 @@ export const listAdminMaterialsAction = action({
   schema: materialListSchema,
   permission: "material:write",
   handler: () => listMaterialsForAdmin(),
+});
+
+export const listMaterialCategoriesAction = action({
+  schema: z.object({}),
+  permission: "material:read",
+  handler: () => listCategories("material"),
 });
 
 export const listMaterialsAction = action({

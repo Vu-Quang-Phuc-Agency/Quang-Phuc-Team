@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BookMarked, FileText, Pin, Plus, Search } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,12 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { categoryFilterOptions, categoryLabel, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { listAdminArticlesAction } from "../actions";
-import { ARTICLE_CATEGORY_LABEL, ARTICLE_STATUS_LABEL } from "../schemas";
+import { ARTICLE_STATUS_LABEL } from "../schemas";
+import { useArticleCategories } from "./use-article-categories";
 
 type StatusFilter = "all" | "published" | "draft" | "hidden";
 
@@ -26,9 +28,11 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "hidden", label: "Đã ẩn" },
 ];
 
-export function AdminArticleList() {
+export function AdminArticleList({ categoryManager }: { categoryManager?: ReactNode }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const categories = useArticleCategories();
   const query = useQuery({
     queryKey: ["articles-admin"],
     queryFn: async () => unwrap(await listAdminArticlesAction({})),
@@ -43,13 +47,18 @@ export function AdminArticleList() {
     }),
     [rows],
   );
+  const categoryOptions = useMemo(
+    () => categoryFilterOptions(categories, rows, { hideEmpty: false, allLabel: "Mọi danh mục" }),
+    [categories, rows],
+  );
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((row) => {
       if (status !== "all" && row.status !== status) return false;
+      if (!matchesCategory(categories, row.categoryId, category)) return false;
       return !needle || row.title.toLowerCase().includes(needle);
     });
-  }, [rows, q, status]);
+  }, [rows, q, status, category, categories]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -61,12 +70,15 @@ export function AdminArticleList() {
             : "Đăng quy định, chính sách và kiến thức cho thành viên."
         }
         action={
-          <Button asChild>
-            <Link href={"/admin/articles/new" as Route}>
-              <Plus aria-hidden />
-              Thêm bài viết
-            </Link>
-          </Button>
+          <>
+            {categoryManager}
+            <Button asChild>
+              <Link href={"/admin/articles/new" as Route}>
+                <Plus aria-hidden />
+                Thêm bài viết
+              </Link>
+            </Button>
+          </>
         }
       />
 
@@ -103,8 +115,18 @@ export function AdminArticleList() {
               {STATUS_FILTERS.map((filter) => (
                 <Chip key={filter.value} active={status === filter.value} onClick={() => setStatus(filter.value)}>
                   {filter.label}
-                  <span className={status === filter.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
+                  <span className={status === filter.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>
                     {counts[filter.value]}
+                  </span>
+                </Chip>
+              ))}
+            </div>
+            <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+              {categoryOptions.map((filter) => (
+                <Chip key={filter.value} active={category === filter.value} onClick={() => setCategory(filter.value)}>
+                  {filter.label}
+                  <span className={category === filter.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>
+                    {filter.count}
                   </span>
                 </Chip>
               ))}
@@ -143,7 +165,7 @@ export function AdminArticleList() {
                         {row.title}
                       </p>
                       <p className="truncate text-caption text-muted">
-                        {ARTICLE_CATEGORY_LABEL[row.category]} · Cập nhật {formatDate(row.contentUpdatedAt)}
+                        {categoryLabel(categories, row.categoryId)} · Cập nhật {formatDate(row.contentUpdatedAt)}
                       </p>
                     </div>
                     <Badge

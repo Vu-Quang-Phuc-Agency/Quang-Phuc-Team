@@ -1,8 +1,9 @@
 import "server-only";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { savedTrends, trendItems, trendRuns, trendSnapshots, users } from "@/db/schema";
+import { files, savedTrends, trendItems, trendRuns, trendSnapshots, users } from "@/db/schema";
 import { writeAudit } from "@/lib/audit";
+import { assertCategory } from "@/lib/categories-server";
 import { AppError } from "@/lib/errors";
 import { startOfTodayInVietnam } from "@/lib/format";
 import { notifyActiveMembers } from "@/lib/notify";
@@ -100,6 +101,45 @@ export async function setTrendPinned(actor: { id: string }, id: string, pinned: 
   return { id, pinned };
 }
 
+/** Card cover: the admin's uploaded image wins over the source thumbnail. */
+function coverOf(row: { coverFileId: string | null; coverUrl: string | null }) {
+  return row.coverFileId ? `/api/files/${row.coverFileId}` : row.coverUrl;
+}
+
+export async function updateTrend(
+  actor: { id: string },
+  input: { id: string; title: string; note: string; categoryId: string | null; coverFileId: string | null },
+) {
+  const [before] = await db
+    .select({ title: trendItems.title, categoryId: trendItems.categoryId, coverFileId: trendItems.coverFileId })
+    .from(trendItems)
+    .where(eq(trendItems.id, input.id))
+    .limit(1);
+  if (!before) throw new AppError("NOT_FOUND", "Không tìm thấy trend này. Hãy tải lại trang.");
+  const categoryId = await assertCategory("trend", input.categoryId);
+  if (input.coverFileId && input.coverFileId !== before.coverFileId) {
+    const [file] = await db.select({ kind: files.kind }).from(files).where(eq(files.id, input.coverFileId)).limit(1);
+    if (file?.kind !== "image") throw new AppError("VALIDATION_ERROR", "Ảnh bìa phải là ảnh. Hãy tải lại ảnh.");
+  }
+  await db
+    .update(trendItems)
+    .set({ title: input.title, note: input.note, categoryId, coverFileId: input.coverFileId, updatedAt: new Date() })
+    .where(eq(trendItems.id, input.id));
+  await writeAudit({
+    actorId: actor.id,
+    action: "trend.updated",
+    targetType: "trend",
+    targetId: input.id,
+    meta: {
+      title: input.title,
+      categoryChanged: before.categoryId !== categoryId,
+      coverChanged: before.coverFileId !== input.coverFileId,
+    },
+  });
+  await emit("trend.updated", { id: input.id });
+  return { id: input.id };
+}
+
 export async function deleteTrend(actor: { id: string }, id: string) {
   const [before] = await db
     .select({ title: trendItems.title, status: trendItems.status, videoKey: trendItems.videoKey })
@@ -136,7 +176,7 @@ export async function listFeed(
       sql`${trendItems.id} in (select ${savedTrends.trendId} from ${savedTrends} where ${savedTrends.userId} = ${userId})`,
     );
 
-  return db
+  const rows = await db
     .select({
       id: trendItems.id,
       type: trendItems.type,
@@ -144,6 +184,8 @@ export async function listFeed(
       title: trendItems.title,
       author: trendItems.author,
       coverUrl: trendItems.coverUrl,
+      coverFileId: trendItems.coverFileId,
+      categoryId: trendItems.categoryId,
       soundName: trendItems.soundName,
       source: trendItems.source,
       useCount: trendItems.useCount,
@@ -160,6 +202,10 @@ export async function listFeed(
     .where(and(...conditions))
     .orderBy(desc(trendItems.isPinned), desc(trendItems.heatScore), desc(trendItems.firstSeenAt))
     .limit(take);
+  return rows.map(({ coverFileId, ...row }) => ({
+    ...row,
+    coverUrl: coverOf({ coverFileId, coverUrl: row.coverUrl }),
+  }));
 }
 
 export async function listQueue(status: "pending" | "published" | "rejected") {
@@ -171,6 +217,8 @@ export async function listQueue(status: "pending" | "published" | "rejected") {
       title: trendItems.title,
       author: trendItems.author,
       coverUrl: trendItems.coverUrl,
+      coverFileId: trendItems.coverFileId,
+      categoryId: trendItems.categoryId,
       heatScore: trendItems.heatScore,
       isPinned: trendItems.isPinned,
       note: trendItems.note,

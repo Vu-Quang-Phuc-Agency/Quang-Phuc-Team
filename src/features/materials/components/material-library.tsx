@@ -5,23 +5,19 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { unwrap } from "@/lib/result";
 import { listFavoriteMaterialsAction, listMaterialsAction } from "../actions";
-import {
-  MATERIAL_CATEGORY_LABEL,
-  MATERIAL_CATEGORY_PARAM,
-  type MaterialCategory,
-  type MaterialCategoryFilter,
-} from "../schemas";
+import { categoryFilterOptions, matchesCategory, type CategoryFilter } from "@/lib/categories";
+import { useMaterialCategories } from "./category-picker";
 import { FavoriteButton } from "./favorite-button";
 import { MaterialSaveSheet, useLongPress, type SaveTarget } from "./material-save-sheet";
 
 type Row = {
   id: string;
-  category: MaterialCategory;
+  categoryId: string | null;
   processedFileId: string;
   isPinned: boolean;
   isFavorite: boolean;
@@ -70,7 +66,7 @@ export function MaterialLibrary({
   initialCategory = "all",
 }: {
   favoritesOnly?: boolean;
-  initialCategory?: MaterialCategoryFilter;
+  initialCategory?: CategoryFilter;
 }) {
   const [target, setTarget] = useState<SaveTarget | null>(null);
   const query = useQuery({
@@ -81,30 +77,24 @@ export function MaterialLibrary({
   const allRows = useMemo(() => query.data ?? [], [query.data]);
 
   // The category is mirrored to the URL so a shared link or a reload keeps the same tab.
-  const [category, setCategory] = useState<MaterialCategoryFilter>(initialCategory);
-  const counts = useMemo(
-    () => ({
-      all: allRows.length,
-      person: allRows.filter((row) => row.category === "person").length,
-      scenery: allRows.filter((row) => row.category === "scenery").length,
-    }),
-    [allRows],
+  const [category, setCategory] = useState<CategoryFilter>(initialCategory);
+  const { categories } = useMaterialCategories();
+  const categoryOptions = useMemo(
+    () => categoryFilterOptions(categories, allRows, { hideEmpty: true }),
+    [categories, allRows],
   );
+  // A link to a category that was deleted or emptied falls back to "Tất cả".
+  const activeCategory = categoryOptions.some((option) => option.value === category) ? category : "all";
   const rows = useMemo(
-    () => (category === "all" ? allRows : allRows.filter((row) => row.category === category)),
-    [allRows, category],
+    () => allRows.filter((row) => matchesCategory(categories, row.categoryId, activeCategory)),
+    [allRows, categories, activeCategory],
   );
-  const categoryOptions = [
-    { value: "all" as const, label: `Tất cả (${counts.all})` },
-    { value: "person" as const, label: `${MATERIAL_CATEGORY_LABEL.person} (${counts.person})` },
-    { value: "scenery" as const, label: `${MATERIAL_CATEGORY_LABEL.scenery} (${counts.scenery})` },
-  ];
 
-  function changeCategory(next: MaterialCategoryFilter) {
+  function changeCategory(next: CategoryFilter) {
     setCategory(next);
     const url = new URL(window.location.href);
     if (next === "all") url.searchParams.delete("loai");
-    else url.searchParams.set("loai", MATERIAL_CATEGORY_PARAM[next]);
+    else url.searchParams.set("loai", next);
     window.history.replaceState(null, "", url);
   }
 
@@ -119,13 +109,22 @@ export function MaterialLibrary({
         </p>
       </div>
 
-      <SegmentedControl
-        label="Loại ảnh"
-        options={categoryOptions}
-        value={category}
-        onChange={changeCategory}
-        className="w-full max-w-md"
-      />
+      {categoryOptions.length > 2 ? (
+        <div role="group" aria-label="Lọc theo danh mục" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {categoryOptions.map((option) => (
+            <Chip
+              key={option.value}
+              active={activeCategory === option.value}
+              onClick={() => changeCategory(option.value)}
+            >
+              {option.label}
+              <span className={activeCategory === option.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>
+                {option.count}
+              </span>
+            </Chip>
+          ))}
+        </div>
+      ) : null}
 
       {query.isPending ? (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
@@ -145,7 +144,7 @@ export function MaterialLibrary({
             icon={favoritesOnly ? Heart : Images}
             text={
               allRows.length > 0
-                ? `Chưa có ${MATERIAL_CATEGORY_LABEL[category === "all" ? "person" : category].toLowerCase()} nào${favoritesOnly ? " trong mục yêu thích" : ""}.`
+                ? `Danh mục này chưa có ảnh nào${favoritesOnly ? " trong mục yêu thích" : ""}.`
                 : favoritesOnly
                   ? "Bạn chưa thả tim ảnh nào."
                   : "Kho tư liệu đang được cập nhật."

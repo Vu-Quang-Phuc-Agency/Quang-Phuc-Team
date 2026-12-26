@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { files, guides } from "@/db/schema";
 import type { SessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
+import { assertCategory } from "@/lib/categories-server";
 import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/realtime";
 import { youtubeId } from "@/lib/video";
@@ -22,6 +23,7 @@ export async function saveGuide(actor: SessionUser, input: GuideInput & { id?: s
     videoFileId: input.videoKind === "upload" ? ((input.videoFileId as string | null | undefined) ?? null) : null,
     videoEmbedUrl: input.videoKind === "embed" ? ((input.videoEmbedUrl as string | undefined) ?? null) : null,
     isPinned: Boolean(input.isPinned),
+    categoryId: await assertCategory("guide", input.categoryId as string | null | undefined),
     updatedAt: new Date(),
   };
 
@@ -137,6 +139,7 @@ export async function listGuidesForAdmin() {
       title: guides.title,
       status: guides.status,
       isPinned: guides.isPinned,
+      categoryId: guides.categoryId,
       videoKind: guides.videoKind,
       thumbnailFileId: guides.thumbnailFileId,
       updatedAt: guides.updatedAt,
@@ -161,6 +164,7 @@ export async function listPublishedGuides(input: { q?: string }) {
       thumbnailFileId: guides.thumbnailFileId,
       videoKind: guides.videoKind,
       isPinned: guides.isPinned,
+      categoryId: guides.categoryId,
       publishedAt: guides.publishedAt,
       updatedAt: guides.updatedAt,
     })

@@ -6,13 +6,16 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { categoryFilterOptions, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { listGuidesAction } from "../actions";
+import { useGuideCategories } from "./use-guide-categories";
 
 export function GuideLibrary({ initialQuery = "" }: { initialQuery?: string }) {
   const [q, setQ] = useState(initialQuery);
@@ -21,7 +24,18 @@ export function GuideLibrary({ initialQuery = "" }: { initialQuery?: string }) {
     queryKey: ["guides", debouncedQ],
     queryFn: async () => unwrap(await listGuidesAction({ q: debouncedQ || undefined })),
   });
-  const rows = useMemo(() => query.data ?? [], [query.data]);
+  const allRows = useMemo(() => query.data ?? [], [query.data]);
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const categories = useGuideCategories();
+  const categoryOptions = useMemo(
+    () => categoryFilterOptions(categories, allRows, { hideEmpty: true }),
+    [categories, allRows],
+  );
+  const activeCategory = categoryOptions.some((option) => option.value === category) ? category : "all";
+  const rows = useMemo(
+    () => allRows.filter((row) => matchesCategory(categories, row.categoryId, activeCategory)),
+    [allRows, categories, activeCategory],
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,6 +58,16 @@ export function GuideLibrary({ initialQuery = "" }: { initialQuery?: string }) {
           className="rounded-full pl-11"
         />
       </div>
+
+      {categoryOptions.length > 2 ? (
+        <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+          {categoryOptions.map((option) => (
+            <Chip key={option.value} active={activeCategory === option.value} onClick={() => setCategory(option.value)}>
+              {option.label}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
 
       {query.isPending ? (
         <div className="grid gap-3 md:grid-cols-2">

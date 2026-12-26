@@ -33,6 +33,9 @@
 | Duyệt hồ sơ, xử lý góp ý, cấu hình `/thongtin` |   ✅    |   ✅    |    ❌    |
 | Gửi mẫu CapCut của mình, xem bảng xếp hạng     |   ✅    |   ✅    |    ✅    |
 | Xác nhận kênh CapCut, quản lý mẫu cả team      |   ✅    |   ✅    |    ❌    |
+| Quản lý danh mục nội dung (mục 12.1)           |   ✅    |   ✅    |    ❌    |
+| Gửi thông báo cho cả team (mục 12.3)           |   ✅    |   ✅    |    ❌    |
+| Xóa log tải (mục 12.3)                         |   ✅    |   ✅    |    ❌    |
 
 > Chỉ 3 vai trò. Không thêm vai trò mới khi chưa sửa tài liệu này.
 
@@ -152,10 +155,9 @@ Chủ dự án bỏ hoàn toàn phần giao việc: trang Việc của tôi, m�
 - Admin: cấu hình một board Pinterest công khai và đồng bộ hàng loạt ảnh vào kho (tối đa 200 ảnh mới mỗi lượt, tự bỏ qua ảnh đã có); tải nhanh từng ảnh 9:16 hoặc tải tất cả ảnh đang lọc dưới dạng ZIP.
 - Member: xem lưới ảnh đã đăng **không có tên ảnh** (tên chỉ admin thấy; không lộ qua tìm kiếm, tên file tải về hay chữ thay thế); tải ảnh 9:16 về thiết bị — điện thoại: giữ nhấn ảnh để mở menu có nút "Lưu ảnh"; máy tính: nút "Tải ảnh" dưới ảnh; **yêu thích** (tim) để lưu vào mục "Yêu thích" riêng của mình; gửi báo lỗi.
 - Ảnh gốc chỉ admin đọc được; member chỉ đọc ảnh đã xử lý của mục đã đăng.
-- **Loại ảnh** — cập nhật 2026-12-23: mỗi ảnh thuộc đúng 1 trong 2 loại **Ảnh người** (người là chủ thể chính: chân dung, tạo dáng, outfit) hoặc **Ảnh cảnh** (phong cảnh, kiến trúc, đường phố, thiên nhiên, đồ vật).
-  - Member: thanh chọn **Tất cả · Ảnh người · Ảnh cảnh** (kèm số ảnh) ở Kho tư liệu và Ảnh yêu thích; lựa chọn lưu trên URL (`?loai=nguoi` / `?loai=canh`), mặc định Tất cả.
-  - Admin: chọn loại cho cả lô khi upload (sửa được từng ảnh trong lô) và khi nhập Pinterest; đổi loại trong trang sửa ảnh; lọc danh sách theo loại; chọn nhiều ảnh để chuyển loại hàng loạt. Mỗi lần đổi loại ghi nhật ký.
-  - Ảnh có trước ngày 2026-12-23 mặc định là Ảnh người; admin tự chuyển các ảnh cảnh.
+- **Danh mục ảnh** — cập nhật 2026-12-26: thay cho 2 loại cố định Ảnh người / Ảnh cảnh, admin tự quản lý danh mục (mục 12.1).
+  - Member: hàng nút lọc theo danh mục (kèm số ảnh) ở Kho tư liệu và Ảnh yêu thích; lựa chọn lưu trên URL (`?loai=<mã danh mục>`), mặc định Tất cả.
+  - Admin: chọn danh mục cho cả lô khi upload (sửa được từng ảnh trong lô) và khi nhập Pinterest; đổi danh mục trong trang sửa ảnh; lọc danh sách theo danh mục; chọn nhiều ảnh để chuyển danh mục hàng loạt. Mỗi lần đổi ghi nhật ký.
 
 **M9. Mẹo hay & xử lý lỗi**
 
@@ -276,3 +278,29 @@ Creator gửi link mẫu của mình; web đọc số liệu công khai rồi t�
 
 - Creator: danh sách và tổng của mình. Cả team: bảng xếp hạng theo tổng lượt xuất (tên, ảnh, số mẫu, lượt xuất). Người bị khóa, tạm nghỉ hoặc đã nghỉ không hiện.
 - Admin (`/admin/templates`): mẫu của từng người, xác nhận/gỡ kênh, xóa mẫu sai, cập nhật cả team.
+
+## 12. Bổ sung 2026-12-26 — Danh mục, dòng thời gian, quản trị bổ sung
+
+### 12.1 Danh mục do admin quản lý
+
+- Áp dụng cho **Hướng dẫn Edit, Kho tư liệu, Mẹo hay & xử lý lỗi, Trend**. Mỗi mục có danh sách danh mục riêng.
+- Admin: nút **Danh mục** trên trang quản trị của mục đó để thêm, đổi tên, đổi thứ tự (nút lên/xuống) và xóa. Tên 1–40 ký tự, không trùng trong cùng mục (không phân biệt hoa thường), tối đa 30 danh mục mỗi mục.
+- Mỗi nội dung thuộc **một** danh mục hoặc **Chưa phân loại**. Admin chọn khi soạn/sửa nội dung, lọc danh sách quản trị theo danh mục.
+- Xóa danh mục: nội dung bên trong chuyển về Chưa phân loại, không mất nội dung.
+- Member: hàng nút lọc **Tất cả · các danh mục · Chưa phân loại** (danh mục trống và Chưa phân loại không có nội dung thì ẩn).
+- Dữ liệu cũ: Ảnh người / Ảnh cảnh và Chính sách / Kiến thức / Hỏi đáp / Khác trở thành danh mục cùng tên.
+- Mỗi thao tác danh mục ghi nhật ký hoạt động.
+
+### 12.2 Mới nhất lên đầu và dòng thời gian
+
+- **Trend CapCut** (`/trends`): xếp theo ngày đăng, mới nhất trước. Trend đã ghim nằm ở hàng "Đã ghim" trên cùng. Nhãn "Đang nóng" và bộ lọc Hôm nay / 7 ngày giữ nguyên.
+- **Kho tư liệu** (`/materials`): xếp theo ngày đăng, mới nhất trước; ảnh ghim ở hàng "Đã ghim" trên cùng. Ảnh yêu thích xếp theo lúc bấm tim.
+- **Mẫu CapCut** (`/templates`): tab "Mẫu của tôi" xếp theo ngày gửi, mới nhất trước. Tab "Xếp hạng" vẫn xếp theo lượt xuất.
+- Ba danh sách trên chia nhóm theo ngày như album ảnh: **Hôm nay · Hôm qua · Thứ Hai, 22/12** (khác năm thì thêm năm). Tiêu đề ngày dính trên đầu khi cuộn. Cột **thanh thời gian** bên phải liệt kê các ngày; bấm vào để nhảy tới ngày đó.
+
+### 12.3 Quản trị bổ sung
+
+- **Sửa trend**: tiêu đề, ảnh bìa (tải ảnh lên thay ảnh nguồn), ghi chú, danh mục.
+- **Thêm mẫu hộ thành viên** (`/admin/templates`): chọn thành viên rồi dán link, cùng quy tắc như creator tự gửi (`#vqpteam`, đúng kênh, mỗi mẫu tính một lần). Thành viên chưa có kênh thì kênh lấy từ link hợp lệ đầu tiên và được xác nhận luôn vì do admin thêm.
+- **Gửi thông báo cho team** (`/admin/announcements`): tiêu đề (tối đa 120 ký tự), nội dung (tối đa 1000 ký tự), link trong web (không bắt buộc). Gửi tới mọi thành viên đang hoạt động, hiện ở chuông thông báo. Admin xem lịch sử đã gửi.
+- **Xóa nhật ký tải** (`/admin/downloads`): xóa từng dòng, xóa các dòng đã chọn, hoặc xóa mọi dòng cũ hơn 7 / 30 / 90 ngày. Có bước xác nhận, ghi nhật ký hoạt động.

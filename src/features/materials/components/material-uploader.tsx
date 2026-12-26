@@ -10,7 +10,7 @@ import { uploadFile } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 import { createMaterialsAction } from "../actions";
 import { imageDimensions, processImageToJpeg, TARGET_HEIGHT, TARGET_WIDTH } from "../process-image";
-import type { MaterialCategory, MaterialUploadItem } from "../schemas";
+import type { MaterialUploadItem } from "../schemas";
 import { CategoryPicker } from "./category-picker";
 
 type Picked = {
@@ -21,7 +21,7 @@ type Picked = {
   height: number;
   position: number;
   title: string;
-  category: MaterialCategory;
+  categoryId: string | null;
 };
 
 const MAX_BYTES = 30 * 1024 * 1024;
@@ -35,7 +35,7 @@ export function MaterialUploader() {
   const router = useRouter();
   const [items, setItems] = useState<Picked[]>([]);
   const [publishNow, setPublishNow] = useState(true);
-  const [batchCategory, setBatchCategory] = useState<MaterialCategory | null>(null);
+  const [batchCategory, setBatchCategory] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const urls = useRef(new Set<string>());
 
@@ -71,7 +71,7 @@ export function MaterialUploader() {
           height: size.height,
           position: 50,
           title: titleFromFile(file),
-          category: batchCategory ?? "person",
+          categoryId: batchCategory,
         });
       } catch {
         toast.error(`${file.name}: không đọc được ảnh.`);
@@ -95,17 +95,13 @@ export function MaterialUploader() {
     });
   }
 
-  function applyBatchCategory(category: MaterialCategory) {
-    setBatchCategory(category);
-    setItems((prev) => prev.map((item) => ({ ...item, category })));
+  function applyBatchCategory(categoryId: string | null) {
+    setBatchCategory(categoryId);
+    setItems((prev) => prev.map((item) => ({ ...item, categoryId })));
   }
 
   async function submit() {
     if (items.length === 0) return;
-    if (batchCategory === null) {
-      toast.error("Hãy chọn loại ảnh (Ảnh người hoặc Ảnh cảnh) trước khi tải lên.");
-      return;
-    }
     if (items.some((item) => !item.title.trim())) {
       toast.error("Hãy đặt tên cho tất cả ảnh.");
       return;
@@ -126,7 +122,7 @@ export function MaterialUploader() {
           payload.push({
             title: item.title.trim(),
             description: "",
-            category: item.category,
+            categoryId: item.categoryId,
             originalFileId: original.id,
             processedFileId,
             fitMode: "crop",
@@ -176,29 +172,15 @@ export function MaterialUploader() {
       </Card>
 
       <Card className="flex flex-col gap-2">
-        <h2 className="text-h3 font-semibold text-ink">Loại ảnh</h2>
-        <p className="text-sm text-body">Chọn cho cả lô. Ảnh nào khác loại thì đổi riêng ở từng ảnh bên dưới.</p>
-        {batchCategory === null ? (
-          <p className="text-caption font-medium text-warning-ink">Bắt buộc chọn trước khi tải lên.</p>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant={batchCategory === "person" ? "primary" : "secondary"}
-            aria-pressed={batchCategory === "person"}
-            onClick={() => applyBatchCategory("person")}
-          >
-            Ảnh người
-          </Button>
-          <Button
-            type="button"
-            variant={batchCategory === "scenery" ? "primary" : "secondary"}
-            aria-pressed={batchCategory === "scenery"}
-            onClick={() => applyBatchCategory("scenery")}
-          >
-            Ảnh cảnh
-          </Button>
-        </div>
+        <h2 className="text-h3 font-semibold text-ink">Danh mục</h2>
+        <p className="text-sm text-body">Chọn cho cả lô. Ảnh nào khác danh mục thì đổi riêng ở từng ảnh bên dưới.</p>
+        <CategoryPicker
+          id="batch-category"
+          label="Danh mục cho cả lô"
+          value={batchCategory}
+          onChange={applyBatchCategory}
+          className="max-w-sm"
+        />
       </Card>
 
       {items.length === 0 ? (
@@ -249,13 +231,12 @@ export function MaterialUploader() {
                       onChange={(event) => update(item.key, { title: event.target.value })}
                     />
                   </div>
-                  {batchCategory !== null ? (
-                    <CategoryPicker
-                      label={`Loại ảnh ${index + 1}`}
-                      value={item.category}
-                      onChange={(category) => update(item.key, { category })}
-                    />
-                  ) : null}
+                  <CategoryPicker
+                    id={`category-${item.key}`}
+                    label={`Danh mục ảnh ${index + 1}`}
+                    value={item.categoryId}
+                    onChange={(categoryId) => update(item.key, { categoryId })}
+                  />
                   <div>
                     <label htmlFor={`position-${item.key}`} className="text-caption font-medium text-body">
                       Vị trí cắt dọc: {item.position}%

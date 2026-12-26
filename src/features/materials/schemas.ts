@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { categoryIdSchema, UNCATEGORIZED_FILTER, type CategoryFilter } from "@/lib/categories";
 
 export const MATERIAL_FIT_LABEL = {
   crop: "Crop — cắt lấp đầy khung",
@@ -11,33 +12,18 @@ export const MATERIAL_STATUS_LABEL = {
   hidden: "Đã ẩn",
 } as const;
 
-export const MATERIAL_CATEGORIES = ["person", "scenery"] as const;
-export type MaterialCategory = (typeof MATERIAL_CATEGORIES)[number];
-
-export const MATERIAL_CATEGORY_LABEL: Record<MaterialCategory, string> = {
-  person: "Ảnh người",
-  scenery: "Ảnh cảnh",
-};
-
-/** URL value of the member library filter (`/materials?loai=...`). */
-export const MATERIAL_CATEGORY_PARAM: Record<MaterialCategory, string> = { person: "nguoi", scenery: "canh" };
-
-export type MaterialCategoryFilter = "all" | MaterialCategory;
-
-export function categoryFilterFromParam(value: string | null | undefined): MaterialCategoryFilter {
-  if (value === MATERIAL_CATEGORY_PARAM.person) return "person";
-  if (value === MATERIAL_CATEGORY_PARAM.scenery) return "scenery";
-  return "all";
+/** Member library filter from the URL (`/materials?loai=<category id>` or `?loai=none`). */
+export function categoryFilterFromParam(value: string | null | undefined): CategoryFilter {
+  if (value === UNCATEGORIZED_FILTER) return value;
+  return value && z.uuid().safeParse(value).success ? value : "all";
 }
-
-const materialCategorySchema = z.enum(MATERIAL_CATEGORIES, { error: "Hãy chọn loại ảnh." });
 
 export const materialUploadItemSchema = z.object({
   title: z.string().trim().min(1, "Hãy nhập tên ảnh.").max(160, "Tên ảnh tối đa 160 ký tự."),
   description: z.string().trim().max(1000, "Mô tả tối đa 1000 ký tự.").default(""),
   originalFileId: z.uuid(),
   processedFileId: z.uuid(),
-  category: materialCategorySchema,
+  categoryId: categoryIdSchema,
   fitMode: z.enum(["crop", "fit"]),
   cropPosition: z.coerce.number().int().min(0).max(100).default(50),
   originalWidth: z.coerce.number().int().min(0).max(20000).default(0),
@@ -66,7 +52,7 @@ export const materialStatusSchema = z.object({
 
 export const materialCategoryUpdateSchema = z.object({
   ids: z.array(z.uuid()).min(1, "Hãy chọn ít nhất một ảnh.").max(500, "Mỗi lần đổi tối đa 500 ảnh."),
-  category: materialCategorySchema,
+  categoryId: categoryIdSchema,
 });
 
 export const materialPinSchema = z.object({ id: z.uuid(), pinned: z.boolean() });

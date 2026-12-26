@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Clapperboard, Pin, Plus, Search } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,12 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { categoryFilterOptions, categoryLabel, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { listAdminGuidesAction } from "../actions";
 import { CONTENT_STATUS_LABEL } from "../schemas";
+import { useGuideCategories } from "./use-guide-categories";
 
 type StatusFilter = "all" | "published" | "draft" | "hidden";
 
@@ -26,9 +28,11 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "hidden", label: "Đã ẩn" },
 ];
 
-export function AdminGuideList() {
+export function AdminGuideList({ categoryManager }: { categoryManager?: ReactNode }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const categories = useGuideCategories();
   const query = useQuery({
     queryKey: ["guides-admin"],
     queryFn: async () => unwrap(await listAdminGuidesAction({})),
@@ -45,13 +49,19 @@ export function AdminGuideList() {
     [rows],
   );
 
+  const categoryOptions = useMemo(
+    () => categoryFilterOptions(categories, rows, { hideEmpty: false, allLabel: "Mọi danh mục" }),
+    [categories, rows],
+  );
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((row) => {
       if (status !== "all" && row.status !== status) return false;
+      if (!matchesCategory(categories, row.categoryId, category)) return false;
       return !needle || row.title.toLowerCase().includes(needle);
     });
-  }, [rows, q, status]);
+  }, [rows, q, status, category, categories]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -63,12 +73,15 @@ export function AdminGuideList() {
             : "Đăng video hướng dẫn cho thành viên."
         }
         action={
-          <Button asChild>
-            <Link href={"/admin/guides/new" as Route}>
-              <Plus aria-hidden />
-              Thêm video
-            </Link>
-          </Button>
+          <>
+            {categoryManager}
+            <Button asChild>
+              <Link href={"/admin/guides/new" as Route}>
+                <Plus aria-hidden />
+                Thêm video
+              </Link>
+            </Button>
+          </>
         }
       />
 
@@ -105,9 +118,17 @@ export function AdminGuideList() {
               {STATUS_FILTERS.map((f) => (
                 <Chip key={f.value} active={status === f.value} onClick={() => setStatus(f.value)}>
                   {f.label}
-                  <span className={status === f.value ? "ml-1.5 text-white/75" : "ml-1.5 text-muted"}>
+                  <span className={status === f.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>
                     {counts[f.value]}
                   </span>
+                </Chip>
+              ))}
+            </div>
+            <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+              {categoryOptions.map((f) => (
+                <Chip key={f.value} active={category === f.value} onClick={() => setCategory(f.value)}>
+                  {f.label}
+                  <span className={category === f.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>{f.count}</span>
                 </Chip>
               ))}
             </div>
@@ -145,6 +166,7 @@ export function AdminGuideList() {
                         {row.title}
                       </p>
                       <p className="truncate text-caption text-muted">
+                        {categoryLabel(categories, row.categoryId)} ·{" "}
                         {row.videoKind === "embed" ? "Link ngoài" : "Tải lên"} · Sửa {formatRelative(row.updatedAt)}
                       </p>
                     </div>

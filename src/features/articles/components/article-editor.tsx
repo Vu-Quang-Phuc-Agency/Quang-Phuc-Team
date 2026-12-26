@@ -13,14 +13,10 @@ import { toast } from "@/components/ui/toaster";
 import { formatBytes, toDateInputValue } from "@/lib/format";
 import { uploadFile } from "@/lib/upload";
 import { deleteArticleAction, saveArticleAction, setArticlePinnedAction, setArticleStatusAction } from "../actions";
-import {
-  ARTICLE_CATEGORIES,
-  ARTICLE_CATEGORY_LABEL,
-  ARTICLE_STATUS_LABEL,
-  articleInputSchema,
-  type ArticleInput,
-} from "../schemas";
+import { UNCATEGORIZED_LABEL } from "@/lib/categories";
+import { ARTICLE_STATUS_LABEL, articleInputSchema, type ArticleInput } from "../schemas";
 import { ArticleContent } from "./article-content";
+import { useArticleCategories } from "./use-article-categories";
 
 type Status = "draft" | "published" | "hidden";
 
@@ -50,7 +46,7 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
       title: "",
       summary: "",
       body: "",
-      category: "knowledge",
+      categoryId: null,
       source: "",
       contentUpdatedAt: toDateInputValue(new Date()),
       attachments: [],
@@ -58,6 +54,7 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
     },
   });
   const { register, handleSubmit, setValue, control, formState } = form;
+  const categories = useArticleCategories();
   const attachments = useFieldArray({ control, name: "attachments" });
   const body = useWatch({ control, name: "body" });
   const coverFileId = useWatch({ control, name: "coverFileId" });
@@ -209,14 +206,16 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="category">Danh mục</Label>
-            <Select id="category" {...register("category")}>
-              {ARTICLE_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {ARTICLE_CATEGORY_LABEL[category]}
+            <Label htmlFor="categoryId">Danh mục</Label>
+            <Select id="categoryId" {...register("categoryId", { setValueAs: (value: string) => value || null })}>
+              <option value="">{UNCATEGORIZED_LABEL}</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
                 </option>
               ))}
             </Select>
+            <FieldError>{errors.categoryId?.message}</FieldError>
           </div>
           <div>
             <Label htmlFor="contentUpdatedAt">Ngày cập nhật nội dung</Label>

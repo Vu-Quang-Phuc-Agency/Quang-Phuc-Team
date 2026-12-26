@@ -31,8 +31,10 @@ import { HOT_THRESHOLD } from "../heat";
 import { listTrendFeedAction, toggleSavedTrendAction } from "../actions";
 import { cn } from "@/lib/utils";
 import { unwrap } from "@/lib/result";
+import { categoryFilterOptions, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatCompact, formatRelative } from "@/lib/format";
 import { TrendVideo } from "./trend-video";
+import { useTrendCategories } from "./use-trend-categories";
 
 type Tab = "capcut_edit" | "sound" | "saved";
 type Range = "today" | "week";
@@ -53,6 +55,8 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
   const [tab, setTab] = useState<Tab>(initialTab);
   const [range, setRange] = useState<Range>("today");
   const [q, setQ] = useState("");
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const categories = useTrendCategories();
 
   const query = useQuery({
     queryKey: ["trends", tab, range],
@@ -60,15 +64,23 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
     placeholderData: keepPreviousData,
   });
 
+  const allRows = useMemo(() => query.data ?? [], [query.data]);
+  const categoryOptions = useMemo(
+    () => categoryFilterOptions(categories, allRows, { hideEmpty: true }),
+    [categories, allRows],
+  );
+  const activeCategory = categoryOptions.some((option) => option.value === category) ? category : "all";
+
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    if (!needle) return query.data ?? [];
-    return (query.data ?? []).filter((trend) =>
-      [trend.title, trend.author, trend.note, trend.soundName]
+    return allRows.filter((trend) => {
+      if (!matchesCategory(categories, trend.categoryId, activeCategory)) return false;
+      if (!needle) return true;
+      return [trend.title, trend.author, trend.note, trend.soundName]
         .filter(Boolean)
-        .some((value) => value!.toLowerCase().includes(needle)),
-    );
-  }, [query.data, q]);
+        .some((value) => value!.toLowerCase().includes(needle));
+    });
+  }, [allRows, q, categories, activeCategory]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -110,6 +122,16 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
           {RANGES.map((r) => (
             <Chip key={r.value} active={range === r.value} onClick={() => setRange(r.value)}>
               {r.label}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+
+      {categoryOptions.length > 2 ? (
+        <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+          {categoryOptions.map((option) => (
+            <Chip key={option.value} active={activeCategory === option.value} onClick={() => setCategory(option.value)}>
+              {option.label}
             </Chip>
           ))}
         </div>

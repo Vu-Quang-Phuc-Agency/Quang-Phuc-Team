@@ -5,6 +5,7 @@ import {
   Check,
   ExternalLink,
   History,
+  Pencil,
   Pin,
   PinOff,
   Plus,
@@ -15,7 +16,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
+import { categoryFilterOptions, categoryLabel, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import {
@@ -46,6 +48,8 @@ import { addTrendSchema, TREND_TYPES } from "../schemas";
 import type { z } from "zod";
 import { CAPCUT_APP_SOURCE } from "../schemas";
 import type { CapcutScanState } from "../capcut-agent";
+import { TrendEditSheet, type EditableTrend } from "./trend-edit-sheet";
+import { useTrendCategories } from "./use-trend-categories";
 
 type Status = "pending" | "published" | "rejected";
 type TypeFilter = "all" | (typeof TREND_TYPES)[number];
@@ -63,10 +67,13 @@ const TYPE_FILTERS: { value: TypeFilter; label: string }[] = [
   { value: "sound", label: "Nhạc" },
 ];
 
-export function TrendQueue() {
+export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode }) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<Status>("pending");
   const [type, setType] = useState<TypeFilter>("all");
+  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [editing, setEditing] = useState<EditableTrend | null>(null);
+  const categories = useTrendCategories();
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -107,14 +114,19 @@ export function TrendQueue() {
   }, [capcutJob, queryClient]);
 
   const rows = useMemo(() => query.data ?? [], [query.data]);
+  const categoryOptions = useMemo(
+    () => categoryFilterOptions(categories, rows, { hideEmpty: false, allLabel: "Mọi danh mục" }),
+    [categories, rows],
+  );
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((row) => {
       if (type !== "all" && row.type !== type) return false;
+      if (!matchesCategory(categories, row.categoryId, category)) return false;
       if (!needle) return true;
       return (row.title ?? "").toLowerCase().includes(needle) || (row.author ?? "").toLowerCase().includes(needle);
     });
-  }, [rows, q, type]);
+  }, [rows, q, type, category, categories]);
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["trend-queue"] });
 
@@ -125,6 +137,7 @@ export function TrendQueue() {
         description="Duyệt trend trước khi thành viên thấy."
         action={
           <>
+            {categoryManager}
             <Button
               variant="secondary"
               loading={capcutBusy}
@@ -187,10 +200,10 @@ export function TrendQueue() {
         }
       />
 
-      {!query.isPending && !query.isError && rows.length > 0 ? (
-        <>
-          <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3.5 shadow-card">
-            <SegmentedControl options={TABS} value={status} onChange={setStatus} label="Trạng thái trend" />
+      <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3.5 shadow-card">
+        <SegmentedControl options={TABS} value={status} onChange={setStatus} label="Trạng thái trend" />
+        {!query.isPending && !query.isError && rows.length > 0 ? (
+          <>
             <div className="relative">
               <Search
                 className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted"
@@ -212,9 +225,17 @@ export function TrendQueue() {
                 </Chip>
               ))}
             </div>
-          </div>
-        </>
-      ) : null}
+            <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+              {categoryOptions.map((f) => (
+                <Chip key={f.value} active={category === f.value} onClick={() => setCategory(f.value)}>
+                  {f.label}
+                  <span className={category === f.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>{f.count}</span>
+                </Chip>
+              ))}
+            </div>
+          </>
+        ) : null}
+      </div>
 
       {query.isPending ? (
         <Skeleton className="h-40 w-full rounded-md" />
@@ -238,9 +259,14 @@ export function TrendQueue() {
             <li key={t.id}>
               <Card className="flex gap-3">
                 <div className="flex aspect-[9/16] w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-surface">
-                  {t.coverUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail
-                    <img src={t.coverUrl} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
+                  {t.coverFileId || t.coverUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail or our own file route
+                    <img
+                      src={t.coverFileId ? `/api/files/${t.coverFileId}` : (t.coverUrl ?? "")}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="size-full object-cover"
+                    />
                   ) : (
                     <TrendingUp className="size-5 text-muted" aria-hidden />
                   )}
@@ -256,7 +282,8 @@ export function TrendQueue() {
                         : t.source}
                   </p>
                   <p className="text-caption text-muted">
-                    {formatRelative(t.firstSeenAt)} · {Math.round(t.heatScore)} điểm nóng
+                    {categoryLabel(categories, t.categoryId)} · {formatRelative(t.firstSeenAt)} ·{" "}
+                    {Math.round(t.heatScore)} điểm nóng
                   </p>
                   {t.note ? <p className="mt-1 line-clamp-2 text-caption text-body">{t.note}</p> : null}
                   {t.isPinned ? (
@@ -314,6 +341,22 @@ export function TrendQueue() {
                     ) : null}
                     <Button
                       size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        setEditing({
+                          id: t.id,
+                          title: t.title,
+                          note: t.note,
+                          categoryId: t.categoryId,
+                          coverUrl: t.coverUrl,
+                          coverFileId: t.coverFileId,
+                        })
+                      }
+                    >
+                      <Pencil aria-hidden /> Sửa
+                    </Button>
+                    <Button
+                      size="sm"
                       variant="ghost"
                       className="text-danger-ink hover:bg-danger-tint"
                       onClick={() => setDeleteTarget({ id: t.id, title: t.title })}
@@ -363,6 +406,8 @@ export function TrendQueue() {
           </ul>
         )}
       </Card>
+
+      <TrendEditSheet trend={editing} onClose={() => setEditing(null)} />
 
       <ConfirmSheet
         open={Boolean(deleteTarget)}

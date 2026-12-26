@@ -16,7 +16,7 @@ const EARLY_LIMITS: Record<string, number> = {
   document: 50 * 1024 * 1024,
 };
 
-const CONTENT_WRITE_PERMISSIONS = ["guide:write", "material:write", "article:write"] as const;
+const CONTENT_WRITE_PERMISSIONS = ["guide:write", "material:write", "article:write", "trend:approve"] as const;
 
 function canUploadContent(user: Parameters<typeof can>[0]): boolean {
   return CONTENT_WRITE_PERMISSIONS.some((permission) => can(user, permission));

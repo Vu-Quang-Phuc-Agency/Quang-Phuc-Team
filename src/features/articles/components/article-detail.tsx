@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatBytes, formatDate, formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { getArticleBySlugAction } from "../actions";
-import { ARTICLE_CATEGORY_LABEL } from "../schemas";
+import { UNCATEGORIZED_LABEL } from "@/lib/categories";
 import { ArticleContent } from "./article-content";
 
 export function ArticleDetail({ slug }: { slug: string }) {
@@ -44,7 +44,7 @@ export function ArticleDetail({ slug }: { slug: string }) {
     );
   }
 
-  const { article, attachments } = query.data;
+  const { article, attachments, categoryName } = query.data;
 
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-4">
@@ -65,9 +65,7 @@ export function ArticleDetail({ slug }: { slug: string }) {
 
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={article.category === "policy" ? "warning" : "brand"}>
-            {ARTICLE_CATEGORY_LABEL[article.category]}
-          </Badge>
+          <Badge variant="brand">{categoryName ?? UNCATEGORIZED_LABEL}</Badge>
           {article.isPinned ? (
             <Badge variant="brand">
               <Pin aria-hidden /> Nổi bật

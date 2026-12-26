@@ -17,6 +17,7 @@ export async function loadGuideEditorInitial(id: string) {
       videoFileId: guide.videoFileId,
       videoEmbedUrl: guide.videoEmbedUrl ?? undefined,
       isPinned: guide.isPinned,
+      categoryId: guide.categoryId,
     },
   };
 }

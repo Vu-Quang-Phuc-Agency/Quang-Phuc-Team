@@ -12,7 +12,7 @@ import { toast } from "@/components/ui/toaster";
 import { uploadFile } from "@/lib/upload";
 import { createMaterialsAction, resolvePinterestImportAction } from "../actions";
 import { imageDimensions, processImageToJpeg, TARGET_HEIGHT, TARGET_WIDTH } from "../process-image";
-import type { MaterialCategory, MaterialUploadItem } from "../schemas";
+import type { MaterialUploadItem } from "../schemas";
 import { CategoryPicker } from "./category-picker";
 
 type Summary = { added: number; skipped: number; failed: number; remaining: number; sourceErrors: number };
@@ -21,7 +21,7 @@ export function PinterestImportSheet({ sources }: { sources: string[] }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [publishNow, setPublishNow] = useState(true);
-  const [category, setCategory] = useState<MaterialCategory>("person");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState("");
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -96,7 +96,7 @@ export function PinterestImportSheet({ sources }: { sources: string[] }) {
           payload.push({
             title: image.title,
             description: `Nguồn: ${image.sourceUrl}`.slice(0, 1000),
-            category,
+            categoryId,
             originalFileId: uploaded.id,
             processedFileId: processed.id,
             fitMode: "crop",
@@ -186,7 +186,7 @@ export function PinterestImportSheet({ sources }: { sources: string[] }) {
 
         <div className="flex flex-col gap-1.5">
           <p className="text-sm font-medium text-ink">Loại ảnh cho lượt nhập này</p>
-          <CategoryPicker value={category} onChange={(next) => !busy && setCategory(next)} />
+          <CategoryPicker id="pinterest-category" value={categoryId} disabled={busy} onChange={setCategoryId} />
         </div>
 
         <label className="flex min-h-11 items-center gap-3 rounded-md bg-surface/60 px-3 text-sm font-medium text-ink">

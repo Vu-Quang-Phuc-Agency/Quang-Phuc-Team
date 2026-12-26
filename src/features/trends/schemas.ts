@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { categoryIdSchema } from "@/lib/categories";
 
 export const TREND_TYPES = ["capcut_edit", "sound"] as const;
 
@@ -15,6 +16,16 @@ export const trendStatusSchema = z.object({
 });
 
 export const trendPinSchema = z.object({ id: z.uuid(), pinned: z.boolean() });
+
+/** Admin edit (docs/01-scope.md §12.3). `coverFileId: null` = show the source cover again. */
+export const trendUpdateSchema = z.object({
+  id: z.uuid(),
+  title: z.string().trim().max(200, "Tiêu đề tối đa 200 ký tự.").default(""),
+  note: z.string().trim().max(200, "Ghi chú tối đa 200 ký tự.").default(""),
+  categoryId: categoryIdSchema,
+  coverFileId: z.uuid().nullable().default(null),
+});
+export type TrendUpdateInput = z.input<typeof trendUpdateSchema>;
 
 export const deleteTrendSchema = z.object({ id: z.uuid() });
 

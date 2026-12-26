@@ -9,6 +9,7 @@ export const EVENT_TYPES = [
   "guide.updated",
   "material.updated",
   "article.updated",
+  "category.updated",
   "report.updated",
   "application.updated",
   "feedback.updated",

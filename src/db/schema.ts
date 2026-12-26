@@ -289,6 +289,8 @@ export const trendItems = pgTable(
     url: text().notNull().unique(),
     title: text().notNull().default(""),
     coverUrl: text(),
+    /** Cover uploaded by an admin; shown instead of `coverUrl` (docs/01-scope.md §12.3). */
+    coverFileId: uuid().references(() => files.id, { onDelete: "set null" }),
     author: text().notNull().default(""),
     soundName: text(),
     viewCount: integer(),
@@ -297,6 +299,7 @@ export const trendItems = pgTable(
     status: trendStatus().notNull().default("pending"),
     isPinned: boolean().notNull().default(false),
     note: text().notNull().default(""),
+    categoryId: uuid().references(() => contentCategories.id, { onDelete: "set null" }),
     addedBy: uuid().references(() => users.id, { onDelete: "set null" }),
     firstSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     publishedAt: timestamp({ withTimezone: true }),
@@ -310,6 +313,8 @@ export const trendItems = pgTable(
     index("trend_items_type_status_idx").on(t.type, t.status, t.firstSeenAt),
     index("trend_items_status_first_seen_idx").on(t.status, t.firstSeenAt),
     index("trend_items_added_by_idx").on(t.addedBy),
+    index("trend_items_category_idx").on(t.categoryId),
+    index("trend_items_cover_file_idx").on(t.coverFileId),
   ],
 );
 
@@ -354,11 +359,27 @@ export const savedTrends = pgTable(
 
 /* ---------- Creator content library (MVP 2026-12-11) ---------- */
 
+/** Admin-managed categories per content area (docs/01-scope.md §12.1). Deleting one leaves items "Chưa phân loại". */
+export const categoryScope = pgEnum("category_scope", ["guide", "material", "article", "trend"]);
+
+export const contentCategories = pgTable(
+  "content_categories",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    scope: categoryScope().notNull(),
+    name: text().notNull(),
+    sortOrder: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("content_categories_scope_name_uq").on(t.scope, sql`lower(${t.name})`),
+    index("content_categories_scope_order_idx").on(t.scope, t.sortOrder),
+  ],
+);
+
 export const contentStatus = pgEnum("content_status", ["draft", "published", "hidden"]);
 export const guideVideoKind = pgEnum("guide_video_kind", ["upload", "embed"]);
 export const materialFitMode = pgEnum("material_fit_mode", ["crop", "fit"]);
-export const materialCategory = pgEnum("material_category", ["person", "scenery"]);
-export const articleCategory = pgEnum("article_category", ["policy", "knowledge", "faq", "other"]);
 export const reportTargetType = pgEnum("report_target_type", ["guide", "material", "article", "other"]);
 export const reportStatus = pgEnum("report_status", ["open", "resolved"]);
 
@@ -374,12 +395,14 @@ export const guides = pgTable(
     videoEmbedUrl: text(),
     status: contentStatus().notNull().default("draft"),
     isPinned: boolean().notNull().default(false),
+    categoryId: uuid().references(() => contentCategories.id, { onDelete: "set null" }),
     authorId: uuid().references(() => users.id, { onDelete: "set null" }),
     publishedAt: timestamp({ withTimezone: true }),
     deletedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (t) => [
+    index("guides_category_idx").on(t.categoryId),
     index("guides_status_published_idx").on(t.status, t.publishedAt),
     index("guides_pinned_idx").on(t.isPinned),
     index("guides_author_idx").on(t.authorId),
@@ -401,7 +424,7 @@ export const materials = pgTable(
     processedFileId: uuid()
       .notNull()
       .references(() => files.id),
-    category: materialCategory().notNull().default("person"),
+    categoryId: uuid().references(() => contentCategories.id, { onDelete: "set null" }),
     fitMode: materialFitMode().notNull().default("crop"),
     cropPosition: integer().notNull().default(50),
     originalWidth: integer().notNull().default(0),
@@ -418,8 +441,8 @@ export const materials = pgTable(
   },
   (t) => [
     index("materials_status_published_idx").on(t.status, t.publishedAt),
-    index("materials_category_status_published_idx").on(t.category, t.status, t.publishedAt),
     index("materials_pinned_idx").on(t.isPinned),
+    index("materials_category_idx").on(t.categoryId, t.status, t.publishedAt),
     index("materials_uploaded_by_idx").on(t.uploadedBy),
     index("materials_original_file_idx").on(t.originalFileId),
     index("materials_processed_file_idx").on(t.processedFileId),
@@ -436,7 +459,7 @@ export const articles = pgTable(
     title: text().notNull(),
     summary: text().notNull().default(""),
     body: text().notNull().default(""),
-    category: articleCategory().notNull().default("knowledge"),
+    categoryId: uuid().references(() => contentCategories.id, { onDelete: "set null" }),
     coverFileId: uuid().references(() => files.id, { onDelete: "set null" }),
     source: text().notNull().default(""),
     contentUpdatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -450,7 +473,7 @@ export const articles = pgTable(
   (t) => [
     index("articles_status_published_idx").on(t.status, t.publishedAt),
     index("articles_pinned_idx").on(t.isPinned),
-    index("articles_category_status_idx").on(t.category, t.status),
+    index("articles_category_id_idx").on(t.categoryId, t.status),
     index("articles_author_idx").on(t.authorId),
     index("articles_cover_file_idx").on(t.coverFileId),
     index("articles_deleted_idx").on(t.deletedAt),
@@ -617,11 +640,10 @@ export const settings = pgTable("settings", {
 export type UserRole = (typeof userRole.enumValues)[number];
 export type UserStatus = (typeof userStatus.enumValues)[number];
 export type CapcutTemplateStatus = (typeof capcutTemplateStatus.enumValues)[number];
+export type CategoryScope = (typeof categoryScope.enumValues)[number];
 export type ContentStatus = (typeof contentStatus.enumValues)[number];
 export type GuideVideoKind = (typeof guideVideoKind.enumValues)[number];
 export type MaterialFitMode = (typeof materialFitMode.enumValues)[number];
-export type MaterialCategory = (typeof materialCategory.enumValues)[number];
-export type ArticleCategory = (typeof articleCategory.enumValues)[number];
 export type ReportTargetType = (typeof reportTargetType.enumValues)[number];
 export type ReportStatus = (typeof reportStatus.enumValues)[number];
 export type MemberApplicationStatus = (typeof memberApplicationStatus.enumValues)[number];

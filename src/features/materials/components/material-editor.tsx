@@ -17,13 +17,9 @@ import {
   setMaterialsCategoryAction,
   updateMaterialAction,
 } from "../actions";
-import {
-  MATERIAL_CATEGORY_LABEL,
-  MATERIAL_STATUS_LABEL,
-  materialUpdateSchema,
-  type MaterialCategory,
-} from "../schemas";
-import { CategoryPicker } from "./category-picker";
+import { categoryLabel } from "@/lib/categories";
+import { MATERIAL_STATUS_LABEL, materialUpdateSchema } from "../schemas";
+import { CategoryPicker, useMaterialCategories } from "./category-picker";
 
 type Status = "draft" | "published" | "hidden";
 
@@ -35,7 +31,7 @@ export function MaterialEditor({
   material: {
     id: string;
     status: Status;
-    category: MaterialCategory;
+    categoryId: string | null;
     isPinned: boolean;
     processedFileId: string;
     processedName: string | null;
@@ -51,7 +47,8 @@ export function MaterialEditor({
   const [deleting, setDeleting] = useState(false);
   const [status, setStatus] = useState<Status>(material.status);
   const [pinned, setPinned] = useState(material.isPinned);
-  const [category, setCategory] = useState<MaterialCategory>(material.category);
+  const [categoryId, setCategoryId] = useState<string | null>(material.categoryId);
+  const { categories } = useMaterialCategories();
   const form = useForm<Values>({
     resolver: zodResolver(materialUpdateSchema.omit({ id: true })) as Resolver<Values>,
     defaultValues: material.values,
@@ -90,13 +87,13 @@ export function MaterialEditor({
     } else toast.error(result.error.message);
   }
 
-  async function changeCategory(next: MaterialCategory) {
-    if (next === category || busy !== null) return;
-    const result = await run("category", () => setMaterialsCategoryAction({ ids: [material.id], category: next }));
+  async function changeCategory(next: string | null) {
+    if (next === categoryId || busy !== null) return;
+    const result = await run("category", () => setMaterialsCategoryAction({ ids: [material.id], categoryId: next }));
     if (!result) return;
     if (result.ok) {
-      setCategory(next);
-      toast.success(`Đã chuyển sang ${MATERIAL_CATEGORY_LABEL[next]}.`);
+      setCategoryId(next);
+      toast.success(`Đã chuyển sang "${categoryLabel(categories, next)}".`);
     } else toast.error(result.error.message);
   }
 
@@ -185,10 +182,13 @@ export function MaterialEditor({
           ) : null}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-medium text-ink">Loại ảnh</p>
-            <CategoryPicker value={category} onChange={(next) => void changeCategory(next)} className="max-w-xs" />
-          </div>
+          <CategoryPicker
+            id="material-category"
+            value={categoryId}
+            disabled={busy !== null}
+            onChange={(next) => void changeCategory(next)}
+            className="max-w-xs"
+          />
           <div>
             <Label htmlFor="title">Tên ảnh</Label>
             <Input
