@@ -74,8 +74,13 @@ Khác các nguồn TikTok (web tự đi lấy), nguồn này do **tool bên ngo�
 - Thân: `{ source: "capcut-app", items: [{ templateId, title, author, coverUrl, useCount, viewCount, postedAt }] }`, tối đa 100 mục, kiểm bằng Zod. URL lưu dạng chuẩn `https://www.capcut.com/template-detail/{templateId}` (khóa không trùng).
 - Đi chung đường upsert + `trend_snapshots` + `trend_runs` với bộ quét. Mẫu mới vào thẳng `published`; mẫu đã có chỉ cập nhật số liệu, trạng thái giữ nguyên (admin ẩn rồi thì vẫn ẩn).
 - Điểm nóng lần đầu (chưa có ảnh chụp trước): tính theo lượt dùng/giờ kể từ ngày đăng mẫu (`postedAt`); các lần sau tính như mục 3.1.
-- Video xem trước: link video của CapCut hết hạn sau vài ngày nên **không lưu**. `GET /api/trends/{id}/video` (cần đăng nhập, quyền `trend:read`) đọc lại trang mẫu lấy `templateDetail.videoUrl` mới rồi chuyển hướng 302; nhớ trong bộ nhớ 1 giờ. Chỉ chuyển hướng tới `https` trên `capcutvod.com`/`capcut.com`.
+- Video (có tiếng) cho mọi thẻ Edit CapCut: link video của CapCut và TikTok đều hết hạn nên **không lưu**. `GET /api/trends/{id}/video` (cần đăng nhập, quyền `trend:read`, trend đã đăng) lấy link mới rồi chuyển hướng 302; nhớ trong bộ nhớ 1 giờ.
+  - Mẫu CapCut: đọc lại trang mẫu lấy `templateDetail.videoUrl`; chỉ chấp nhận `https` trên `capcutvod.com`/`capcut.com`.
+  - Video TikTok: hỏi provider tải TikTok (mục 3.2) lấy MP4 không logo; chỉ chấp nhận host media đã cho phép (`isAllowedMediaUrl`).
+  - `?download=1`: server tự tải file (theo dõi từng lần chuyển hướng, kiểm lại host) và trả về `Content-Disposition: attachment` tên `<tiêu đề>.mp4` — nút **Tải video** trên thẻ.
+  - Trình duyệt chỉ nạp video khi member bấm phát (`preload="none"`).
 - Mã đọc trang mẫu CapCut dùng chung với M11 nằm ở `src/lib/capcut*.ts` (trước ở `features/templates`).
+- Provider tải TikTok dùng chung với M5 nằm ở `src/lib/tiktok-provider.ts` (trước ở `features/downloader/provider.ts`).
 
 ### 3.2 Tải TikTok không logo (provider — đổi nguồn bằng biến môi trường)
 

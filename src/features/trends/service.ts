@@ -7,7 +7,8 @@ import { AppError } from "@/lib/errors";
 import { startOfTodayInVietnam } from "@/lib/format";
 import { notifyActiveMembers } from "@/lib/notify";
 import { emit } from "@/lib/realtime";
-import { normalizeTikTokUrl } from "@/lib/tiktok-link";
+import { isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
+import { resolveCached } from "@/lib/tiktok-provider";
 import { heatScore } from "./heat";
 import { fetchOembed } from "./oembed";
 import { fetchTemplate } from "@/lib/capcut";
@@ -394,29 +395,80 @@ export async function ingestCapcutAppTrends(items: PushedTemplate[], now: Date =
   return { found: outcome.found, created: outcome.created };
 }
 
-/** Fresh preview video for a CapCut trend. CapCut signs these links for a few days, so they are never stored. */
-const videoCache = new Map<string, { url: string | null; expiresAt: number }>();
+type TrendVideo = { url: string; title: string; isAllowed: (url: string) => boolean };
+
+const videoCache = new Map<string, { video: TrendVideo | null; expiresAt: number }>();
 const VIDEO_CACHE_MS = 60 * 60 * 1000;
 const VIDEO_CACHE_MAX = 500;
+const VIDEO_FETCH_TIMEOUT_MS = 60_000;
+const VIDEO_MAX_REDIRECTS = 4;
 
-export async function getTrendVideoUrl(trendId: string): Promise<string | null> {
+/**
+ * A fresh, playable MP4 (with sound) for a published Edit CapCut trend: the CapCut template preview,
+ * or the watermark-free TikTok video. Both kinds of link expire, so they are looked up on demand and
+ * kept for 1 hour (docs/04-architecture.md §3.1.1). Returns null when the source has no video.
+ */
+export async function getTrendVideo(trendId: string): Promise<TrendVideo | null> {
   const cached = videoCache.get(trendId);
-  if (cached && cached.expiresAt > Date.now()) return cached.url;
+  if (cached && cached.expiresAt > Date.now()) return cached.video;
 
   const [row] = await db
-    .select({ url: trendItems.url, status: trendItems.status })
+    .select({ url: trendItems.url, title: trendItems.title, status: trendItems.status, type: trendItems.type })
     .from(trendItems)
     .where(eq(trendItems.id, trendId))
     .limit(1);
-  if (!row || row.status !== "published") throw new AppError("NOT_FOUND");
-  const parsed = parseCapcutLink(row.url);
-  if (!parsed || parsed.kind !== "template") throw new AppError("NOT_FOUND");
+  if (!row || row.status !== "published" || row.type !== "capcut_edit") throw new AppError("NOT_FOUND");
 
-  const page = await fetchTemplate(parsed.id);
-  const url = page?.videoUrl && isCapcutVideoUrl(page.videoUrl) ? page.videoUrl : null;
+  let video: TrendVideo | null = null;
+  const template = parseCapcutLink(row.url);
+  const tiktokUrl = template ? null : normalizeTikTokUrl(row.url);
+  if (template?.kind === "template") {
+    const page = await fetchTemplate(template.id);
+    if (page?.videoUrl && isCapcutVideoUrl(page.videoUrl)) {
+      video = { url: page.videoUrl, title: row.title, isAllowed: isCapcutVideoUrl };
+    }
+  } else if (tiktokUrl) {
+    const info = await resolveCached(tiktokUrl);
+    if (info.video && isAllowedMediaUrl(info.video)) {
+      video = { url: info.video, title: row.title || info.title, isAllowed: isAllowedMediaUrl };
+    }
+  } else {
+    throw new AppError("NOT_FOUND");
+  }
+
   if (videoCache.size >= VIDEO_CACHE_MAX) videoCache.clear();
-  videoCache.set(trendId, { url, expiresAt: Date.now() + VIDEO_CACHE_MS });
-  return url;
+  videoCache.set(trendId, { video, expiresAt: Date.now() + VIDEO_CACHE_MS });
+  return video;
+}
+
+/**
+ * Fetches the trend video on the server so the member gets a real file download.
+ * Redirects are followed by hand and every hop is re-checked against the source's allow-list (SSRF).
+ */
+export async function fetchTrendVideoFile(video: TrendVideo): Promise<Response> {
+  let current = video.url;
+  for (let hop = 0; hop <= VIDEO_MAX_REDIRECTS; hop += 1) {
+    if (!video.isAllowed(current)) throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
+    let response: Response;
+    try {
+      response = await fetch(current, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; QPTeam/1.0)" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(VIDEO_FETCH_TIMEOUT_MS),
+      });
+    } catch {
+      throw new AppError("UPSTREAM_ERROR");
+    }
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) throw new AppError("UPSTREAM_ERROR");
+      current = new URL(location, current).toString();
+      continue;
+    }
+    if (!response.ok || !response.body) throw new AppError("UPSTREAM_ERROR");
+    return response;
+  }
+  throw new AppError("UPSTREAM_ERROR", "Nguồn chuyển hướng quá nhiều lần.");
 }
 
 export async function listRecentRuns(limit = 20) {

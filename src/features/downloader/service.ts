@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { downloads, users, type downloadKind } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import { buildFileName, isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
-import { resolveCached, type MediaInfo } from "./provider";
+import { resolveCached, type MediaInfo } from "@/lib/tiktok-provider";
 import { buildZip, type ZipEntry } from "./zip";
 
 export type Kind = (typeof downloadKind.enumValues)[number];

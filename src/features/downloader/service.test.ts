@@ -5,9 +5,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({
   db: { insert: () => ({ values: async () => undefined }) },
 }));
-vi.mock("./provider", () => ({ resolveCached: vi.fn() }));
+vi.mock("@/lib/tiktok-provider", () => ({ resolveCached: vi.fn() }));
 
-import { resolveCached } from "./provider";
+import { resolveCached } from "@/lib/tiktok-provider";
 import { buildImagesZip } from "./service";
 import { AppError } from "@/lib/errors";
 
