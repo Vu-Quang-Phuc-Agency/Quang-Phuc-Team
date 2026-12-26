@@ -23,7 +23,7 @@ import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { DateTimeline } from "@/components/ui/date-timeline";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { QueryError } from "@/components/ui/query-error";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,7 +38,7 @@ import { TrendVideo } from "./trend-video";
 import { useTrendCategories } from "./use-trend-categories";
 
 type Tab = "capcut_edit" | "sound" | "saved";
-type Range = "today" | "week";
+type Range = "all" | "today" | "week";
 
 const TABS = [
   { value: "capcut_edit", label: "Edit CapCut" },
@@ -46,9 +46,11 @@ const TABS = [
   { value: "saved", label: "Đã lưu" },
 ] as const satisfies readonly { value: Tab; label: string }[];
 
+// Optional time filter; by default every published trend shows (docs/01-scope.md §12.2).
 const RANGES = [
+  { value: "all", label: "Mọi lúc" },
   { value: "today", label: "Hôm nay" },
-  { value: "week", label: "7 ngày" },
+  { value: "week", label: "7 ngày qua" },
 ] as const satisfies readonly { value: Range; label: string }[];
 
 const publishedAtOf = (trend: { publishedAt: Date | null }) => trend.publishedAt;
@@ -56,7 +58,7 @@ const publishedAtOf = (trend: { publishedAt: Date | null }) => trend.publishedAt
 export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [range, setRange] = useState<Range>("today");
+  const [range, setRange] = useState<Range>("all");
   const [q, setQ] = useState("");
   const [category, setCategory] = useState<CategoryFilter>("all");
   const categories = useTrendCategories();
@@ -120,17 +122,26 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
           ) : null}
         </div>
         <SegmentedControl options={TABS} value={tab} onChange={setTab} label="Loại trend" />
+        {tab !== "saved" ? (
+          <div className="flex items-center gap-2">
+            <label htmlFor="trend-range" className="shrink-0 text-sm font-semibold text-ink">
+              Thời gian
+            </label>
+            <Select
+              id="trend-range"
+              value={range}
+              onChange={(event) => setRange(event.target.value as Range)}
+              className="h-11 min-w-0 flex-1 sm:max-w-56"
+            >
+              {RANGES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        ) : null}
       </div>
-
-      {tab !== "saved" ? (
-        <div role="group" aria-label="Khoảng thời gian" className="flex gap-2">
-          {RANGES.map((r) => (
-            <Chip key={r.value} active={range === r.value} onClick={() => setRange(r.value)}>
-              {r.label}
-            </Chip>
-          ))}
-        </div>
-      ) : null}
 
       {categoryOptions.length > 2 ? (
         <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
@@ -159,7 +170,11 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                 ? `Không có trend nào khớp “${q.trim()}”.`
                 : tab === "saved"
                   ? "Bạn chưa lưu trend nào."
-                  : "Chưa có trend nào trong khoảng thời gian này."
+                  : range === "today"
+                    ? "Hôm nay chưa có trend mới. Chọn Thời gian: Mọi lúc để xem tất cả."
+                    : range === "week"
+                      ? "7 ngày qua chưa có trend mới. Chọn Thời gian: Mọi lúc để xem tất cả."
+                      : "Chưa có trend nào."
             }
           />
         </Card>

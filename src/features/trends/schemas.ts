@@ -33,7 +33,7 @@ export const emptySchema = z.object({});
 
 export const feedSchema = z.object({
   type: z.enum(["capcut_edit", "sound", "saved"]),
-  range: z.enum(["today", "week"]).default("today"),
+  range: z.enum(["all", "today", "week"]).default("all"),
 });
 
 export const queueSchema = z.object({ status: z.enum(["pending", "published", "rejected"]) });

@@ -166,15 +166,17 @@ export async function deleteTrend(actor: { id: string }, id: string) {
  * `newest` (the /trends timeline, docs/01-scope.md §12.2) sorts by publish date; `hot` (home page) by heat.
  */
 export async function listFeed(
-  input: { type: "capcut_edit" | "sound" | "saved"; range: "today" | "week" },
+  input: { type: "capcut_edit" | "sound" | "saved"; range: "all" | "today" | "week" },
   userId: string,
   limit = 100,
   order: "newest" | "hot" = "newest",
 ) {
   const take = Math.min(Math.max(limit, 1), 100);
-  const since = input.range === "today" ? startOfTodayInVietnam() : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const shownAt = sql<Date>`coalesce(${trendItems.publishedAt}, ${trendItems.firstSeenAt})`;
-  const conditions = [eq(trendItems.status, "published"), gte(shownAt, since)];
+  const conditions = [eq(trendItems.status, "published")];
+  // "all" (default) has no date limit; the time filter is optional (docs/01-scope.md §12.2).
+  if (input.range === "today") conditions.push(gte(shownAt, startOfTodayInVietnam()));
+  if (input.range === "week") conditions.push(gte(shownAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)));
   if (input.type !== "saved") conditions.push(eq(trendItems.type, input.type));
   else
     conditions.push(

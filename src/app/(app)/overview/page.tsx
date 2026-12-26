@@ -51,8 +51,8 @@ function greeting(date = new Date()) {
 export default async function HomePage() {
   const user = await requireUser();
   const [capcut, sound] = await Promise.all([
-    listFeed({ type: "capcut_edit", range: "today" }, user.id, 3, "hot"),
-    listFeed({ type: "sound", range: "today" }, user.id, 3, "hot"),
+    listFeed({ type: "capcut_edit", range: "all" }, user.id, 3, "hot"),
+    listFeed({ type: "sound", range: "all" }, user.id, 3, "hot"),
   ]);
   const hot = [...capcut, ...sound].sort((a, b) => b.heatScore - a.heatScore).slice(0, 3);
 
@@ -116,7 +116,7 @@ export default async function HomePage() {
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
           <div className="flex items-center gap-2">
             <TrendingUp className="size-4 text-muted" aria-hidden />
-            <h2 className="text-sm font-semibold">Trend nóng hôm nay</h2>
+            <h2 className="text-sm font-semibold">Trend nóng</h2>
           </div>
           <Link
             href="/trends"
@@ -126,7 +126,7 @@ export default async function HomePage() {
           </Link>
         </div>
         {hot.length === 0 ? (
-          <EmptyState icon={TrendingUp} text="Hôm nay chưa có trend nào được duyệt." />
+          <EmptyState icon={TrendingUp} text="Chưa có trend nào được duyệt." />
         ) : (
           <ul className="divide-y divide-line">
             {hot.map((trend) => (
