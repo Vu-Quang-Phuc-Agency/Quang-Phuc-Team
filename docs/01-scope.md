@@ -4,7 +4,7 @@
 > Bổ sung 2026-12-02: **Giao việc & duyệt video** (M6) vào giai đoạn 2 — không phải MVP 6 sprint.
 > Cập nhật 2026-12-25: **đã bỏ hoàn toàn** M6 (giao việc, duyệt video, việc của tôi, thông báo việc, bảng `video_tasks`). Xem mục 11.
 > Cập nhật 2026-12-26: M4 thêm nguồn **Mẫu CapCut từ app** (tool quét app đẩy lên, đăng thẳng, phát video xem trước). Xem M4.
-> Cập nhật 2026-12-26 (3): nút **Quét ngay** tách thành **Quét TikTok** (bộ quét cũ) và **Quét CapCut** (ra lệnh cho trạm quét trên máy có BlueStacks quét ~20 mẫu). Xem M4.
+> Cập nhật 2026-12-26 (3): nút **Quét ngay** tách thành **Quét TikTok** (bộ quét cũ) và **Quét CapCut** (ra lệnh cho trạm quét trên máy có BlueStacks quét ~10 mẫu). Xem M4.
 > Cập nhật 2026-12-26 (2): thẻ Edit CapCut **bấm mới phát, có tiếng**, nút **Tải video** thay nút Mở mẫu, bỏ @tác giả trên thẻ. Xem M4.
 
 ## 1. Định nghĩa sản phẩm (1 câu)
@@ -80,7 +80,7 @@ Cách hoạt động:
   - Nút **Quét CapCut** ở `/admin/trends` (cập nhật 2026-12-26): web không tự với tới máy chạy BlueStacks, nên trên máy đó chạy **trạm quét** (`capcut_agent.py`, bấm đúp file để bật, không tự chạy cùng Windows). Trạm cứ vài giây báo cho web tình trạng BlueStacks/CapCut và hỏi có lệnh quét không.
     - Bấm nút khi trạm chưa bật, hoặc BlueStacks chưa mở → web **báo ngay** lý do, không quét.
     - BlueStacks đã mở mà CapCut chưa mở → trạm **tự mở CapCut** rồi quét.
-    - Sẵn sàng → trạm quét **~20 mẫu** tab For you, đẩy lên như trên; admin thấy trạng thái đang quét / xong (số mẫu mới) / lỗi.
+    - Sẵn sàng → trạm quét **~10 mẫu** tab For you, đẩy lên như trên; admin thấy trạng thái đang quét / xong (số mẫu mới) / lỗi.
     - Mỗi lúc chỉ một lượt quét CapCut.
   - Thẻ video (Edit CapCut, cả mẫu từ app lẫn video TikTok) **chỉ phát khi bấm**, **có tiếng**, trên điện thoại và laptop như nhau. Bấm lại để dừng; bấm thẻ khác thì thẻ đang phát dừng (mỗi lúc chỉ một video); lướt khỏi màn hình thì dừng. Không tự phát.
   - Thẻ chỉ hiện **tiêu đề** và **lượt dùng** (mẫu CapCut) hoặc thời gian phát hiện (video TikTok, không có lượt dùng); **không hiện @tác giả**.

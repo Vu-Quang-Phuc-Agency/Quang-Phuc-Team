@@ -83,9 +83,9 @@ Khác các nguồn TikTok (web tự đi lấy), nguồn này do **tool bên ngo�
 - **Trạm quét & nút Quét CapCut** (2026-12-26): web (VPS) không gọi được vào máy chạy BlueStacks, nên máy đó **tự hỏi** web (pull), không mở cổng nào.
   - `POST /api/trends/agent/poll` (cùng khóa Bearer `TREND_INGEST_TOKEN`, 404 khi chưa đặt): trạm gửi `{ bluestacks, capcut, busy }` mỗi ~5 giây; web trả `{ job: { id, limit } | null }`. Lệnh đang chờ được giao đúng một lần rồi chuyển `running`.
   - `POST /api/trends/agent/jobs/{id}`: trạm báo `{ ok, message, created }` khi quét xong hoặc lỗi.
-  - Server Action `requestCapcutScanAction` (quyền `trend:approve`): trạm im quá 20 giây → báo "Trạm quét chưa bật"; BlueStacks chưa mở → báo; đang có lượt quét → báo; còn lại xếp lệnh `limit = 20`. Lệnh không được nhận sau 60 giây, hoặc chạy quá 15 phút, tự chuyển lỗi.
+  - Server Action `requestCapcutScanAction` (quyền `trend:approve`): trạm im quá 20 giây → báo "Trạm quét chưa bật"; BlueStacks chưa mở → báo; đang có lượt quét → báo; còn lại xếp lệnh `limit = 10`. Lệnh không được nhận sau 60 giây, hoặc chạy quá 10 phút, tự chuyển lỗi. Trạm báo đã rảnh (`busy = false`) mà lệnh vẫn đang chạy quá 15 giây thì nghĩa là kết quả bị mất (thường do máy quét mất mạng): web báo lỗi ngay, không chờ hết giờ.
   - Trạng thái trạm và lệnh giữ **trong bộ nhớ** của tiến trình web (một tiến trình, không cần bảng mới): web khởi động lại thì mất lệnh đang dở, trạm báo lại sau ~5 giây. Kết quả quét vẫn ghi `trend_runs` qua ingest.
-  - Trạm (`D:\Tool CapCut\capcut_agent.py`): kiểm BlueStacks bằng `adb devices`, CapCut bằng `pidof`; chưa mở CapCut thì `monkey` mở app; quét bằng `capcut_app_scan.py --limit 20 --push`.
+  - Trạm (`D:\Tool CapCut\capcut_agent.py`): kiểm BlueStacks bằng `adb devices`, CapCut bằng `pidof`; chưa mở CapCut thì `monkey` mở app; quét bằng `capcut_app_scan.py --limit 10 --push`. Mất mạng khi đẩy kết quả thì thử lại tối đa 3 lần; kết quả chưa báo được về web thì giữ lại và gửi lại ở các lượt hỏi sau (vẫn báo `busy`). Nhật ký trạm ghi thêm vào `capcut_agent.log`.
 - Provider tải TikTok dùng chung với M5 nằm ở `src/lib/tiktok-provider.ts` (trước ở `features/downloader/provider.ts`).
 
 ### 3.2 Tải TikTok không logo (provider — đổi nguồn bằng biến môi trường)
