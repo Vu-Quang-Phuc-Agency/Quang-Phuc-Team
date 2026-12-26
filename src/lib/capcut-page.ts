@@ -5,6 +5,8 @@ export type CapcutTemplatePage = {
   title: string;
   description: string;
   coverUrl: string | null;
+  /** Signed preview video; CapCut expires it after a few days, so never store it. */
+  videoUrl: string | null;
   usageCount: number;
   likeCount: number;
   publishedAt: Date | null;
@@ -27,6 +29,7 @@ const pageSchema = z.object({
         title: z.string().nullish(),
         desc: z.string().nullish(),
         coverUrl: httpsUrl,
+        videoUrl: httpsUrl,
         usageAmount: z.number().int().nonnegative().max(2_147_483_647),
         likeAmount: z.number().int().nonnegative().max(2_147_483_647),
         createTime: z.number().int().positive().nullish(),
@@ -60,6 +63,7 @@ export function parseTemplatePage(html: string, templateId: string): CapcutTempl
     title: (detail.title ?? "").trim().slice(0, 200),
     description: detail.desc ?? "",
     coverUrl: detail.coverUrl,
+    videoUrl: detail.videoUrl,
     usageCount: detail.usageAmount,
     likeCount: detail.likeAmount,
     publishedAt: detail.createTime ? new Date(detail.createTime * 1000) : null,

@@ -11,7 +11,7 @@ import { formatNumber } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { cn } from "@/lib/utils";
 import { getRankingAction } from "../actions";
-import { TEAM_TAG } from "../links";
+import { TEAM_TAG } from "@/lib/capcut-links";
 
 export function Ranking({ myId }: { myId: string }) {
   const query = useQuery({

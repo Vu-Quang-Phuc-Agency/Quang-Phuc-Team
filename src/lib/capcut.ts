@@ -1,7 +1,7 @@
 import "server-only";
 import { AppError } from "@/lib/errors";
-import { isCapcutUrl, templateIdFromUrl, templateUrl, type CapcutLink } from "./links";
-import { parseTemplatePage, type CapcutTemplatePage } from "./parse-page";
+import { isCapcutUrl, templateIdFromUrl, templateUrl, type CapcutLink } from "./capcut-links";
+import { parseTemplatePage, type CapcutTemplatePage } from "./capcut-page";
 
 const HEADERS = {
   "User-Agent": "Mozilla/5.0 (compatible; TeamTemplateSync/1.0)",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTemplatePage } from "./parse-page";
+import { parseTemplatePage } from "./capcut-page";
 
 const ID = "7713281284424027393";
 
@@ -50,5 +50,13 @@ describe("parseTemplatePage", () => {
 
   it("ignores image links that are not https", () => {
     expect(parseTemplatePage(page({ coverUrl: "javascript:alert(1)" }), ID)?.coverUrl).toBeNull();
+  });
+
+  it("reads the preview video only when it is https", () => {
+    expect(parseTemplatePage(page(), ID)?.videoUrl).toBeNull();
+    expect(parseTemplatePage(page({ videoUrl: "https://v16-vod.capcutvod.com/a/b/video/" }), ID)?.videoUrl).toBe(
+      "https://v16-vod.capcutvod.com/a/b/video/",
+    );
+    expect(parseTemplatePage(page({ videoUrl: "http://v16-vod.capcutvod.com/a" }), ID)?.videoUrl).toBeNull();
   });
 });

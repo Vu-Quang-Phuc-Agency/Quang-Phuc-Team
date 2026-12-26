@@ -115,6 +115,17 @@ Không chạy worker nền và không dùng cron. Admin vào `/admin/trends`, b�
 
 Đã bật 4 nguồn quét miễn phí (`src/features/trends/sources.ts`): TikTok VN hashtag chiến dịch Pioneer Template (`pioneertemplate`, `capcutpioneer`, `capcutvietnam`, `capcut`). Mỗi video phải có đủ `#pioneertemplate #capcut #capcutpioneer`, `region = VN`, trong 30 ngày gần nhất và luôn vào hàng chờ duyệt.
 
+### 6.1 Mẫu CapCut từ app (tool đẩy lên)
+
+1. Tạo khóa: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+2. Thêm `TREND_INGEST_TOKEN=<khóa>` vào `C:\qpteam\.env.production` trên VPS (và `deploy/.env.production` trên máy deploy) rồi deploy lại. Không có biến này thì API nhận trend tắt hẳn.
+3. Trên máy chạy BlueStacks, đặt cùng khóa vào biến môi trường rồi chạy tool:
+   ```powershell
+   $env:QPTEAM_INGEST_TOKEN = "<khóa>"
+   python capcut_app_scan.py --limit 30 --push https://vuquangphuc.com
+   ```
+   Mẫu mới hiện ngay ở tab **Edit CapCut** của `/trends`.
+
 ## 7. Tên miền riêng (sau này)
 
 1. Mua tên miền (tại một nhà cung cấp tên miền Việt Nam, hoặc Cloudflare Registrar).

@@ -10,7 +10,10 @@ import { emit } from "@/lib/realtime";
 import { normalizeTikTokUrl } from "@/lib/tiktok-link";
 import { heatScore } from "./heat";
 import { fetchOembed } from "./oembed";
-import { TREND_SOURCES, type TrendSource } from "./sources";
+import { fetchTemplate } from "@/lib/capcut";
+import { isCapcutVideoUrl, parseCapcutLink, templateUrl } from "@/lib/capcut-links";
+import { CAPCUT_APP_SOURCE, type PushedTemplate } from "./schemas";
+import { TREND_SOURCES, type RawTrend, type TrendSource } from "./sources";
 
 type TrendType = "capcut_edit" | "sound";
 
@@ -140,6 +143,8 @@ export async function listFeed(
       author: trendItems.author,
       coverUrl: trendItems.coverUrl,
       soundName: trendItems.soundName,
+      source: trendItems.source,
+      useCount: trendItems.useCount,
       heatScore: trendItems.heatScore,
       isPinned: trendItems.isPinned,
       firstSeenAt: trendItems.firstSeenAt,
@@ -189,142 +194,229 @@ export async function toggleSavedTrend(userId: string, trendId: string) {
   return { saved: true };
 }
 
+type UpsertResult = { found: number; created: number };
+
+/** Snapshots closer than this keep the previous heat score (docs/04-architecture.md §3.1). */
+const MIN_HEAT_GAP_HOURS = 1;
+
 /**
- * Admin-triggered scan. For each enabled source: record a run, upsert items by URL,
- * store a snapshot, and recompute heat from the previous snapshot.
- * Items from automatic sources always start as pending for admin review.
+ * Shared by the scan and pushed sources: upsert items by URL, store a snapshot,
+ * and recompute heat from the previous snapshot. New items start as `pending`
+ * unless `publish` is set (the CapCut app source, docs/04-architecture.md §3.1.1).
+ * Existing items keep their status: an item an admin hid stays hidden.
+ */
+async function upsertTrends(sourceName: string, items: RawTrend[], now: Date, publish: boolean): Promise<UpsertResult> {
+  const urls = items.map((item) => item.url);
+
+  const existingRows = urls.length ? await db.select().from(trendItems).where(inArray(trendItems.url, urls)) : [];
+  const existingByUrl = new Map(existingRows.map((row) => [row.url, row]));
+  const newItems = items.filter((item) => !existingByUrl.has(item.url));
+
+  const inserted = newItems.length
+    ? await db
+        .insert(trendItems)
+        .values(
+          newItems.map((item) => ({
+            type: item.type,
+            source: sourceName,
+            url: item.url,
+            title: item.title,
+            author: item.author,
+            coverUrl: item.coverUrl,
+            soundName: item.soundName,
+            viewCount: item.viewCount,
+            useCount: item.useCount,
+            firstSeenAt: now,
+            status: publish ? ("published" as const) : ("pending" as const),
+            publishedAt: publish ? now : null,
+          })),
+        )
+        .onConflictDoNothing()
+        .returning({ id: trendItems.id, url: trendItems.url })
+    : [];
+
+  const idByUrl = new Map(existingRows.map((row) => [row.url, row.id]));
+  for (const row of inserted) idByUrl.set(row.url, row.id);
+  const missingUrls = urls.filter((url) => !idByUrl.has(url));
+  if (missingUrls.length > 0) {
+    const rows = await db
+      .select({ id: trendItems.id, url: trendItems.url })
+      .from(trendItems)
+      .where(inArray(trendItems.url, missingUrls));
+    for (const row of rows) idByUrl.set(row.url, row.id);
+  }
+
+  const trendIds = [...new Set(idByUrl.values())];
+  // DISTINCT ON fetches only the latest snapshot per trend instead of the whole history.
+  const previousRows = trendIds.length
+    ? await db
+        .selectDistinctOn([trendSnapshots.trendId], {
+          trendId: trendSnapshots.trendId,
+          viewCount: trendSnapshots.viewCount,
+          useCount: trendSnapshots.useCount,
+          capturedAt: trendSnapshots.capturedAt,
+        })
+        .from(trendSnapshots)
+        .where(inArray(trendSnapshots.trendId, trendIds))
+        .orderBy(trendSnapshots.trendId, desc(trendSnapshots.capturedAt))
+    : [];
+  const previousByTrend = new Map(
+    previousRows.map((row) => [
+      row.trendId,
+      { viewCount: row.viewCount, useCount: row.useCount, capturedAt: row.capturedAt },
+    ]),
+  );
+
+  const snapshots: { trendId: string; viewCount: number | null; useCount: number | null; capturedAt: Date }[] = [];
+  const updates: { trendId: string; values: Partial<typeof trendItems.$inferInsert> }[] = [];
+  for (const item of items) {
+    const trendId = idByUrl.get(item.url);
+    if (!trendId) continue;
+    const existing = existingByUrl.get(item.url);
+    const previous = previousByTrend.get(trendId);
+    const firstSeen = existing?.firstSeenAt ?? now;
+    const current = item.viewCount ?? item.useCount;
+    const hoursBetween = previous ? (now.getTime() - previous.capturedAt.getTime()) / 3_600_000 : 0;
+    let score: number;
+    if (existing && previous && hoursBetween < MIN_HEAT_GAP_HOURS) {
+      // Two readings minutes apart say nothing about growth: keep the last score instead of dropping to 0.
+      score = existing.heatScore;
+    } else if (!previous && item.postedAt && item.postedAt < now) {
+      // No earlier snapshot yet: treat the upstream post time as a zero reading.
+      const hoursSincePosted = (now.getTime() - item.postedAt.getTime()) / 3_600_000;
+      score = heatScore({
+        previousViews: 0,
+        currentViews: item.useCount ?? current,
+        hoursBetween: hoursSincePosted,
+        hoursSinceFirstSeen: hoursSincePosted,
+      });
+    } else {
+      score = heatScore({
+        previousViews: previous?.viewCount ?? previous?.useCount ?? null,
+        currentViews: current,
+        hoursBetween,
+        hoursSinceFirstSeen: (now.getTime() - firstSeen.getTime()) / 3_600_000,
+      });
+    }
+    snapshots.push({ trendId, viewCount: item.viewCount, useCount: item.useCount, capturedAt: now });
+    updates.push({
+      trendId,
+      values: existing
+        ? {
+            viewCount: item.viewCount,
+            useCount: item.useCount,
+            title: item.title || existing.title,
+            coverUrl: item.coverUrl ?? existing.coverUrl,
+            heatScore: score,
+            updatedAt: now,
+          }
+        : { heatScore: score },
+    });
+  }
+
+  // One transaction per source: a failure never leaves snapshots without their item updates.
+  await db.transaction(async (tx) => {
+    if (snapshots.length > 0) await tx.insert(trendSnapshots).values(snapshots);
+    await Promise.all(
+      updates.map((update) => tx.update(trendItems).set(update.values).where(eq(trendItems.id, update.trendId))),
+    );
+  });
+
+  return { found: items.length, created: inserted.length };
+}
+
+/** Records a run around one source so admins can see which source is failing. */
+async function recordRun(sourceName: string, now: Date, task: () => Promise<UpsertResult>) {
+  const [run] = await db
+    .insert(trendRuns)
+    .values({ source: sourceName, startedAt: now })
+    .returning({ id: trendRuns.id });
+  try {
+    const result = await task();
+    await db
+      .update(trendRuns)
+      .set({ ok: true, finishedAt: new Date(), foundCount: result.found, newCount: result.created })
+      .where(eq(trendRuns.id, run.id));
+    return { source: sourceName, ok: true, ...result };
+  } catch (error) {
+    await db
+      .update(trendRuns)
+      .set({
+        ok: false,
+        finishedAt: new Date(),
+        error: error instanceof Error ? error.message.slice(0, 500) : "unknown",
+      })
+      .where(eq(trendRuns.id, run.id));
+    return { source: sourceName, ok: false, found: 0, created: 0, error };
+  }
+}
+
+/**
+ * Admin-triggered scan. Items from automatic sources always start as pending for admin review.
  */
 export async function runScan(now: Date = new Date()) {
-  const scanSource = async (source: TrendSource) => {
-    const [run] = await db
-      .insert(trendRuns)
-      .values({ source: source.name, startedAt: now })
-      .returning({ id: trendRuns.id });
-    try {
-      const items = await source.fetch();
-      const urls = items.map((item) => item.url);
-
-      const existingRows = urls.length ? await db.select().from(trendItems).where(inArray(trendItems.url, urls)) : [];
-      const existingByUrl = new Map(existingRows.map((row) => [row.url, row]));
-      const newItems = items.filter((item) => !existingByUrl.has(item.url));
-
-      const inserted = newItems.length
-        ? await db
-            .insert(trendItems)
-            .values(
-              newItems.map((item) => ({
-                type: item.type,
-                source: source.name,
-                url: item.url,
-                title: item.title,
-                author: item.author,
-                coverUrl: item.coverUrl,
-                soundName: item.soundName,
-                viewCount: item.viewCount,
-                useCount: item.useCount,
-                firstSeenAt: now,
-                status: "pending" as const,
-                publishedAt: null,
-              })),
-            )
-            .onConflictDoNothing()
-            .returning({ id: trendItems.id, url: trendItems.url })
-        : [];
-
-      const idByUrl = new Map(existingRows.map((row) => [row.url, row.id]));
-      for (const row of inserted) idByUrl.set(row.url, row.id);
-      const missingUrls = urls.filter((url) => !idByUrl.has(url));
-      if (missingUrls.length > 0) {
-        const rows = await db
-          .select({ id: trendItems.id, url: trendItems.url })
-          .from(trendItems)
-          .where(inArray(trendItems.url, missingUrls));
-        for (const row of rows) idByUrl.set(row.url, row.id);
-      }
-
-      const trendIds = [...new Set(idByUrl.values())];
-      // DISTINCT ON fetches only the latest snapshot per trend instead of the whole history.
-      const previousRows = trendIds.length
-        ? await db
-            .selectDistinctOn([trendSnapshots.trendId], {
-              trendId: trendSnapshots.trendId,
-              viewCount: trendSnapshots.viewCount,
-              useCount: trendSnapshots.useCount,
-              capturedAt: trendSnapshots.capturedAt,
-            })
-            .from(trendSnapshots)
-            .where(inArray(trendSnapshots.trendId, trendIds))
-            .orderBy(trendSnapshots.trendId, desc(trendSnapshots.capturedAt))
-        : [];
-      const previousByTrend = new Map(
-        previousRows.map((row) => [
-          row.trendId,
-          { viewCount: row.viewCount, useCount: row.useCount, capturedAt: row.capturedAt },
-        ]),
-      );
-
-      const snapshots: { trendId: string; viewCount: number | null; useCount: number | null; capturedAt: Date }[] = [];
-      const updates: { trendId: string; values: Partial<typeof trendItems.$inferInsert> }[] = [];
-      for (const item of items) {
-        const trendId = idByUrl.get(item.url);
-        if (!trendId) continue;
-        const existing = existingByUrl.get(item.url);
-        const previous = previousByTrend.get(trendId);
-        const hoursBetween = previous ? (now.getTime() - previous.capturedAt.getTime()) / 3_600_000 : 0;
-        const firstSeen = existing?.firstSeenAt ?? now;
-        const score = heatScore({
-          previousViews: previous?.viewCount ?? previous?.useCount ?? null,
-          currentViews: item.viewCount ?? item.useCount,
-          hoursBetween,
-          hoursSinceFirstSeen: (now.getTime() - firstSeen.getTime()) / 3_600_000,
-        });
-        snapshots.push({ trendId, viewCount: item.viewCount, useCount: item.useCount, capturedAt: now });
-        updates.push({
-          trendId,
-          values: existing
-            ? {
-                viewCount: item.viewCount,
-                useCount: item.useCount,
-                title: item.title || existing.title,
-                heatScore: score,
-                updatedAt: now,
-              }
-            : { heatScore: score },
-        });
-      }
-
-      // One transaction per source: a failure never leaves snapshots without their item updates.
-      await db.transaction(async (tx) => {
-        if (snapshots.length > 0) await tx.insert(trendSnapshots).values(snapshots);
-        await Promise.all(
-          updates.map((update) => tx.update(trendItems).set(update.values).where(eq(trendItems.id, update.trendId))),
-        );
-      });
-
-      const created = inserted.length;
-      await db
-        .update(trendRuns)
-        .set({ ok: true, finishedAt: new Date(), foundCount: items.length, newCount: created })
-        .where(eq(trendRuns.id, run.id));
-      return { result: { source: source.name, ok: true, found: items.length, created } };
-    } catch (error) {
-      await db
-        .update(trendRuns)
-        .set({
-          ok: false,
-          finishedAt: new Date(),
-          error: error instanceof Error ? error.message.slice(0, 500) : "unknown",
-        })
-        .where(eq(trendRuns.id, run.id));
-      return { result: { source: source.name, ok: false, found: 0, created: 0 } };
-    }
-  };
-
-  const outcomes = await Promise.all(TREND_SOURCES.map(scanSource));
-  const results = outcomes.map((outcome) => outcome.result);
+  const outcomes = await Promise.all(
+    TREND_SOURCES.map((source: TrendSource) =>
+      recordRun(source.name, now, async () => upsertTrends(source.name, await source.fetch(), now, false)),
+    ),
+  );
+  const results = outcomes.map(({ source, ok, found, created }) => ({ source, ok, found, created }));
 
   if (results.length > 0) await emit("trend.updated", {});
   return results;
+}
+
+/** CapCut templates pushed by the app scanner (docs/04-architecture.md §3.1.1). Published straight away. */
+export async function ingestCapcutAppTrends(items: PushedTemplate[], now: Date = new Date()) {
+  const raw: RawTrend[] = items.map((item) => ({
+    type: "capcut_edit",
+    url: templateUrl(item.templateId),
+    title: item.title,
+    author: item.author,
+    coverUrl: item.coverUrl,
+    soundName: null,
+    viewCount: item.viewCount,
+    useCount: item.useCount,
+    postedAt: item.postedAt,
+  }));
+  const outcome = await recordRun(CAPCUT_APP_SOURCE, now, () => upsertTrends(CAPCUT_APP_SOURCE, raw, now, true));
+  if (!outcome.ok) throw outcome.error instanceof Error ? outcome.error : new Error("Không lưu được trend.");
+
+  if (outcome.created > 0) {
+    await notifyActiveMembers({
+      type: "trend.published",
+      title: "Mẫu CapCut mới đang hot",
+      body: `Có ${outcome.created} mẫu CapCut mới trong mục Trend.`,
+      link: "/trends",
+    });
+  }
+  await emit("trend.updated", {});
+  return { found: outcome.found, created: outcome.created };
+}
+
+/** Fresh preview video for a CapCut trend. CapCut signs these links for a few days, so they are never stored. */
+const videoCache = new Map<string, { url: string | null; expiresAt: number }>();
+const VIDEO_CACHE_MS = 60 * 60 * 1000;
+const VIDEO_CACHE_MAX = 500;
+
+export async function getTrendVideoUrl(trendId: string): Promise<string | null> {
+  const cached = videoCache.get(trendId);
+  if (cached && cached.expiresAt > Date.now()) return cached.url;
+
+  const [row] = await db
+    .select({ url: trendItems.url, status: trendItems.status })
+    .from(trendItems)
+    .where(eq(trendItems.id, trendId))
+    .limit(1);
+  if (!row || row.status !== "published") throw new AppError("NOT_FOUND");
+  const parsed = parseCapcutLink(row.url);
+  if (!parsed || parsed.kind !== "template") throw new AppError("NOT_FOUND");
+
+  const page = await fetchTemplate(parsed.id);
+  const url = page?.videoUrl && isCapcutVideoUrl(page.videoUrl) ? page.videoUrl : null;
+  if (videoCache.size >= VIDEO_CACHE_MAX) videoCache.clear();
+  videoCache.set(trendId, { url, expiresAt: Date.now() + VIDEO_CACHE_MS });
+  return url;
 }
 
 export async function listRecentRuns(limit = 20) {

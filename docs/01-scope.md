@@ -3,6 +3,7 @@
 > Cập nhật: 2026-12-02 · Trạng thái: **Chốt v1** (các mục đánh dấu 🟡 là mặc định Claude đề xuất, chờ bạn xác nhận)
 > Bổ sung 2026-12-02: **Giao việc & duyệt video** (M6) vào giai đoạn 2 — không phải MVP 6 sprint.
 > Cập nhật 2026-12-25: **đã bỏ hoàn toàn** M6 (giao việc, duyệt video, việc của tôi, thông báo việc, bảng `video_tasks`). Xem mục 11.
+> Cập nhật 2026-12-26: M4 thêm nguồn **Mẫu CapCut từ app** (tool quét app đẩy lên, đăng thẳng, phát video xem trước). Xem M4.
 
 ## 1. Định nghĩa sản phẩm (1 câu)
 
@@ -72,7 +73,9 @@ Chỉ 2 loại trend:
 Cách hoạt động:
 
 - **Bộ quét** chạy khi admin bấm **Quét ngay**, lấy video TikTok VN thuộc chiến dịch Pioneer Template; bắt buộc có đủ `#pioneertemplate`, `#capcut`, `#capcutpioneer`, lọc `region = VN` và video trong 30 ngày gần nhất → chấm điểm "độ nóng" theo lượt xem → lưu vào hàng chờ.
-- 🟡 **Admin duyệt nhanh** trước khi hiện cho member (bấm ✅/❌) — tránh rác. Mọi trend quét tự động luôn vào hàng chờ, không tự đăng.
+- 🟡 **Admin duyệt nhanh** trước khi hiện cho member (bấm ✅/❌) — tránh rác. Mọi trend quét tự động luôn vào hàng chờ, không tự đăng — **trừ nguồn Mẫu CapCut từ app** bên dưới.
+- **Mẫu CapCut từ app** (cập nhật 2026-12-26): tool quét tab Mẫu của app CapCut (chạy trên máy của team, ngoài web) gửi danh sách mẫu lên web qua API có khóa bí mật. Mẫu thuộc loại **Edit CapCut**, nguồn `capcut-app`, **đăng thẳng** cho member (chủ dự án chọn), admin vẫn ẩn/ghim/xóa được ở `/admin/trends`. Mẫu đã có thì chỉ cập nhật số liệu, không đăng lại. Mỗi lần gửi có mẫu mới thì gửi **một** thông báo chung cho member.
+  - Thẻ mẫu **tự phát video xem trước** (tắt tiếng, lặp) khi lướt tới, lướt qua thì dừng; hiện lượt dùng; nút **Mở mẫu** mở trang mẫu trên CapCut.
 - Mỗi trend: video/sound, thumbnail, lượt xem hoặc lượt dùng, tốc độ tăng, ngày phát hiện, tag.
 - Member: xem feed trend hôm nay / tuần này, lọc theo loại, lưu trend; mở video TikTok hoặc tải video bằng M5.
 - Admin vẫn có nút **"Thêm trend thủ công"** bằng link — dự phòng khi nguồn tự động lỗi; có thể xóa hẳn trend khỏi hệ thống.

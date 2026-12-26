@@ -30,7 +30,9 @@ import { HOT_THRESHOLD } from "../heat";
 import { listTrendFeedAction, toggleSavedTrendAction } from "../actions";
 import { cn } from "@/lib/utils";
 import { unwrap } from "@/lib/result";
-import { formatRelative } from "@/lib/format";
+import { formatCompact, formatRelative } from "@/lib/format";
+import { CAPCUT_APP_SOURCE } from "../schemas";
+import { TrendVideo } from "./trend-video";
 
 type Tab = "capcut_edit" | "sound" | "saved";
 type Range = "today" | "week";
@@ -162,6 +164,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                       {t.type === "sound" ? <Music aria-hidden /> : <TrendingUp aria-hidden />}
                     </div>
                   )}
+                  {t.source === CAPCUT_APP_SOURCE ? <TrendVideo trendId={t.id} /> : null}
                   <div className="absolute inset-0 bg-linear-to-t from-night/90 via-night/15 to-transparent" />
 
                   <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
@@ -204,18 +207,15 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                     <p className="line-clamp-2 text-sm font-semibold">{t.title || "Không có tiêu đề"}</p>
                     <p className="mt-0.5 truncate text-caption text-white/70">
                       {t.author ? `@${t.author} · ` : ""}
-                      {formatRelative(t.firstSeenAt)}
+                      {t.source === CAPCUT_APP_SOURCE && t.useCount !== null
+                        ? `${formatCompact(t.useCount)} lượt dùng`
+                        : formatRelative(t.firstSeenAt)}
                     </p>
                     {t.note ? <p className="mt-0.5 line-clamp-1 text-caption text-white/80">{t.note}</p> : null}
                     <div className="mt-2 flex items-center gap-1.5">
                       {isCapcutUrl(t.url) ? (
                         <Button asChild size="sm" className="min-w-0 flex-1 px-2">
-                          <a
-                            href={t.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Mở mẫu CapCut trên TikTok"
-                          >
+                          <a href={t.url} target="_blank" rel="noopener noreferrer" aria-label="Mở mẫu trên CapCut">
                             <ExternalLink aria-hidden />
                             Mở mẫu
                           </a>

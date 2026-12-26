@@ -63,6 +63,24 @@ export function hasTeamTag(...texts: string[]): boolean {
   return texts.some((text) => TEAM_TAG_PATTERN.test(text.normalize("NFKC")));
 }
 
+/** CapCut preview videos are served from capcutvod.com (signed, short-lived). Only https, no credentials. */
+export function isCapcutVideoUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  const host = url.hostname.toLowerCase();
+  return (
+    url.protocol === "https:" &&
+    url.port === "" &&
+    url.username === "" &&
+    url.password === "" &&
+    (host === "capcutvod.com" || host.endsWith(".capcutvod.com") || host.endsWith(".capcut.com"))
+  );
+}
+
 export function templateUrl(templateId: string): string {
   return `https://www.capcut.com/template-detail/${templateId}`;
 }

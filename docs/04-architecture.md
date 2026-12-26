@@ -52,8 +52,8 @@ Luồng mỗi lần chạy:
 1. Gọi từng nguồn đang bật → dữ liệu thô.
 2. Chuẩn hóa → upsert vào `trend_items` theo URL (không trùng).
 3. Lưu "ảnh chụp" số liệu vào `trend_snapshots` (view, lượt dùng, thời điểm).
-4. Tính **điểm nóng** = tốc độ tăng view/lượt dùng trong 24h giữa 2 lần chụp, có trọng số độ mới.
-5. Mọi trend mới từ nguồn tự động → trạng thái `pending` (chờ admin duyệt). Không có tự đăng.
+4. Tính **điểm nóng** = tốc độ tăng view/lượt dùng trong 24h giữa 2 lần chụp, có trọng số độ mới. Hai lần chụp cách nhau dưới 1 giờ thì giữ điểm cũ (bấm quét/đẩy liên tiếp không làm điểm về 0).
+5. Mọi trend mới từ nguồn tự động → trạng thái `pending` (chờ admin duyệt). Không có tự đăng — trừ nguồn đẩy vào `capcut-app` (mục 3.1.1).
 6. Ghi kết quả vào `trend_runs` (thành công/lỗi, số lượng) → admin thấy nguồn nào đang hỏng.
 
 Nguồn dữ liệu dự kiến (miễn phí trước):
@@ -62,8 +62,20 @@ Nguồn dữ liệu dự kiến (miễn phí trước):
 | ------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Edit CapCut   | TikTok VN hashtag chiến dịch Pioneer Template (`pioneertemplate`, `capcutpioneer`, `capcutvietnam`, `capcut`) qua TikWM | Bắt buộc đủ cả 3 hashtag `#pioneertemplate #capcut #capcutpioneer`; lọc `region = VN`, 30 ngày; top 8 mỗi nguồn |
 | Nhạc          | TikTok VN, thêm thủ công                                                                                                | Bộ quét tự động tập trung vào video CapCut                                                                      |
+| Mẫu CapCut    | Tool quét app CapCut (ngoài web) đẩy vào `POST /api/trends/ingest`                                                      | Nguồn `capcut-app`, đăng thẳng; xem mục 3.1.1                                                                   |
 | Dự phòng      | Admin dán link thủ công                                                                                                 | Luôn hoạt động                                                                                                  |
 | Trả phí (sau) | Apify / RapidAPI                                                                                                        | Chỉ thêm 1 file adapter                                                                                         |
+
+### 3.1.1 Nguồn đẩy vào: Mẫu CapCut từ app (2026-12-26)
+
+Khác các nguồn TikTok (web tự đi lấy), nguồn này do **tool bên ngoài đẩy vào**: `capcut_app_scan.py` lướt tab Mẫu của app CapCut trên BlueStacks, lấy `templateId` qua link chia sẻ rồi đọc số liệu trên `capcut.com/template-detail/{id}`.
+
+- `POST /api/trends/ingest` — header `Authorization: Bearer <TREND_INGEST_TOKEN>`; thiếu biến môi trường thì route trả 404 (tắt hẳn). So khóa bằng so sánh thời gian hằng.
+- Thân: `{ source: "capcut-app", items: [{ templateId, title, author, coverUrl, useCount, viewCount, postedAt }] }`, tối đa 100 mục, kiểm bằng Zod. URL lưu dạng chuẩn `https://www.capcut.com/template-detail/{templateId}` (khóa không trùng).
+- Đi chung đường upsert + `trend_snapshots` + `trend_runs` với bộ quét. Mẫu mới vào thẳng `published`; mẫu đã có chỉ cập nhật số liệu, trạng thái giữ nguyên (admin ẩn rồi thì vẫn ẩn).
+- Điểm nóng lần đầu (chưa có ảnh chụp trước): tính theo lượt dùng/giờ kể từ ngày đăng mẫu (`postedAt`); các lần sau tính như mục 3.1.
+- Video xem trước: link video của CapCut hết hạn sau vài ngày nên **không lưu**. `GET /api/trends/{id}/video` (cần đăng nhập, quyền `trend:read`) đọc lại trang mẫu lấy `templateDetail.videoUrl` mới rồi chuyển hướng 302; nhớ trong bộ nhớ 1 giờ. Chỉ chuyển hướng tới `https` trên `capcutvod.com`/`capcut.com`.
+- Mã đọc trang mẫu CapCut dùng chung với M11 nằm ở `src/lib/capcut*.ts` (trước ở `features/templates`).
 
 ### 3.2 Tải TikTok không logo (provider — đổi nguồn bằng biến môi trường)
 

@@ -41,6 +41,7 @@ import {
 } from "../actions";
 import { addTrendSchema, TREND_TYPES } from "../schemas";
 import type { z } from "zod";
+import { CAPCUT_APP_SOURCE } from "../schemas";
 
 type Status = "pending" | "published" | "rejected";
 type TypeFilter = "all" | (typeof TREND_TYPES)[number];
@@ -194,7 +195,11 @@ export function TrendQueue() {
                   <p className="line-clamp-2 text-sm font-semibold text-ink">{t.title || "Không có tiêu đề"}</p>
                   <p className="mt-1 truncate text-caption text-muted">
                     {t.type === "sound" ? "Nhạc" : "Edit CapCut"} · {t.author ? `@${t.author}` : "—"} ·{" "}
-                    {t.source === "manual" ? `thêm bởi ${t.addedByName ?? "?"}` : t.source}
+                    {t.source === "manual"
+                      ? `thêm bởi ${t.addedByName ?? "?"}`
+                      : t.source === CAPCUT_APP_SOURCE
+                        ? "từ app CapCut"
+                        : t.source}
                   </p>
                   <p className="text-caption text-muted">
                     {formatRelative(t.firstSeenAt)} · {Math.round(t.heatScore)} điểm nóng

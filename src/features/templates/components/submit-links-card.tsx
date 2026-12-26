@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FieldError, Label, Textarea } from "@/components/ui/input";
 import { submitTemplatesAction } from "../actions";
-import { extractCapcutLinks, TEAM_TAG } from "../links";
+import { extractCapcutLinks, TEAM_TAG } from "@/lib/capcut-links";
 import { LINKS_PER_CALL, MAX_LINKS_PER_SUBMIT, type SubmitResult } from "../schemas";
 
 export function SubmitLinksCard() {

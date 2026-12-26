@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractCapcutLinks, hasTeamTag, isCapcutUrl, parseCapcutLink } from "./links";
+import { extractCapcutLinks, hasTeamTag, isCapcutUrl, isCapcutVideoUrl, parseCapcutLink } from "./capcut-links";
 
 const ID = "7713281284424027393";
 
@@ -68,5 +68,15 @@ describe("hasTeamTag", () => {
     expect(hasTeamTag("NHẠC CHÁY", "Nghĩ thôi cũng thấy nhức đầu.. | #vqpteam")).toBe(true);
     expect(hasTeamTag("#VQPTeam#xh")).toBe(true);
     expect(hasTeamTag("#vqpteam2", "#vqpteamvn", "vqpteam")).toBe(false);
+  });
+});
+
+describe("isCapcutVideoUrl", () => {
+  it("accepts https CapCut video hosts only", () => {
+    expect(isCapcutVideoUrl("https://v16-vod.capcutvod.com/abc/6b32aeb9/video/tos/x/?a=3006")).toBe(true);
+    expect(isCapcutVideoUrl("http://v16-vod.capcutvod.com/abc")).toBe(false);
+    expect(isCapcutVideoUrl("https://capcutvod.com.evil.example/abc")).toBe(false);
+    expect(isCapcutVideoUrl("https://user:pw@v16-vod.capcutvod.com/abc")).toBe(false);
+    expect(isCapcutVideoUrl("javascript:alert(1)")).toBe(false);
   });
 });

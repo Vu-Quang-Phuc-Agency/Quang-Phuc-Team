@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { CapcutTemplateStatus } from "@/db/schema";
 import { formatNumber, formatRelative } from "@/lib/format";
-import { TEAM_TAG, templateUrl } from "../links";
+import { TEAM_TAG, templateUrl } from "@/lib/capcut-links";
 
 export type TemplateItem = {
   id: string;

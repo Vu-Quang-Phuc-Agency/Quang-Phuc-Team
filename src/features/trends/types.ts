@@ -8,6 +8,8 @@ export type RawTrend = {
   soundName: string | null;
   viewCount: number | null;
   useCount: number | null;
+  /** When the item was posted upstream; seeds the first heat score before any snapshot exists. */
+  postedAt?: Date | null;
 };
 
 /**

@@ -28,3 +28,51 @@ export const feedSchema = z.object({
 export const queueSchema = z.object({ status: z.enum(["pending", "published", "rejected"]) });
 
 export const savedTrendSchema = z.object({ trendId: z.uuid() });
+
+/** Source name of templates pushed by the CapCut app scanner (docs/04-architecture.md §3.1.1). */
+export const CAPCUT_APP_SOURCE = "capcut-app";
+
+const MAX_COUNT = 2_147_483_647;
+const count = z.number().int().nonnegative().max(MAX_COUNT).nullable().default(null);
+
+export const pushedTemplateSchema = z.object({
+  templateId: z.string().regex(/^\d{10,25}$/, "templateId không hợp lệ."),
+  title: z
+    .string()
+    .trim()
+    .max(500)
+    .default("")
+    .transform((value) => value.slice(0, 200)),
+  author: z
+    .string()
+    .trim()
+    .max(500)
+    .default("")
+    .transform((value) => value.slice(0, 100)),
+  coverUrl: z
+    .string()
+    .max(2048)
+    .nullish()
+    .transform((value) => (value?.startsWith("https://") ? value : null)),
+  useCount: count,
+  viewCount: count,
+  /** Unix seconds when the template was posted on CapCut. */
+  postedAt: z
+    .number()
+    .int()
+    .positive()
+    .nullish()
+    .transform((value) => (value ? new Date(value * 1000) : null)),
+});
+
+export const ingestSchema = z.object({
+  source: z.literal(CAPCUT_APP_SOURCE),
+  items: z
+    .array(pushedTemplateSchema)
+    .min(1, "Không có mẫu nào.")
+    .max(100, "Tối đa 100 mẫu mỗi lần.")
+    // Keep the first occurrence of each template so one batch never writes the same row twice.
+    .transform((items) => items.filter((item, i) => items.findIndex((x) => x.templateId === item.templateId) === i)),
+});
+
+export type PushedTemplate = z.output<typeof pushedTemplateSchema>;

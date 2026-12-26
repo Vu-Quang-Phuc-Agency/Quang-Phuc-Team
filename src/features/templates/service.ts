@@ -8,9 +8,9 @@ import { AppError } from "@/lib/errors";
 import { notifyAdmins, notifyUsers } from "@/lib/notify";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { emit } from "@/lib/realtime";
-import { fetchTemplate, resolveTemplateId } from "./capcut";
-import { hasTeamTag, parseCapcutLink, TEAM_TAG } from "./links";
-import type { CapcutTemplatePage } from "./parse-page";
+import { fetchTemplate, resolveTemplateId } from "@/lib/capcut";
+import { hasTeamTag, parseCapcutLink, TEAM_TAG } from "@/lib/capcut-links";
+import type { CapcutTemplatePage } from "@/lib/capcut-page";
 import type { RefreshResult, SubmitResult, SubmitStatus } from "./schemas";
 
 const MINUTE_MS = 60_000;
