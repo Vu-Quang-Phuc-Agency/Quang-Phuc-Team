@@ -4,8 +4,6 @@ import {
   formatCompact,
   formatDate,
   formatDayHeading,
-  formatDayShort,
-  formatMonthShort,
   formatNumber,
   formatRelative,
   formatTime,
@@ -47,13 +45,5 @@ describe("day grouping labels", () => {
     expect(formatDayHeading("2026-12-25", now)).toBe("Hôm qua");
     expect(formatDayHeading("2026-12-21", now)).toBe("Thứ Hai, 21/12");
     expect(formatDayHeading("2025-12-21", now)).toBe("Chủ nhật, 21/12/2025");
-  });
-
-  it("gives short labels for the timeline rail", () => {
-    expect(formatDayShort("2026-12-25", now)).toBe("Hôm qua");
-    expect(formatDayShort("2026-12-21", now)).toBe("21/12");
-    expect(formatDayShort("2025-12-21", now)).toBe("21/12/25");
-    expect(formatMonthShort("2026-12-21", now)).toBe("Th12");
-    expect(formatMonthShort("2025-03-02", now)).toBe("Th3/25");
   });
 });

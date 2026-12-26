@@ -89,18 +89,3 @@ export function formatDayHeading(key: string, now: Date = new Date()): string {
   const sameYear = year === today.slice(0, 4);
   return `${WEEKDAYS[day.getUTCDay()]}, ${date}/${month}${sameYear ? "" : `/${year}`}`;
 }
-
-/** Short timeline label for a day key: "Hôm nay", "Hôm qua", "22/12" (other years "22/12/25"). */
-export function formatDayShort(key: string, now: Date = new Date()): string {
-  const heading = formatDayHeading(key, now);
-  if (heading === "Hôm nay" || heading === "Hôm qua") return heading;
-  const [year, month, date] = key.split("-");
-  return year === dayKeyInVietnam(now).slice(0, 4) ? `${date}/${month}` : `${date}/${month}/${year?.slice(2)}`;
-}
-
-/** Short month label for a day key: "Th12" (other years "Th12/25"). */
-export function formatMonthShort(key: string, now: Date = new Date()): string {
-  const [year, month] = key.split("-");
-  const label = `Th${Number(month)}`;
-  return year === dayKeyInVietnam(now).slice(0, 4) ? label : `${label}/${year?.slice(2)}`;
-}

@@ -299,7 +299,7 @@ Creator gửi link mẫu của mình; web đọc số liệu công khai rồi t�
 - **Trend CapCut** (`/trends`): xếp theo ngày đăng, mới nhất trước. Trend đã ghim nằm ở hàng "Đã ghim" trên cùng. Nhãn "Đang nóng" giữ nguyên. Mặc định hiện **mọi trend đã đăng**; lọc thời gian là ô chọn **Thời gian** (Mọi lúc / Hôm nay / 7 ngày qua), chỉ dùng khi cần (sửa 2026-12-27, trước đây mặc định "Hôm nay" làm trang trống sau 0h). Trang chủ lấy 3 trend nóng nhất.
 - **Kho tư liệu** (`/materials`): xếp theo ngày đăng, mới nhất trước; ảnh ghim ở hàng "Đã ghim" trên cùng. Ảnh yêu thích xếp theo lúc bấm tim.
 - **Mẫu CapCut** (`/templates`): tab "Mẫu của tôi" xếp theo ngày gửi, mới nhất trước. Tab "Xếp hạng" vẫn xếp theo lượt xuất.
-- Ba danh sách trên chia nhóm theo ngày như album ảnh: **Hôm nay · Hôm qua · Thứ Hai, 22/12** (khác năm thì thêm năm). Tiêu đề ngày dính trên đầu khi cuộn. Cột **thanh thời gian** bên phải liệt kê các ngày; bấm vào để nhảy tới ngày đó.
+- Ba danh sách trên chia nhóm theo ngày như album ảnh: **Hôm nay · Hôm qua · Thứ Hai, 22/12** (khác năm thì thêm năm). Tiêu đề ngày dính trên đầu khi cuộn. Không có cột thanh thời gian bên phải (bỏ 2026-12-27).
 
 ### 12.3 Quản trị bổ sung
 
