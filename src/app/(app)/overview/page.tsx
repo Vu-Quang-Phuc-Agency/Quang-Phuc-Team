@@ -51,8 +51,8 @@ function greeting(date = new Date()) {
 export default async function HomePage() {
   const user = await requireUser();
   const [capcut, sound] = await Promise.all([
-    listFeed({ type: "capcut_edit", range: "today" }, user.id, 3),
-    listFeed({ type: "sound", range: "today" }, user.id, 3),
+    listFeed({ type: "capcut_edit", range: "today" }, user.id, 3, "hot"),
+    listFeed({ type: "sound", range: "today" }, user.id, 3, "hot"),
   ]);
   const hot = [...capcut, ...sound].sort((a, b) => b.heatScore - a.heatScore).slice(0, 3);
 

@@ -12,6 +12,7 @@ import { unwrap } from "@/lib/result";
 import { listFavoriteMaterialsAction, listMaterialsAction } from "../actions";
 import { categoryFilterOptions, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { useMaterialCategories } from "./category-picker";
+import { DateTimeline } from "@/components/ui/date-timeline";
 import { FavoriteButton } from "./favorite-button";
 import { MaterialSaveSheet, useLongPress, type SaveTarget } from "./material-save-sheet";
 
@@ -21,7 +22,14 @@ type Row = {
   processedFileId: string;
   isPinned: boolean;
   isFavorite: boolean;
+  publishedAt: Date | null;
+  savedAt?: Date;
 };
+
+/** Favorites group by the day they were hearted, the library by the day the image went live. */
+const publishedAtOf = (row: Row) => row.publishedAt;
+const savedAtOf = (row: Row) => row.savedAt ?? row.publishedAt;
+const GRID = "grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10";
 
 function Tile({ row, onLongPress }: { row: Row; onLongPress: (target: SaveTarget) => void }) {
   const press = useLongPress(() => onLongPress({ id: row.id, fileId: row.processedFileId, favorite: row.isFavorite }));
@@ -127,7 +135,7 @@ export function MaterialLibrary({
       ) : null}
 
       {query.isPending ? (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
+        <div className={GRID}>
           {Array.from({ length: 10 }).map((_, index) => (
             <Skeleton key={index} className="aspect-[9/16] w-full rounded-lg" />
           ))}
@@ -152,11 +160,18 @@ export function MaterialLibrary({
           />
         </Card>
       ) : (
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
-          {rows.map((row) => (
-            <Tile key={row.id} row={row} onLongPress={setTarget} />
-          ))}
-        </ul>
+        <DateTimeline
+          items={favoritesOnly ? rows : rows.filter((row) => !row.isPinned)}
+          pinned={favoritesOnly ? [] : rows.filter((row) => row.isPinned)}
+          getDate={favoritesOnly ? savedAtOf : publishedAtOf}
+          renderItems={(items) => (
+            <ul className={GRID}>
+              {items.map((row) => (
+                <Tile key={row.id} row={row} onLongPress={setTarget} />
+              ))}
+            </ul>
+          )}
+        />
       )}
 
       <MaterialSaveSheet target={target} onClose={() => setTarget(null)} />

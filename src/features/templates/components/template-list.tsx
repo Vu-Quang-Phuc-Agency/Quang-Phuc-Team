@@ -3,6 +3,7 @@ import { ExternalLink, LayoutTemplate, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DateTimeline } from "@/components/ui/date-timeline";
 import type { CapcutTemplateStatus } from "@/db/schema";
 import { formatNumber, formatRelative } from "@/lib/format";
 import { TEAM_TAG, templateUrl } from "@/lib/capcut-links";
@@ -16,7 +17,10 @@ export type TemplateItem = {
   likeCount: number;
   status: CapcutTemplateStatus;
   syncedAt: Date;
+  createdAt: Date;
 };
+
+const createdAtOf = (item: TemplateItem) => item.createdAt;
 
 const NOT_COUNTED: Record<Exclude<CapcutTemplateStatus, "ok">, string> = {
   missing_tag: `Không tính: thiếu ${TEAM_TAG}`,
@@ -46,7 +50,30 @@ function Cover({ src }: { src: string | null }) {
   );
 }
 
-export function TemplateList({ items, onRemove }: { items: TemplateItem[]; onRemove: (item: TemplateItem) => void }) {
+/**
+ * Newest first. `timeline` groups the rows by the day they were added, with the jump rail
+ * (member page); inside a sheet the plain list is used because the rail sits on the page.
+ */
+export function TemplateList({
+  items,
+  onRemove,
+  timeline = false,
+}: {
+  items: TemplateItem[];
+  onRemove: (item: TemplateItem) => void;
+  timeline?: boolean;
+}) {
+  if (!timeline) return <Rows items={items} onRemove={onRemove} />;
+  return (
+    <DateTimeline
+      items={items}
+      getDate={createdAtOf}
+      renderItems={(group) => <Rows items={group} onRemove={onRemove} />}
+    />
+  );
+}
+
+function Rows({ items, onRemove }: { items: TemplateItem[]; onRemove: (item: TemplateItem) => void }) {
   return (
     <ul className="divide-y divide-line">
       {items.map((item) => {

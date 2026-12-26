@@ -68,3 +68,39 @@ export function formatBytes(bytes: number): string {
 export function startOfTodayInVietnam(now: Date = new Date()): Date {
   return fromZonedTime(startOfDay(toZonedTime(now, APP_TIME_ZONE)), APP_TIME_ZONE);
 }
+
+const WEEKDAYS = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+
+/** Calendar day in Vietnam time, e.g. "2026-12-22". Used to group lists by day. */
+export const dayKeyInVietnam = (date: Date | string) => formatInTimeZone(date, APP_TIME_ZONE, "yyyy-MM-dd");
+
+function keyToNoonUtc(key: string) {
+  return new Date(`${key}T12:00:00Z`);
+}
+
+/** Group heading for a day key: "Hôm nay", "Hôm qua", "Thứ Hai, 22/12" (other years add "/2025"). */
+export function formatDayHeading(key: string, now: Date = new Date()): string {
+  const today = dayKeyInVietnam(now);
+  if (key === today) return "Hôm nay";
+  const day = keyToNoonUtc(key);
+  const days = differenceInCalendarDays(keyToNoonUtc(today), day);
+  if (days === 1) return "Hôm qua";
+  const [year, month, date] = key.split("-");
+  const sameYear = year === today.slice(0, 4);
+  return `${WEEKDAYS[day.getUTCDay()]}, ${date}/${month}${sameYear ? "" : `/${year}`}`;
+}
+
+/** Short timeline label for a day key: "Hôm nay", "Hôm qua", "22/12" (other years "22/12/25"). */
+export function formatDayShort(key: string, now: Date = new Date()): string {
+  const heading = formatDayHeading(key, now);
+  if (heading === "Hôm nay" || heading === "Hôm qua") return heading;
+  const [year, month, date] = key.split("-");
+  return year === dayKeyInVietnam(now).slice(0, 4) ? `${date}/${month}` : `${date}/${month}/${year?.slice(2)}`;
+}
+
+/** Short month label for a day key: "Th12" (other years "Th12/25"). */
+export function formatMonthShort(key: string, now: Date = new Date()): string {
+  const [year, month] = key.split("-");
+  const label = `Th${Number(month)}`;
+  return year === dayKeyInVietnam(now).slice(0, 4) ? label : `${label}/${year?.slice(2)}`;
+}

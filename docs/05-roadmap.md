@@ -192,7 +192,7 @@
 ### Sprint 15 — Danh mục, dòng thời gian, quản trị bổ sung (2026-12-26)
 
 - [x] Danh mục do admin quản lý cho Hướng dẫn, Tư liệu, Mẹo hay, Trend (bảng `content_categories`)
-- [ ] Mới nhất lên đầu + dòng thời gian theo ngày ở Trend, Tư liệu, Mẫu của tôi
+- [x] Mới nhất lên đầu + dòng thời gian theo ngày ở Trend, Tư liệu, Mẫu của tôi
 - [x] Sửa trend (tiêu đề, ảnh bìa, ghi chú, danh mục)
 - [ ] Admin thêm mẫu CapCut hộ thành viên
 - [ ] Gửi thông báo cho cả team

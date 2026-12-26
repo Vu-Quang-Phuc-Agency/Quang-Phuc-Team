@@ -225,7 +225,8 @@ export async function listPublishedMaterials(actor: SessionUser) {
     .from(materials)
     .leftJoin(savedMaterials, and(eq(savedMaterials.materialId, materials.id), eq(savedMaterials.userId, actor.id)))
     .where(and(eq(materials.status, "published"), isNull(materials.deletedAt)))
-    .orderBy(desc(materials.isPinned), desc(materials.publishedAt));
+    // Newest first; the page lifts pinned images into their own row (docs/01-scope.md §12.2).
+    .orderBy(desc(materials.publishedAt), desc(materials.id));
   return rows.map(toMemberMaterial);
 }
 
@@ -239,6 +240,7 @@ export async function listFavoriteMaterials(actor: SessionUser) {
       isPinned: materials.isPinned,
       publishedAt: materials.publishedAt,
       updatedAt: materials.updatedAt,
+      savedAt: savedMaterials.createdAt,
     })
     .from(savedMaterials)
     .innerJoin(materials, eq(materials.id, savedMaterials.materialId))

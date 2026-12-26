@@ -97,7 +97,7 @@ function MyTemplates() {
             {query.data.templates.length === 0 ? (
               <EmptyState icon={LayoutTemplate} text="Chưa có mẫu nào. Dán link mẫu đầu tiên ở ô phía trên." />
             ) : (
-              <TemplateList items={query.data.templates} onRemove={setRemoving} />
+              <TemplateList items={query.data.templates} onRemove={setRemoving} timeline />
             )}
           </Card>
         </>

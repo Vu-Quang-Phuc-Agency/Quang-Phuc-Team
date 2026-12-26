@@ -36,6 +36,7 @@ const templateColumns = {
   likeCount: capcutTemplates.likeCount,
   status: capcutTemplates.status,
   syncedAt: capcutTemplates.syncedAt,
+  createdAt: capcutTemplates.createdAt,
 };
 
 async function findChannel(userId: string) {
@@ -52,7 +53,8 @@ export async function getMyTemplates(userId: string) {
     .select(templateColumns)
     .from(capcutTemplates)
     .where(eq(capcutTemplates.channelId, channel.id))
-    .orderBy(desc(capcutTemplates.usageCount), desc(capcutTemplates.createdAt));
+    // Newest submission first (docs/01-scope.md §12.2); the ranking keeps its usage order.
+    .orderBy(desc(capcutTemplates.createdAt), desc(capcutTemplates.id));
   const counted = channel.confirmedAt ? templates.filter((template) => template.status === "ok") : [];
   return {
     channel: { name: channel.name, avatarUrl: channel.avatarUrl, confirmed: channel.confirmedAt !== null },

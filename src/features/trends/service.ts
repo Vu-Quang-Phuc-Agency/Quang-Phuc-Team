@@ -161,15 +161,20 @@ export async function deleteTrend(actor: { id: string }, id: string) {
   return { id };
 }
 
-/** Members see published trends. `saved` shows the viewer's saved items. */
+/**
+ * Members see published trends. `saved` shows the viewer's saved items.
+ * `newest` (the /trends timeline, docs/01-scope.md §12.2) sorts by publish date; `hot` (home page) by heat.
+ */
 export async function listFeed(
   input: { type: "capcut_edit" | "sound" | "saved"; range: "today" | "week" },
   userId: string,
   limit = 100,
+  order: "newest" | "hot" = "newest",
 ) {
   const take = Math.min(Math.max(limit, 1), 100);
   const since = input.range === "today" ? startOfTodayInVietnam() : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const conditions = [eq(trendItems.status, "published"), gte(trendItems.firstSeenAt, since)];
+  const shownAt = sql<Date>`coalesce(${trendItems.publishedAt}, ${trendItems.firstSeenAt})`;
+  const conditions = [eq(trendItems.status, "published"), gte(shownAt, since)];
   if (input.type !== "saved") conditions.push(eq(trendItems.type, input.type));
   else
     conditions.push(
@@ -192,6 +197,7 @@ export async function listFeed(
       heatScore: trendItems.heatScore,
       isPinned: trendItems.isPinned,
       firstSeenAt: trendItems.firstSeenAt,
+      publishedAt: shownAt.mapWith(trendItems.publishedAt),
       note: trendItems.note,
       // Edit CapCut cards only play once the H.264 copy is saved on the VPS (docs/04-architecture.md §3.1.1).
       videoReady: sql<boolean>`${trendItems.videoKey} is not null`,
@@ -200,7 +206,11 @@ export async function listFeed(
     })
     .from(trendItems)
     .where(and(...conditions))
-    .orderBy(desc(trendItems.isPinned), desc(trendItems.heatScore), desc(trendItems.firstSeenAt))
+    .orderBy(
+      ...(order === "hot"
+        ? [desc(trendItems.isPinned), desc(trendItems.heatScore), desc(trendItems.firstSeenAt)]
+        : [desc(shownAt), desc(trendItems.firstSeenAt)]),
+    )
     .limit(take);
   return rows.map(({ coverFileId, ...row }) => ({
     ...row,
