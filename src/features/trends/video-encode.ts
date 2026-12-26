@@ -40,6 +40,9 @@ export function ffmpegArgs(codec: string, input: string, output: string): string
   ];
 }
 
+/** Download tries per trend before the card stops waiting for a video. */
+export const MAX_VIDEO_ATTEMPTS = 3;
+
 /** Storage key of a trend's saved video. */
 export function trendVideoKey(trendId: string): string {
   return `trend/${trendId}.mp4`;

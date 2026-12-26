@@ -14,6 +14,7 @@ import { templateUrl } from "@/lib/capcut-links";
 import { CAPCUT_APP_SOURCE, type PushedTemplate } from "./schemas";
 import { TREND_SOURCES, type RawTrend, type TrendSource } from "./sources";
 import { deleteTrendVideo, fetchSourceVideo, resolveSourceVideo, type TrendVideo } from "./video";
+import { MAX_VIDEO_ATTEMPTS } from "./video-encode";
 
 type TrendType = "capcut_edit" | "sound";
 
@@ -150,6 +151,9 @@ export async function listFeed(
       isPinned: trendItems.isPinned,
       firstSeenAt: trendItems.firstSeenAt,
       note: trendItems.note,
+      // Edit CapCut cards only play once the H.264 copy is saved on the VPS (docs/04-architecture.md §3.1.1).
+      videoReady: sql<boolean>`${trendItems.videoKey} is not null`,
+      videoGaveUp: sql<boolean>`${trendItems.videoKey} is null and ${trendItems.videoAttempts} >= ${MAX_VIDEO_ATTEMPTS}`,
       saved: sql<boolean>`exists (select 1 from ${savedTrends} where ${savedTrends.trendId} = ${trendItems.id} and ${savedTrends.userId} = ${userId})`,
     })
     .from(trendItems)

@@ -89,7 +89,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (!download) {
       return new Response(null, {
         status: 302,
-        headers: { Location: video.url, "Cache-Control": "private, max-age=1800" },
+        // Never cache the fallback: once the file is saved the same URL must serve it.
+        headers: { Location: video.url, "Cache-Control": "no-store" },
       });
     }
 

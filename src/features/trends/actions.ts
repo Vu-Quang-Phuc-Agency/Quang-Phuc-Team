@@ -61,7 +61,14 @@ export const deleteTrendAction = action({
 export const listTrendFeedAction = action({
   schema: feedSchema,
   permission: "trend:read",
-  handler: (input, { user }) => listFeed(input, user.id),
+  handler: async (input, { user }) => {
+    const items = await listFeed(input, user.id);
+    // Cards still preparing their video: make sure the download queue is running.
+    if (items.some((item) => item.type === "capcut_edit" && !item.videoReady && !item.videoGaveUp)) {
+      after(queueTrendVideos);
+    }
+    return items;
+  },
 });
 
 export const listTrendQueueAction = action({

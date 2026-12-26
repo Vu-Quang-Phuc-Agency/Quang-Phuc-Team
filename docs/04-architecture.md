@@ -81,6 +81,8 @@ Khác các nguồn TikTok (web tự đi lấy), nguồn này do **tool bên ngo�
   - `GET /api/trends/{id}/video` (cần đăng nhập, quyền `trend:read`, trend đã đăng): có `video_key` → phát file trên VPS, hỗ trợ `Range` (tua, phát dần); chưa có → chuyển hướng 302 tới link gốc như cũ (nhớ 1 giờ) và đẩy trend vào hàng đợi. `?download=1` trả `Content-Disposition: attachment` tên `<tiêu đề>.mp4`, ưu tiên file trên VPS.
   - Xóa trend thì xóa luôn file video. Trend bị ẩn (`rejected`) vẫn giữ file để đăng lại không phải tải lại.
   - Đường dẫn ffmpeg lấy từ biến `FFMPEG_PATH` (mặc định `ffmpeg` trong PATH). Thiếu ffmpeg → không tải được, thẻ vẫn phát link gốc.
+  - Thẻ chỉ có nút phát khi video đã lưu xong (`videoReady`); chưa xong thì hiện nhãn "Đang chuẩn bị video" và mở danh sách sẽ đẩy hàng đợi chạy; thử 3 lần vẫn lỗi thì thẻ chỉ còn ảnh bìa. Lưu xong một video phát realtime `trend.updated` để thẻ tự hiện nút phát. Bản sao tải xong mà ghi DB lỗi thì lần sau nhận lại file có sẵn, không tải lại.
+  - Chuyển hướng 302 tới link gốc gửi `Cache-Control: no-store` (không được nhớ), trình phát gọi `…/video?f=1`.
   - Trình duyệt chỉ nạp video khi member bấm phát (`preload="none"`).
 - Mã đọc trang mẫu CapCut dùng chung với M11 nằm ở `src/lib/capcut*.ts` (trước ở `features/templates`).
 - **Trạm quét & nút Quét CapCut** (2026-12-26): web (VPS) không gọi được vào máy chạy BlueStacks, nên máy đó **tự hỏi** web (pull), không mở cổng nào.

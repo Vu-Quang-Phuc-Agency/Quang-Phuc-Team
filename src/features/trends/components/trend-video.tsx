@@ -43,7 +43,8 @@ export function TrendVideo({ trendId, title }: { trendId: string; title: string 
     }
     // Attach the source inside the tap itself, so mobile browsers allow playback with sound.
     if (!video.currentSrc) {
-      video.src = `/api/trends/${trendId}/video`;
+      // `?f=1`: the saved-file URL; older cached redirects to HEVC source links used the bare path.
+      video.src = `/api/trends/${trendId}/video?f=1`;
       setState("loading");
     }
     video.muted = false;

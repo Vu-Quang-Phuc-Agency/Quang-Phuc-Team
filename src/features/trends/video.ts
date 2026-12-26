@@ -2,7 +2,7 @@ import "server-only";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, rm } from "node:fs/promises";
+import { mkdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -13,10 +13,11 @@ import { trendItems } from "@/db/schema";
 import { fetchTemplate } from "@/lib/capcut";
 import { isCapcutVideoUrl, parseCapcutLink } from "@/lib/capcut-links";
 import { AppError } from "@/lib/errors";
+import { emit } from "@/lib/realtime";
 import { deleteStored, moveIntoStorage, storagePath } from "@/lib/storage";
 import { isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
 import { resolveCached } from "@/lib/tiktok-provider";
-import { ffmpegArgs, trendVideoKey, videoCodecFromProbe } from "./video-encode";
+import { ffmpegArgs, MAX_VIDEO_ATTEMPTS, trendVideoKey, videoCodecFromProbe } from "./video-encode";
 
 /**
  * Trend videos saved on the VPS (docs/04-architecture.md §3.1.1). Source links expire and many CapCut
@@ -31,7 +32,6 @@ const MAX_REDIRECTS = 4;
 const MAX_VIDEO_BYTES = 60 * 1024 * 1024;
 const FFMPEG_TIMEOUT_MS = 3 * 60_000;
 const BATCH_SIZE = 20;
-const MAX_ATTEMPTS = 3;
 const RETRY_AFTER_MS = 10 * 60_000;
 
 /** The source MP4 of an Edit CapCut trend: CapCut template preview or watermark-free TikTok video. */
@@ -142,6 +142,16 @@ async function saveTrendVideo(trend: { id: string; url: string; title: string })
   }
 }
 
+/** A file saved by an earlier run whose database update failed: link it instead of downloading again. */
+async function existingFile(trendId: string): Promise<string | null> {
+  const key = trendVideoKey(trendId);
+  try {
+    return (await stat(storagePath(key))).size > 0 ? key : null;
+  } catch {
+    return null;
+  }
+}
+
 async function processBatch(): Promise<number> {
   const now = new Date();
   const due = await db
@@ -152,7 +162,7 @@ async function processBatch(): Promise<number> {
         eq(trendItems.status, "published"),
         eq(trendItems.type, "capcut_edit"),
         isNull(trendItems.videoKey),
-        lt(trendItems.videoAttempts, MAX_ATTEMPTS),
+        lt(trendItems.videoAttempts, MAX_VIDEO_ATTEMPTS),
         or(
           isNull(trendItems.videoAttemptedAt),
           lt(trendItems.videoAttemptedAt, new Date(now.getTime() - RETRY_AFTER_MS)),
@@ -168,7 +178,7 @@ async function processBatch(): Promise<number> {
       .set({ videoAttempts: sql`${trendItems.videoAttempts} + 1`, videoAttemptedAt: new Date() })
       .where(eq(trendItems.id, trend.id));
     try {
-      const key = await saveTrendVideo(trend);
+      const key = (await existingFile(trend.id)) ?? (await saveTrendVideo(trend));
       const saved = await db
         .update(trendItems)
         .set({ videoKey: key })
@@ -176,6 +186,7 @@ async function processBatch(): Promise<number> {
         .returning({ id: trendItems.id });
       // Deleted while converting: drop the orphan file.
       if (saved.length === 0) await deleteStored(key);
+      else await emit("trend.updated", { id: trend.id });
     } catch (cause) {
       console.error(`[trends] video ${trend.id} not saved:`, cause instanceof Error ? cause.message : cause);
     }

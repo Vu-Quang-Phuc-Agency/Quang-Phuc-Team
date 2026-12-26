@@ -6,6 +6,7 @@ import {
   Download,
   ExternalLink,
   Flame,
+  LoaderCircle,
   Music,
   Pin,
   Search,
@@ -162,9 +163,14 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                       </div>
                     )}
                     <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-night/90 via-night/15 to-transparent" />
-                    {isVideoCard ? <TrendVideo trendId={t.id} title={t.title || "trend"} /> : null}
+                    {isVideoCard && t.videoReady ? <TrendVideo trendId={t.id} title={t.title || "trend"} /> : null}
 
                     <div className="pointer-events-none absolute top-2 left-2 z-20 flex flex-col items-start gap-1">
+                      {isVideoCard && !t.videoReady && !t.videoGaveUp ? (
+                        <Badge variant="solid">
+                          <LoaderCircle className="animate-spin" aria-hidden /> Đang chuẩn bị video
+                        </Badge>
+                      ) : null}
                       {t.isPinned ? (
                         <Badge variant="brand">
                           <Pin aria-hidden /> Ghim
