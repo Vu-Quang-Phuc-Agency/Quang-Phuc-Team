@@ -210,7 +210,7 @@ Một trang công khai cố định tại `/thongtin` để người ngoài gử
 - Trước khi gửi phải xem lại toàn bộ thông tin và lưu ý về quyền lợi, rồi bấm xác nhận.
 - Số điện thoại lưu về dạng `0xxxxxxxxx`; CapCut UID lưu dạng chữ. Hai thông tin này không được trùng với hồ sơ đang chờ hoặc thành viên hiện có; hồ sơ bị từ chối được gửi lại.
 - Hệ thống sinh **mã hồ sơ** dạng `HS-YYMMDD-XXXXXX` để đối chiếu.
-- Trạng thái: `PENDING_APPROVAL → UNDER_REVIEW → APPROVED | REJECTED`. Không còn "Yêu cầu bổ sung": admin hỏi lại qua Zalo và sửa thẳng trong hồ sơ, có ghi lịch sử.
+- Trạng thái: `PENDING_APPROVAL → APPROVED | REJECTED` (bước "Đang xem xét" đã bỏ 2026-12-26). Không còn "Yêu cầu bổ sung": admin hỏi lại qua Zalo và sửa thẳng trong hồ sơ, có ghi lịch sử.
 - Khi duyệt, admin xác nhận tên đăng nhập (gợi ý từ họ tên). Hệ thống tạo tài khoản `member` với mật khẩu tạm hiện **một lần** để admin gửi qua Zalo; thành viên phải đổi mật khẩu ở lần đăng nhập đầu.
 - Session hook chặn đăng nhập nếu người dùng có hồ sơ chưa `APPROVED`.
 

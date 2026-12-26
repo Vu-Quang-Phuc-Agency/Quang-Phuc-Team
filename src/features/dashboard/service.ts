@@ -82,7 +82,6 @@ export async function getDashboard() {
     db
       .select({
         pending: sql<number>`count(*) filter (where ${memberApplications.status} = 'PENDING_APPROVAL')::int`,
-        underReview: sql<number>`count(*) filter (where ${memberApplications.status} = 'UNDER_REVIEW')::int`,
         approved: sql<number>`count(*) filter (where ${memberApplications.status} = 'APPROVED')::int`,
       })
       .from(memberApplications),
@@ -105,7 +104,7 @@ export async function getDashboard() {
     publishedMaterials: publishedMaterials?.value ?? 0,
     publishedArticles: publishedArticles?.value ?? 0,
     openReports: openReports?.value ?? 0,
-    pendingApplications: (applicationQueue?.pending ?? 0) + (applicationQueue?.underReview ?? 0),
+    pendingApplications: applicationQueue?.pending ?? 0,
     approvedApplications: applicationQueue?.approved ?? 0,
     newFeedback: feedbackQueue?.fresh ?? 0,
     feedbackInProgress: feedbackQueue?.inProgress ?? 0,

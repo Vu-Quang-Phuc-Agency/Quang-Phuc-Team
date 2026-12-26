@@ -10,14 +10,12 @@ import { usernameSchema } from "@/lib/username";
 
 export const APPLICATION_STATUS_LABEL = {
   PENDING_APPROVAL: "Chờ duyệt",
-  UNDER_REVIEW: "Đang xem xét",
   APPROVED: "Đã duyệt",
   REJECTED: "Từ chối",
 } as const;
 
 export const APPLICATION_STATUS_VARIANT = {
   PENDING_APPROVAL: "warning",
-  UNDER_REVIEW: "brand",
   APPROVED: "success",
   REJECTED: "danger",
 } as const;
@@ -71,7 +69,7 @@ export const createApplicationSchema = applicationDetailsSchema.extend({
 export type CreateApplicationInput = z.output<typeof createApplicationSchema>;
 
 export const applicationListSchema = z.object({
-  status: z.enum(["all", "PENDING_APPROVAL", "UNDER_REVIEW", "APPROVED", "REJECTED"]).default("all"),
+  status: z.enum(["all", "PENDING_APPROVAL", "APPROVED", "REJECTED"]).default("all"),
   q: z.string().trim().max(100).default(""),
 });
 
@@ -83,8 +81,6 @@ export const adminNoteSchema = z.object({
   id: z.uuid(),
   internalNote: z.string().trim().max(2_000, "Ghi chú tối đa 2000 ký tự.").default(""),
 });
-
-export const startReviewSchema = z.object({ id: z.uuid() });
 
 export const approveApplicationSchema = z.object({ id: z.uuid(), username: usernameSchema });
 

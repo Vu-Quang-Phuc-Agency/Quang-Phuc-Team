@@ -20,7 +20,7 @@ import {
   type CreateApplicationInput,
 } from "./schemas";
 
-const OPEN_STATUSES = ["PENDING_APPROVAL", "UNDER_REVIEW"] as const satisfies readonly MemberApplicationStatus[];
+const OPEN_STATUSES = ["PENDING_APPROVAL"] as const satisfies readonly MemberApplicationStatus[];
 
 function isOpen(status: MemberApplicationStatus): boolean {
   return (OPEN_STATUSES as readonly MemberApplicationStatus[]).includes(status);
@@ -297,42 +297,6 @@ export async function updateApplicationDetails(actor: SessionUser, id: string, d
   });
   await emit("application.updated", { id });
   return { id };
-}
-
-export async function startApplicationReview(actor: SessionUser, id: string) {
-  const [application] = await db
-    .select({ id: memberApplications.id, status: memberApplications.status, code: memberApplications.code })
-    .from(memberApplications)
-    .where(eq(memberApplications.id, id))
-    .limit(1);
-  if (!application) throw new AppError("NOT_FOUND", "Không tìm thấy hồ sơ.");
-  if (application.status !== "PENDING_APPROVAL") {
-    throw new AppError("CONFLICT", "Hồ sơ không còn ở trạng thái chờ duyệt.");
-  }
-
-  const [updated] = await db
-    .update(memberApplications)
-    .set({ status: "UNDER_REVIEW", reviewedBy: actor.id, reviewedAt: new Date(), updatedAt: new Date() })
-    .where(and(eq(memberApplications.id, id), eq(memberApplications.status, "PENDING_APPROVAL")))
-    .returning({ id: memberApplications.id });
-  if (!updated) throw new AppError("CONFLICT", "Hồ sơ vừa được thay đổi. Hãy tải lại.");
-
-  await db.insert(memberApplicationEvents).values({
-    applicationId: id,
-    fromStatus: "PENDING_APPROVAL",
-    toStatus: "UNDER_REVIEW",
-    message: "Ban quản trị đã bắt đầu xem xét hồ sơ.",
-    actorId: actor.id,
-  });
-  await writeAudit({
-    actorId: actor.id,
-    action: "application.reviewed",
-    targetType: "application",
-    targetId: id,
-    meta: { code: application.code, to: "UNDER_REVIEW" },
-  });
-  await emit("application.updated", { id });
-  return { id, status: "UNDER_REVIEW" as const };
 }
 
 /**

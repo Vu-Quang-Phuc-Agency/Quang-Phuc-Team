@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
-  Clock3,
   Inbox,
   Pencil,
   Search,
@@ -35,7 +34,6 @@ import {
   getApplicationAction,
   listApplicationsAction,
   rejectApplicationAction,
-  startReviewAction,
   updateApplicationNoteAction,
 } from "../actions";
 import { APPLICATION_STATUS_LABEL, APPLICATION_STATUS_VARIANT } from "../schemas";
@@ -320,17 +318,6 @@ export function AdminApplicationList() {
 
             <div className={isOpen || error ? "border-t border-line-soft pt-4" : "hidden"}>
               <div className="flex flex-wrap gap-2">
-                {data.status === "PENDING_APPROVAL" ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => run(() => startReviewAction({ id: data.id }), "Đã bắt đầu xem xét hồ sơ.")}
-                  >
-                    <Clock3 aria-hidden />
-                    Bắt đầu xem xét
-                  </Button>
-                ) : null}
                 {isOpen && panel !== "edit" ? (
                   <>
                     <Button
@@ -443,7 +430,7 @@ export function AdminApplicationList() {
                 value={noteValue}
                 maxLength={2_000}
                 onChange={(event) => setInternalNote(event.target.value)}
-                placeholder="Ghi chú cho lần xem xét sau…"
+                placeholder="Ghi chú cho lần xử lý sau…"
               />
               <Button
                 type="button"

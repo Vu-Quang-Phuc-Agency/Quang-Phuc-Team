@@ -8,7 +8,6 @@ import {
   approveApplicationSchema,
   createApplicationSchema,
   rejectApplicationSchema,
-  startReviewSchema,
   updateApplicationSchema,
 } from "./schemas";
 import {
@@ -16,7 +15,6 @@ import {
   getApplicationForAdmin,
   listApplicationsForAdmin,
   rejectApplication,
-  startApplicationReview,
   submitApplication,
   updateApplicationDetails,
   updateApplicationNote,
@@ -40,12 +38,6 @@ export const getApplicationAction = action({
   schema: applicationIdSchema,
   permission: "application:manage",
   handler: (input) => getApplicationForAdmin(input.id),
-});
-
-export const startReviewAction = action({
-  schema: startReviewSchema,
-  permission: "application:manage",
-  handler: (input, { user }) => startApplicationReview(user, input.id),
 });
 
 export const approveApplicationAction = action({

@@ -82,7 +82,6 @@ export const AUDIT_LABELS: Record<string, string> = {
   "report.created": "Gửi báo lỗi",
   "report.resolved": "Xử lý báo lỗi",
   "application.submitted": "Gửi hồ sơ đăng ký",
-  "application.reviewed": "Xem xét hồ sơ",
   "application.status_changed": "Đổi trạng thái hồ sơ",
   "application.details_updated": "Sửa thông tin hồ sơ",
   "application.approved": "Duyệt hồ sơ thành viên",

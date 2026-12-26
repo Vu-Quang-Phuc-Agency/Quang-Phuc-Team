@@ -529,7 +529,6 @@ export const contentReports = pgTable(
 
 export const memberApplicationStatus = pgEnum("member_application_status", [
   "PENDING_APPROVAL",
-  "UNDER_REVIEW",
   "APPROVED",
   "REJECTED",
 ]);
@@ -560,10 +559,10 @@ export const memberApplications = pgTable(
     // One open application per phone/UID; rejected applicants may apply again.
     uniqueIndex("member_applications_open_phone_idx")
       .on(t.phone)
-      .where(sql`${t.status} in ('PENDING_APPROVAL', 'UNDER_REVIEW')`),
+      .where(sql`${t.status} = 'PENDING_APPROVAL'`),
     uniqueIndex("member_applications_open_capcut_uid_idx")
       .on(t.capcutUid)
-      .where(sql`${t.status} in ('PENDING_APPROVAL', 'UNDER_REVIEW')`),
+      .where(sql`${t.status} = 'PENDING_APPROVAL'`),
     index("member_applications_user_idx").on(t.userId),
   ],
 );
