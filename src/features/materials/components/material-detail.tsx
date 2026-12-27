@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { unwrap } from "@/lib/result";
+import { useSaveFile } from "@/lib/use-save-file";
 import { useState } from "react";
 import { getMaterialAction } from "../actions";
 import { FavoriteButton } from "./favorite-button";
@@ -14,6 +15,7 @@ import { MaterialSaveSheet, useLongPress, type SaveTarget } from "./material-sav
 
 export function MaterialDetail({ id }: { id: string }) {
   const [target, setTarget] = useState<SaveTarget | null>(null);
+  const { save, saving } = useSaveFile();
   const query = useQuery({
     queryKey: ["material", id],
     queryFn: async () => unwrap(await getMaterialAction({ id })),
@@ -77,11 +79,15 @@ export function MaterialDetail({ id }: { id: string }) {
       </div>
 
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <Button asChild size="lg" className="w-full">
-          <a href={`${fileUrl}?download=1`} download>
-            <Download aria-hidden />
-            Tải ảnh
-          </a>
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          loading={saving}
+          onClick={() => void save(`${fileUrl}?download=1`, "image", "anh.jpg")}
+        >
+          {saving ? null : <Download aria-hidden />}
+          Tải ảnh
         </Button>
         <FavoriteButton materialId={material.id} favorite={material.isFavorite} size="icon" />
       </div>

@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { useSaveFile, type SaveKind } from "@/lib/use-save-file";
 import { getMyDownloads, previewDownload } from "../actions";
 import { KIND_LABEL, type DownloadKindLabel, type MediaPreview } from "../types";
 
@@ -174,6 +175,35 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
   const duration = formatDuration(preview.durationSec);
   const imageCount = preview.images.length;
   const hasAnything = preview.hasVideo || preview.hasAudio || imageCount > 0;
+  const { save, savingHref, saving } = useSaveFile();
+
+  async function download(href: string, kind: SaveKind) {
+    if (await save(href, kind)) onDownloaded();
+  }
+
+  function downloadButton(
+    href: string,
+    kind: SaveKind,
+    icon: React.ReactNode,
+    label: React.ReactNode,
+    variant?: "secondary",
+  ) {
+    return (
+      <Button
+        key={href}
+        type="button"
+        variant={variant}
+        size="lg"
+        className="w-full"
+        loading={savingHref === href}
+        disabled={saving}
+        onClick={() => void download(href, kind)}
+      >
+        {savingHref === href ? null : icon}
+        {label}
+      </Button>
+    );
+  }
 
   return (
     <Card className="flex flex-col gap-4">
@@ -211,38 +241,40 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
       </div>
 
       <div className="flex flex-col gap-2">
-        {preview.hasVideo ? (
-          <Button asChild size="lg" className="w-full">
-            <a href={fileHref(preview.url, "video")} download onClick={onDownloaded}>
-              <Download aria-hidden />
-              Tải video không logo (MP4)
-            </a>
-          </Button>
-        ) : null}
-        {preview.hasAudio ? (
-          <Button asChild variant="secondary" size="lg" className="w-full">
-            <a href={fileHref(preview.url, "audio")} download onClick={onDownloaded}>
-              <Music aria-hidden />
-              Tải nhạc (MP3)
-            </a>
-          </Button>
-        ) : null}
-        {imageCount > 1 ? (
-          <Button asChild size="lg" className="w-full">
-            <a href={fileHref(preview.url, "zip")} download onClick={onDownloaded}>
-              <FileArchive aria-hidden />
-              Tải tất cả {imageCount} ảnh (ZIP)
-            </a>
-          </Button>
-        ) : null}
-        {preview.images.map((index) => (
-          <Button key={index} asChild variant="secondary" size="lg" className="w-full">
-            <a href={fileHref(preview.url, "image", index)} download onClick={onDownloaded}>
-              <Download aria-hidden />
-              Tải ảnh {index + 1}
-            </a>
-          </Button>
-        ))}
+        {preview.hasVideo
+          ? downloadButton(
+              fileHref(preview.url, "video"),
+              "video",
+              <Download aria-hidden />,
+              <>Tải video không logo (MP4)</>,
+            )
+          : null}
+        {preview.hasAudio
+          ? downloadButton(
+              fileHref(preview.url, "audio"),
+              "audio",
+              <Music aria-hidden />,
+              <>Tải nhạc (MP3)</>,
+              "secondary",
+            )
+          : null}
+        {imageCount > 1
+          ? downloadButton(
+              fileHref(preview.url, "zip"),
+              "zip",
+              <FileArchive aria-hidden />,
+              <>Tải tất cả {imageCount} ảnh (ZIP)</>,
+            )
+          : null}
+        {preview.images.map((index) =>
+          downloadButton(
+            fileHref(preview.url, "image", index),
+            "image",
+            <Download aria-hidden />,
+            <>Tải ảnh {index + 1}</>,
+            "secondary",
+          ),
+        )}
         {!hasAnything ? <p className="text-sm text-muted">Không có tệp nào để tải từ link này.</p> : null}
       </div>
     </Card>

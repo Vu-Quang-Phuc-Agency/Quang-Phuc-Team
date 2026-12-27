@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Download, FileText, Paperclip, Pin } from "lucide-react";
+import { ArrowLeft, Download, FileText, LoaderCircle, Paperclip, Pin } from "lucide-react";
 import Link from "next/link";
 import { ContentReportButton } from "@/components/content-report-button";
 import { Badge } from "@/components/ui/badge";
@@ -8,11 +8,13 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBytes, formatDate, formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { useSaveFile } from "@/lib/use-save-file";
 import { getArticleBySlugAction } from "../actions";
 import { UNCATEGORIZED_LABEL } from "@/lib/categories";
 import { ArticleContent } from "./article-content";
 
 export function ArticleDetail({ slug }: { slug: string }) {
+  const { save, savingHref, saving } = useSaveFile();
   const query = useQuery({
     queryKey: ["article", slug],
     queryFn: async () => unwrap(await getArticleBySlugAction({ slug })),
@@ -103,10 +105,12 @@ export function ArticleDetail({ slug }: { slug: string }) {
           <ul className="flex flex-col gap-2">
             {attachments.map((attachment) => (
               <li key={attachment.fileId}>
-                <a
-                  href={`/api/files/${attachment.fileId}?download=1`}
-                  download
-                  className="flex items-center gap-3 rounded-md border border-line bg-card-soft px-3 py-2.5 transition-colors hover:border-brand/30 focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
+                <button
+                  type="button"
+                  disabled={saving}
+                  aria-busy={savingHref === `/api/files/${attachment.fileId}?download=1` || undefined}
+                  onClick={() => void save(`/api/files/${attachment.fileId}?download=1`, "file", attachment.name)}
+                  className="flex w-full items-center gap-3 rounded-md border border-line bg-card-soft px-3 py-2.5 text-left transition-colors hover:border-brand/30 focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none disabled:opacity-60"
                 >
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface">
                     <FileText className="size-5 text-muted" aria-hidden />
@@ -115,8 +119,12 @@ export function ArticleDetail({ slug }: { slug: string }) {
                     <span className="block truncate text-sm font-semibold text-ink">{attachment.name}</span>
                     <span className="block text-caption text-muted">{formatBytes(attachment.sizeBytes)}</span>
                   </span>
-                  <Download className="size-4 shrink-0 text-brand-ink" aria-hidden />
-                </a>
+                  {savingHref === `/api/files/${attachment.fileId}?download=1` ? (
+                    <LoaderCircle className="size-4 shrink-0 animate-spin text-brand-ink" aria-hidden />
+                  ) : (
+                    <Download className="size-4 shrink-0 text-brand-ink" aria-hidden />
+                  )}
+                </button>
               </li>
             ))}
           </ul>

@@ -471,6 +471,7 @@ html.dark {
 | v5      | 2026-12-11 | Chuyển brand sang xanh dương: `#38BDF8` / `#0284C7` / `#E0F2FE` / `#BAE6FD` / `#0B0B0F`; giữ nền kem trắng và nút chính dùng chữ đen than                                    |
 | v7.2    | 2026-12-26 | Thêm component **Date timeline** (nhóm theo ngày + thanh thời gian) cho Trend, Kho tư liệu, Mẫu của tôi (01-scope mục 12.2)                                                  |
 | v7.3    | 2026-12-27 | Bỏ thanh thời gian bên phải của **Date timeline**; giữ tiêu đề nhóm theo ngày                                                                                                |
+| v7.4    | 2026-12-27 | Nút tải dùng `Button` trạng thái **Loading** khi đang tải; xong báo bằng **Toast** `success` (có nút "Lưu vào album" khi cần), không mở trang xem tệp (01-scope mục 13)      |
 
 ---
 

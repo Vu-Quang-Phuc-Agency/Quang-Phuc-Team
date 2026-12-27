@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
+import { useSaveFile } from "@/lib/use-save-file";
 import { FavoriteButton } from "./favorite-button";
 
 const LONG_PRESS_MS = 500;
@@ -62,13 +63,18 @@ export function MaterialSaveSheet({ target, onClose }: { target: SaveTarget | nu
 }
 
 function SaveActions({ target }: { target: SaveTarget }) {
+  const { save, saving } = useSaveFile();
   return (
     <div className="flex flex-col gap-3">
-      <Button asChild size="lg" className="w-full">
-        <a href={`/api/files/${target.fileId}?download=1`} download>
-          <Download aria-hidden />
-          Lưu ảnh
-        </a>
+      <Button
+        type="button"
+        size="lg"
+        className="w-full"
+        loading={saving}
+        onClick={() => void save(`/api/files/${target.fileId}?download=1`, "image", "anh.jpg")}
+      >
+        {saving ? null : <Download aria-hidden />}
+        Lưu ảnh
       </Button>
       <FavoriteButton materialId={target.id} favorite={target.favorite} size="sm" className="w-full" />
       <p className="text-caption text-muted">

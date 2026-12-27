@@ -23,6 +23,7 @@ import {
 } from "@/lib/categories";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { useSaveFile } from "@/lib/use-save-file";
 import { cn } from "@/lib/utils";
 import { deleteMaterialAction, listAdminMaterialsAction, setMaterialsCategoryAction } from "../actions";
 import { MATERIAL_STATUS_LABEL } from "../schemas";
@@ -47,6 +48,7 @@ export function AdminMaterialList({
   categoryManager?: ReactNode;
 }) {
   const queryClient = useQueryClient();
+  const { save, savingHref, saving } = useSaveFile();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [category, setCategory] = useState<CategoryFilter>("all");
@@ -117,12 +119,11 @@ export function AdminMaterialList({
     await queryClient.invalidateQueries({ queryKey: ["materials-admin"] });
   }
 
+  const archiveHref = `/api/materials/archive?ids=${encodeURIComponent(filtered.map((row) => row.id).join(","))}`;
+
   function downloadAll() {
     if (filtered.length === 0) return;
-    const link = document.createElement("a");
-    link.href = `/api/materials/archive?ids=${encodeURIComponent(filtered.map((row) => row.id).join(","))}`;
-    link.download = "";
-    link.click();
+    void save(archiveHref, "zip", "tu-lieu.zip");
   }
 
   return (
@@ -138,7 +139,12 @@ export function AdminMaterialList({
           <div className="flex flex-wrap gap-2">
             {categoryManager}
             <PinterestImportSheet sources={pinterestSources} />
-            <Button variant="secondary" onClick={downloadAll} disabled={filtered.length === 0}>
+            <Button
+              variant="secondary"
+              onClick={downloadAll}
+              loading={savingHref === archiveHref}
+              disabled={filtered.length === 0 || saving}
+            >
               <Download aria-hidden />
               Tải tất cả
             </Button>
@@ -315,15 +321,23 @@ export function AdminMaterialList({
                   <div className="flex flex-1 flex-col gap-1.5 px-2.5 pt-1.5 pb-2.5">
                     <div className="flex items-center gap-1.5">
                       {row.processedFileId ? (
-                        <a
-                          href={`/api/files/${row.processedFileId}?download=1`}
-                          download
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => void save(`/api/files/${row.processedFileId}?download=1`, "image", "anh.jpg")}
+                          aria-busy={savingHref === `/api/files/${row.processedFileId}?download=1` || undefined}
                           aria-label={`Tải ảnh ${row.title}`}
                           title="Tải ảnh"
                           className="inline-flex size-7 items-center justify-center rounded-full border border-line bg-card text-body transition-colors hover:border-brand/40 hover:text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
                         >
-                          <Download className="size-3.5" aria-hidden />
-                        </a>
+                          <Download
+                            className={cn(
+                              "size-3.5",
+                              savingHref === `/api/files/${row.processedFileId}?download=1` && "animate-pulse",
+                            )}
+                            aria-hidden
+                          />
+                        </button>
                       ) : null}
                       <button
                         type="button"

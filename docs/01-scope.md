@@ -307,3 +307,12 @@ Creator gửi link mẫu của mình; web đọc số liệu công khai rồi t�
 - **Thêm mẫu hộ thành viên** (`/admin/templates`): chọn thành viên rồi dán link, cùng quy tắc như creator tự gửi (`#vqpteam`, đúng kênh, mỗi mẫu tính một lần). Thành viên chưa có kênh thì kênh lấy từ link hợp lệ đầu tiên và được xác nhận luôn vì do admin thêm.
 - **Gửi thông báo cho team** (`/admin/announcements`): tiêu đề (tối đa 120 ký tự), nội dung (tối đa 1000 ký tự), link trong web (không bắt buộc). Gửi tới mọi thành viên đang hoạt động, hiện ở chuông thông báo. Admin xem lịch sử đã gửi.
 - **Xóa nhật ký tải** (`/admin/downloads`): xóa từng dòng, xóa các dòng đã chọn, hoặc xóa mọi dòng cũ hơn 7 / 30 / 90 ngày. Có bước xác nhận, ghi nhật ký hoạt động.
+
+## 13. Bổ sung 2026-12-27 — Tải về không rời trang
+
+Mọi nút tải ảnh, video, nhạc, ZIP và tệp đính kèm (Trend, Kho tư liệu, Tải TikTok, Bài viết, quản trị Kho tư liệu) tải tệp ngay trong trang, **không mở trang xem tệp của trình duyệt**:
+
+- Trong lúc tải, nút hiện vòng xoay và không bấm lại được.
+- **Điện thoại, ảnh và video:** tải xong mở bảng chia sẻ của máy để người dùng bấm **"Lưu video" / "Lưu hình ảnh"** vào album (iPhone không cho web tự ghi vào app Ảnh). Bảng đóng thì vẫn ở trên web và hiện toast **"Đã lưu video/ảnh vào album"**. Nếu máy chặn vì tải quá lâu sau cú bấm, toast có nút **"Lưu vào album"** để bấm thêm một lần.
+- **Máy tính, nhạc, ZIP và tệp khác:** tải ngầm về máy, toast **"Đã tải về máy"**.
+- Người dùng hủy bảng chia sẻ thì không báo gì. Lỗi thì toast **"Tải không thành công, thử lại nhé."**

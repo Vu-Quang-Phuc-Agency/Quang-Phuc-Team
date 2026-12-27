@@ -17,6 +17,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { useSaveFile } from "@/lib/use-save-file";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,6 +61,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
   const [tab, setTab] = useState<Tab>(initialTab);
   const [range, setRange] = useState<Range>("all");
   const [q, setQ] = useState("");
+  const { save, savingHref, saving } = useSaveFile();
   const [category, setCategory] = useState<CategoryFilter>("all");
   const categories = useTrendCategories();
 
@@ -265,11 +267,19 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                           {t.note ? <p className="mt-0.5 line-clamp-1 text-caption text-white/80">{t.note}</p> : null}
                           <div className="pointer-events-auto mt-2 flex items-center gap-1.5">
                             {isVideoCard ? (
-                              <Button asChild size="sm" className="min-w-0 flex-1 px-2">
-                                <a href={`/api/trends/${t.id}/video?download=1`} download aria-label="Tải video về máy">
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="min-w-0 flex-1 px-2"
+                                aria-label="Tải video về máy"
+                                loading={savingHref === `/api/trends/${t.id}/video?download=1`}
+                                disabled={saving}
+                                onClick={() => void save(`/api/trends/${t.id}/video?download=1`, "video", "video.mp4")}
+                              >
+                                {savingHref === `/api/trends/${t.id}/video?download=1` ? null : (
                                   <Download aria-hidden />
-                                  Tải video
-                                </a>
+                                )}
+                                Tải video
                               </Button>
                             ) : (
                               <>
