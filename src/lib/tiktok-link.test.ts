@@ -38,13 +38,18 @@ describe("parseTikTokHandle", () => {
 });
 
 describe("isAllowedMediaUrl", () => {
-  it("allows TikTok CDN and resolver hosts over https only", () => {
+  it("allows TikTok CDN, direct video edge, and resolver hosts over https only", () => {
     expect(isAllowedMediaUrl("https://v16m.tiktokcdn-us.com/abc.mp4")).toBe(true);
+    expect(isAllowedMediaUrl("https://v16-webapp-prime.tiktok.com/video/tos/abc.mp4")).toBe(true);
+    expect(isAllowedMediaUrl("https://v19-webapp-prime.us.tiktok.com/video/tos/abc.mp4")).toBe(true);
+    expect(isAllowedMediaUrl("https://v16.tiktokv.us/video/abc.mp4")).toBe(true);
+    expect(isAllowedMediaUrl("https://sf16.muscdn.com/obj/music.mp3")).toBe(true);
     expect(isAllowedMediaUrl("https://www.tikwm.com/video/media/play/1.mp4")).toBe(true);
   });
 
-  it("blocks other hosts, plain http and internal addresses", () => {
+  it("blocks other hosts, plain http, non-media tiktok pages, and internal addresses", () => {
     expect(isAllowedMediaUrl("http://v16m.tiktokcdn-us.com/abc.mp4")).toBe(false);
+    expect(isAllowedMediaUrl("https://www.tiktok.com/@user/video/1")).toBe(false);
     expect(isAllowedMediaUrl("https://169.254.169.254/latest/meta-data")).toBe(false);
     expect(isAllowedMediaUrl("https://localhost:3000/secret")).toBe(false);
     expect(isAllowedMediaUrl("https://tiktokcdn.com.evil.io/x.mp4")).toBe(false);

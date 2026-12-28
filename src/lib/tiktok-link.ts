@@ -31,7 +31,8 @@ export function parseTikTokHandle(input: string): string | null {
 }
 
 /** Media hosts we are willing to fetch from. Prevents the proxy from being used to reach arbitrary URLs. */
-const MEDIA_HOST = /(^|\.)(tiktokcdn[a-z0-9-]*\.com|tiktokv\.com|tikwm\.com)$/i;
+const MEDIA_HOST =
+  /(^|\.)(tiktokcdn[a-z0-9-]*\.com|tiktokv\.(com|us|eu)|muscdn\.com|tikwm\.com)$|^v[0-9][a-z0-9-]*(\.[a-z]{2})?\.tiktok\.com$/i;
 
 export function isAllowedMediaUrl(value: string): boolean {
   try {
