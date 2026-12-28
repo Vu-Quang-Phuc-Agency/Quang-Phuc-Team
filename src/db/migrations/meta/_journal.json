@@ -218,6 +218,13 @@
       "when": 1798448530038,
       "tag": "0030_trend_gemini",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798459054789,
+      "tag": "0031_drop_trend_gemini",
+      "breakpoints": true
     }
   ]
 }

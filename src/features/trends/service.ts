@@ -17,7 +17,7 @@ import { TREND_SOURCES, type RawTrend, type TrendSource } from "./sources";
 import { deleteTrendVideo, fetchSourceVideo, resolveSourceVideo, type TrendVideo } from "./video";
 import { MAX_VIDEO_ATTEMPTS } from "./video-encode";
 
-type TrendType = "capcut_edit" | "sound" | "hashtag";
+type TrendType = "capcut_edit" | "sound";
 
 /** Admin adds a trend by link. Title, author and thumbnail come from TikTok's oEmbed. */
 export async function addManualTrend(
@@ -203,8 +203,6 @@ export async function listFeed(
       firstSeenAt: trendItems.firstSeenAt,
       publishedAt: shownAt.mapWith(trendItems.publishedAt),
       note: trendItems.note,
-      description: trendItems.description,
-      sourceUrl: trendItems.sourceUrl,
       hasVideo: sql<boolean>`${trendItems.videoUrl} is not null`,
       // Video cards only play once the H.264 copy is saved on the VPS (docs/04-architecture.md §3.1.1).
       videoReady: sql<boolean>`${trendItems.videoKey} is not null`,
@@ -296,8 +294,6 @@ async function upsertTrends(sourceName: string, items: RawTrend[], now: Date, pu
             soundName: item.soundName,
             viewCount: item.viewCount,
             useCount: item.useCount,
-            description: item.description ?? "",
-            sourceUrl: item.sourceUrl ?? null,
             videoUrl: item.videoUrl ?? null,
             firstSeenAt: now,
             status: publish ? ("published" as const) : ("pending" as const),
@@ -380,9 +376,7 @@ async function upsertTrends(sourceName: string, items: RawTrend[], now: Date, pu
             useCount: item.useCount,
             title: item.title || existing.title,
             coverUrl: item.coverUrl ?? existing.coverUrl,
-            description: item.description || existing.description,
-            sourceUrl: item.sourceUrl ?? existing.sourceUrl,
-            // A sample video found later is added, but a saved one is never swapped (its file is on disk).
+            // A video found later is added, but a saved one is never swapped (its file is on disk).
             ...(existing.videoUrl === null && item.videoUrl
               ? { videoUrl: item.videoUrl, author: item.author || existing.author }
               : {}),
@@ -431,8 +425,8 @@ async function recordRun(sourceName: string, now: Date, task: () => Promise<Upse
 }
 
 /**
- * "Quét TikTok" (docs/01-scope.md §14): Gemini and the hashtag sources run side by side and their
- * trends are published straight away. One notification goes out when anything new was found.
+ * "Quét TikTok" (docs/01-scope.md §14): the hashtag sources run side by side and their trends are
+ * published straight away. One notification goes out when anything new was found.
  */
 export async function runScan(now: Date = new Date()) {
   const outcomes = await Promise.all(

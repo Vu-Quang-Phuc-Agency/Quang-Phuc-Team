@@ -1,6 +1,5 @@
 import "server-only";
 import { selectRecentVnTrends, type TikwmChallengePage, type TikwmChallengeVideo } from "./tiktok-challenge";
-import { geminiSource } from "./gemini";
 import type { RawTrend, TrendSource } from "./types";
 
 export type { RawTrend, TrendSource } from "./types";
@@ -113,12 +112,10 @@ function tiktokVnSource(name: string, challengeIds: string[]): TrendSource {
 }
 
 /**
- * Automatic sources run by "Quét TikTok" (docs/01-scope.md §14): Gemini with Google Search, then one
- * TikWM source per followed hashtag. TikWM keeps only VN videos from the last 7 days that carry at least
+ * Automatic sources run by "Quét TikTok" (docs/01-scope.md §14): one TikWM source per followed hashtag. TikWM keeps only VN videos from the last 7 days that carry at least
  * one followed hashtag (see tiktok-challenge.ts). Challenge ids were read from tiktok.com/tag/<name>.
  */
 export const TREND_SOURCES: TrendSource[] = [
-  geminiSource,
   tiktokVnSource("tiktok-vn-nhachaymoingay", ["1664402571548674"]),
   tiktokVnSource("tiktok-vn-capcutmaster", ["1680450777410562"]),
   tiktokVnSource("tiktok-vn-capcut", ["1663935709411330"]),

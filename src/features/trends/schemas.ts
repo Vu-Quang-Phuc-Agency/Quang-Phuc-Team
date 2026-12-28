@@ -1,18 +1,7 @@
 import { z } from "zod";
 import { categoryIdSchema } from "@/lib/categories";
 
-/** Types an admin can add by link. */
 export const TREND_TYPES = ["capcut_edit", "sound"] as const;
-/** Every trend type, including hashtags found by the Gemini source (docs/01-scope.md §14). */
-export const ALL_TREND_TYPES = ["capcut_edit", "sound", "hashtag"] as const;
-export type TrendTypeValue = (typeof ALL_TREND_TYPES)[number];
-export const TREND_TYPE_LABEL: Record<TrendTypeValue, string> = {
-  capcut_edit: "Edit CapCut",
-  sound: "Nhạc",
-  hashtag: "Hashtag",
-};
-/** Source name of the Gemini + Google Search scan. */
-export const GEMINI_SOURCE = "gemini";
 
 export const addTrendSchema = z.object({
   url: z.string().trim().min(1, "Hãy dán link TikTok.").max(2048),
@@ -43,7 +32,7 @@ export const deleteTrendSchema = z.object({ id: z.uuid() });
 export const emptySchema = z.object({});
 
 export const feedSchema = z.object({
-  type: z.enum(["capcut_edit", "sound", "hashtag", "saved"]),
+  type: z.enum(["capcut_edit", "sound", "saved"]),
   range: z.enum(["all", "today", "week"]).default("all"),
 });
 

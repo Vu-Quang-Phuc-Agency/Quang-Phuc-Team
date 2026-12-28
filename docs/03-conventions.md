@@ -228,7 +228,6 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 - Quy tắc cho số điện thoại, CapCut ID/UID, ngày sinh, khu vực nằm ở `src/lib/creator-fields.ts`, mọi form dùng chung. CapCut UID chỉ admin sửa được sau khi đã có.
 - Link mẫu CapCut: server chỉ mở `https` trên `capcut.com` (kiểm tra lại ở từng lần chuyển hướng), không đăng nhập, không gửi cookie; tối đa 3 yêu cầu cùng lúc cho cả tiến trình. Không đọc được dữ liệu thì báo lỗi, không ghi số 0.
 - API nhận trend từ tool (`/api/trends/ingest`): chỉ nhận khóa `TREND_INGEST_TOKEN` (≥ 32 ký tự) qua header `Authorization: Bearer`, so sánh thời gian hằng; không có biến thì route trả 404. Khóa không ghi vào log, audit hay URL.
-- Khóa Gemini (`GEMINI_API_KEY`): chỉ server đọc, gửi qua header `x-goog-api-key` (không đặt trong URL), không ghi log/audit. Chỉ gửi câu hỏi về trend, không gửi dữ liệu thành viên. Link Gemini trả về chỉ nhận `https`; link video phải qua `normalizeTikTokUrl` + oEmbed trước khi lưu.
 - Tệp đính kèm góp ý: upload công khai có rate limit, giới hạn loại/kích thước; chỉ `feedback:manage` đọc lại qua `/api/files/[id]`.
 
 ## 11. Git & quy trình

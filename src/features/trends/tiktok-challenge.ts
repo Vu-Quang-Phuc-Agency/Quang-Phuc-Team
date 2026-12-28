@@ -1,5 +1,13 @@
-import { TRACKED_HASHTAGS } from "./gemini-parse";
 import type { RawTrend } from "./types";
+
+/** The hashtags the team follows (docs/01-scope.md §14); each is scanned in sources.ts. */
+export const TRACKED_HASHTAGS = [
+  "nhachaymoingay",
+  "capcutmaster",
+  "capcut",
+  "capcutpioneer",
+  "pioneertemplate",
+] as const;
 
 export type TikwmChallengeVideo = {
   region?: string;

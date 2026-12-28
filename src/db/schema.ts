@@ -277,7 +277,7 @@ export const fileBlobs = pgTable("file_blobs", {
 
 /* ---------- Trend radar (Sprint 5) ---------- */
 
-export const trendType = pgEnum("trend_type", ["capcut_edit", "sound", "hashtag"]);
+export const trendType = pgEnum("trend_type", ["capcut_edit", "sound"]);
 export const trendStatus = pgEnum("trend_status", ["pending", "published", "rejected"]);
 
 export const trendItems = pgTable(
@@ -288,10 +288,6 @@ export const trendItems = pgTable(
     source: text().notNull(),
     url: text().notNull().unique(),
     title: text().notNull().default(""),
-    /** What the trend is and how to make it; filled by the Gemini source (docs/04-architecture.md §3.1.2). */
-    description: text().notNull().default(""),
-    /** Where the trend was found (https only). */
-    sourceUrl: text(),
     /** TikTok video or CapCut template saved to the VPS; null means the card has no video. */
     videoUrl: text(),
     coverUrl: text(),

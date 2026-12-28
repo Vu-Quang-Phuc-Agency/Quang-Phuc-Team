@@ -113,13 +113,7 @@ Script sẽ: build `standalone` → nén → gửi lên VPS qua SSH → cài Nod
 
 Không chạy worker nền và không dùng cron. Admin vào `/admin/trends`, bấm **Quét TikTok**. **Quét CapCut** cần trạm quét đang bật trên máy có BlueStacks (mục 6.1).
 
-Bộ quét TikTok (cập nhật 2026-12-28, 01-scope mục 14) có 2 nguồn, kết quả đăng thẳng:
-
-- **Hashtag TikTok qua TikWM** (`src/features/trends/sources.ts`): `#nhachaymoingay #capcutmaster #capcut #capcutpioneer #pioneertemplate`, video VN trong 7 ngày.
-- **Gemini tìm trên Google**: cần khóa API miễn phí.
-  1. Vào https://aistudio.google.com → **Get API key** → **Create API key** (gói Gemini Pro trong app không gồm API, phải tạo khóa riêng).
-  2. Thêm `GEMINI_API_KEY=<khóa>` vào `deploy/.env.production` (có thể thêm `GEMINI_MODEL=gemini-2.5-flash`), rồi chạy lại `deploy.ps1`.
-  3. Không có khóa thì nguồn Gemini báo "Chưa cấu hình Gemini", nguồn hashtag vẫn chạy.
+Bộ quét TikTok (cập nhật 2026-12-28, 01-scope mục 14) đọc **hashtag TikTok qua TikWM** (`src/features/trends/sources.ts`): `#nhachaymoingay #capcutmaster #capcut #capcutpioneer #pioneertemplate`, video VN trong 7 ngày, kết quả đăng thẳng. Không cần khóa API.
 
 ### 6.1 Mẫu CapCut từ app (tool đẩy lên)
 
