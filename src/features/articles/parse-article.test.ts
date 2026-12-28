@@ -22,8 +22,8 @@ describe("parseArticleBody", () => {
     expect(blocks).toEqual([
       { type: "heading", level: 1, text: "Tiêu đề" },
       { type: "heading", level: 2, text: "Quy định" },
-      { type: "list", ordered: false, items: ["Dòng một", "Dòng hai"] },
-      { type: "list", ordered: true, items: ["Bước một", "Bước hai"] },
+      { type: "list", ordered: false, start: 1, items: ["Dòng một", "Dòng hai"] },
+      { type: "list", ordered: true, start: 1, items: ["Bước một", "Bước hai"] },
       { type: "quote", text: "Ghi chú" },
       { type: "divider" },
     ]);
@@ -55,6 +55,16 @@ describe("parseArticleBody", () => {
   it("keeps non-file image syntax as plain text", () => {
     expect(parseArticleBody("![x](https://example.com/a.png)")).toEqual([
       { type: "paragraph", text: "![x](https://example.com/a.png)" },
+    ]);
+  });
+
+  it("keeps counting a numbered list split by a media line", () => {
+    const id = "0b9c2f4e-1d2a-4c3b-9e8f-7a6b5c4d3e2f";
+    const body = ["1. Một", "", `![Ảnh](${id})`, "", "2. Hai", "3. Ba"].join("\n");
+    expect(parseArticleBody(body)).toEqual([
+      { type: "list", ordered: true, start: 1, items: ["Một"] },
+      { type: "media", fileId: id, caption: "Ảnh" },
+      { type: "list", ordered: true, start: 2, items: ["Hai", "Ba"] },
     ]);
   });
 });

@@ -1,7 +1,7 @@
 export type ArticleBlock =
   | { type: "heading"; level: 1 | 2 | 3; text: string }
   | { type: "paragraph"; text: string }
-  | { type: "list"; ordered: boolean; items: string[] }
+  | { type: "list"; ordered: boolean; start: number; items: string[] }
   | { type: "quote"; text: string }
   | { type: "divider" }
   | { type: "media"; fileId: string; caption: string };
@@ -80,12 +80,14 @@ export function parseArticleBody(body: string): ArticleBlock[] {
     if (/^[-*]\s/.test(line) || /^\d+\.\s/.test(line)) {
       const ordered = /^\d+\.\s/.test(line);
       const pattern = ordered ? /^\d+\.\s+/ : /^[-*]\s+/;
+      // Keep the written number so a list split by an image or video continues counting.
+      const start = ordered ? Number.parseInt(line, 10) : 1;
       const items: string[] = [];
       while (index < lines.length && pattern.test(lines[index])) {
         items.push(lines[index].replace(pattern, ""));
         index += 1;
       }
-      blocks.push({ type: "list", ordered, items });
+      blocks.push({ type: "list", ordered, start, items });
       continue;
     }
 

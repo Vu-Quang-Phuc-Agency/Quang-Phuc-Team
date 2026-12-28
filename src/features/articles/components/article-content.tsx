@@ -73,6 +73,7 @@ export function ArticleContent({ body, media = {} }: { body: string; media?: Inl
             return block.ordered ? (
               <ol
                 key={index}
+                start={block.start}
                 className="flex list-decimal flex-col gap-1.5 pl-5 text-base text-body marker:font-semibold marker:text-brand-ink"
               >
                 {block.items.map((item, itemIndex) => (
