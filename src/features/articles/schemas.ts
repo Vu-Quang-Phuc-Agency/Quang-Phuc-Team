@@ -26,7 +26,7 @@ export const articleInputSchema = z.object({
     .regex(/^(\d{4}-\d{2}-\d{2})?$/, "Ngày cập nhật không hợp lệ.")
     .optional(),
   coverFileId: z.uuid().nullable().optional(),
-  attachments: z.array(articleAttachmentSchema).max(10, "Tối đa 10 tệp đính kèm.").default([]),
+  attachments: z.array(articleAttachmentSchema).max(20, "Tối đa 20 tệp đính kèm.").default([]),
   isPinned: z.boolean().default(false),
 });
 export type ArticleInput = z.input<typeof articleInputSchema>;

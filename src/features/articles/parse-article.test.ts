@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseArticleBody } from "./parse-article";
+import { inlineMediaIds, mediaToken, parseArticleBody, removeMediaLines } from "./parse-article";
 
 describe("parseArticleBody", () => {
   it("parses headings, lists, quotes and dividers", () => {
@@ -40,5 +40,35 @@ describe("parseArticleBody", () => {
 
   it("handles empty input", () => {
     expect(parseArticleBody("")).toEqual([]);
+  });
+
+  it("parses an inline image/video line into a media block", () => {
+    const id = "0b9c2f4e-1d2a-4c3b-9e8f-7a6b5c4d3e2f";
+    const blocks = parseArticleBody(["Trước", "![Bấm tạo dự án mới](" + id.toUpperCase() + ")", "Sau"].join("\n"));
+    expect(blocks).toEqual([
+      { type: "paragraph", text: "Trước" },
+      { type: "media", fileId: id, caption: "Bấm tạo dự án mới" },
+      { type: "paragraph", text: "Sau" },
+    ]);
+  });
+
+  it("keeps non-file image syntax as plain text", () => {
+    expect(parseArticleBody("![x](https://example.com/a.png)")).toEqual([
+      { type: "paragraph", text: "![x](https://example.com/a.png)" },
+    ]);
+  });
+});
+
+describe("inline media helpers", () => {
+  const id = "0b9c2f4e-1d2a-4c3b-9e8f-7a6b5c4d3e2f";
+
+  it("builds a token without brackets or line breaks in the caption", () => {
+    expect(mediaToken(id, "Ảnh [1]\nbước")).toBe(`![Ảnh  1  bước](${id})`);
+  });
+
+  it("lists placed ids and removes a placement", () => {
+    const body = ["# A", "", mediaToken(id, "Ảnh"), "", "Đoạn"].join("\n");
+    expect(inlineMediaIds(body)).toEqual([id]);
+    expect(removeMediaLines(body, id)).toBe("# A\n\nĐoạn");
   });
 });

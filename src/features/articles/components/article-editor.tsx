@@ -1,8 +1,18 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink, FilePlus2, ImagePlus, Paperclip, Pin, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  FilePlus2,
+  Film,
+  Image as ImageIcon,
+  ImagePlus,
+  Paperclip,
+  Pin,
+  TextCursorInput,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFieldArray, useForm, useWatch, type Resolver } from "react-hook-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,10 +25,12 @@ import { uploadFile } from "@/lib/upload";
 import { deleteArticleAction, saveArticleAction, setArticlePinnedAction, setArticleStatusAction } from "../actions";
 import { UNCATEGORIZED_LABEL } from "@/lib/categories";
 import { ARTICLE_STATUS_LABEL, articleInputSchema, type ArticleInput } from "../schemas";
-import { ArticleContent } from "./article-content";
+import { inlineMediaIds, mediaToken, removeMediaLines } from "../parse-article";
+import { ArticleContent, type InlineMedia } from "./article-content";
 import { useArticleCategories } from "./use-article-categories";
 
 type Status = "draft" | "published" | "hidden";
+type FileKind = "image" | "video" | "document";
 
 type Initial = {
   id: string;
@@ -27,6 +39,7 @@ type Initial = {
   values: ArticleInput;
   coverName: string | null;
   attachmentNames: Record<string, string>;
+  attachmentKinds: Record<string, FileKind>;
 };
 
 export function ArticleEditor({ initial }: { initial?: Initial }) {
@@ -36,9 +49,15 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
   const [status, setStatus] = useState<Status>(initial?.status ?? "draft");
   const [pinned, setPinned] = useState(Boolean(initial?.values.isPinned));
   const [coverName, setCoverName] = useState(initial?.coverName ?? null);
-  const [attachmentMeta, setAttachmentMeta] = useState<Record<string, { name: string; size: number }>>(
-    Object.fromEntries(Object.entries(initial?.attachmentNames ?? {}).map(([id, name]) => [id, { name, size: 0 }])),
+  const [attachmentMeta, setAttachmentMeta] = useState<Record<string, { name: string; size: number; kind: FileKind }>>(
+    Object.fromEntries(
+      Object.entries(initial?.attachmentNames ?? {}).map(([id, name]) => [
+        id,
+        { name, size: 0, kind: initial?.attachmentKinds[id] ?? "document" },
+      ]),
+    ),
   );
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const form = useForm<ArticleInput>({
     resolver: zodResolver(articleInputSchema) as Resolver<ArticleInput>,
@@ -59,6 +78,26 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
   const body = useWatch({ control, name: "body" });
   const coverFileId = useWatch({ control, name: "coverFileId" });
   const errors = formState.errors;
+  const bodyField = register("body");
+  const watchedAttachments = useWatch({ control, name: "attachments" });
+  const media: InlineMedia = {};
+  for (const attachment of watchedAttachments ?? []) {
+    const kind = attachmentMeta[attachment.fileId]?.kind;
+    if (kind === "image" || kind === "video") media[attachment.fileId] = kind;
+  }
+  const placedIds = new Set(inlineMediaIds(body ?? ""));
+
+  /** Puts an attached image/video on its own line at the cursor (or at the end of the body). */
+  function insertMedia(fileId: string, caption: string) {
+    const current = form.getValues("body") ?? "";
+    const element = bodyRef.current;
+    const position = element ? Math.min(element.selectionEnd ?? current.length, current.length) : current.length;
+    const next = `${current.slice(0, position)}\n\n${mediaToken(fileId, caption)}\n\n${current.slice(position)}`
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/^\n+/, "");
+    setValue("body", next, { shouldDirty: true });
+    toast.success("Đã chèn vào nội dung. Nhớ bấm Lưu thay đổi.");
+  }
 
   async function run<T>(label: string, fn: () => Promise<T>): Promise<T | undefined> {
     setBusy(label);
@@ -265,7 +304,8 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-h3 font-semibold text-ink">Nội dung</h2>
           <span className="text-caption text-muted">
-            Hỗ trợ ## tiêu đề, - gạch đầu dòng, 1. danh sách, &gt; trích dẫn
+            Hỗ trợ ## tiêu đề, - gạch đầu dòng, 1. danh sách, &gt; trích dẫn. Ảnh/video: đặt con trỏ rồi bấm &quot;Chèn
+            vào bài&quot; ở Tệp đính kèm
           </span>
         </div>
         <Textarea
@@ -274,14 +314,18 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
           aria-invalid={Boolean(errors.body)}
           aria-describedby={errors.body ? "body-error" : undefined}
           className="font-mono text-sm"
-          {...register("body")}
+          {...bodyField}
+          ref={(element) => {
+            bodyField.ref(element);
+            bodyRef.current = element;
+          }}
         />
         <FieldError id="body-error">{errors.body?.message}</FieldError>
         {body?.trim() ? (
           <details className="rounded-md border border-line bg-card-soft p-3">
             <summary className="cursor-pointer text-sm font-semibold text-brand-ink">Xem trước nội dung</summary>
             <div className="mt-3">
-              <ArticleContent body={body} />
+              <ArticleContent body={body} media={media} />
             </div>
           </details>
         ) : null}
@@ -300,13 +344,17 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
                 onChange={async (event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;
-                  const purpose = file.type.startsWith("image/") ? "image" : "document";
+                  const purpose = file.type.startsWith("image/")
+                    ? "image"
+                    : file.type.startsWith("video/")
+                      ? "video"
+                      : "document";
                   const uploaded = await run("attachment", () => uploadFile(file, purpose));
                   if (uploaded) {
                     attachments.append({ fileId: uploaded.id, name: uploaded.originalName });
                     setAttachmentMeta((meta) => ({
                       ...meta,
-                      [uploaded.id]: { name: uploaded.originalName, size: file.size },
+                      [uploaded.id]: { name: uploaded.originalName, size: file.size, kind: uploaded.kind },
                     }));
                   }
                   event.target.value = "";
@@ -324,10 +372,18 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
           <ul className="flex flex-col gap-2">
             {attachments.fields.map((field, index) => {
               const meta = attachmentMeta[field.fileId];
+              const isMedia = meta?.kind === "image" || meta?.kind === "video";
+              const placed = placedIds.has(field.fileId.toLowerCase());
               return (
                 <li key={field.id} className="flex items-start gap-2 rounded-md border border-line bg-card-soft p-2.5">
                   <span className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-sm bg-surface">
-                    <Paperclip className="size-4 text-muted" aria-hidden />
+                    {meta?.kind === "image" ? (
+                      <ImageIcon className="size-4 text-muted" aria-hidden />
+                    ) : meta?.kind === "video" ? (
+                      <Film className="size-4 text-muted" aria-hidden />
+                    ) : (
+                      <Paperclip className="size-4 text-muted" aria-hidden />
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <Input
@@ -335,16 +391,38 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
                       {...register(`attachments.${index}.name`)}
                       className="h-10"
                     />
-                    <p className="mt-1 text-caption text-muted">
-                      {meta?.size ? formatBytes(meta.size) : "Tệp đã tải lên"}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <span className="text-caption text-muted">
+                        {meta?.size ? formatBytes(meta.size) : "Tệp đã tải lên"}
+                      </span>
+                      {placed ? <Badge variant="success">Đã chèn trong bài</Badge> : null}
+                      {isMedia ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            insertMedia(field.fileId, form.getValues(`attachments.${index}.name`) ?? meta.name)
+                          }
+                        >
+                          <TextCursorInput aria-hidden />
+                          Chèn vào bài
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     aria-label={`Xóa tệp đính kèm ${index + 1}`}
-                    onClick={() => attachments.remove(index)}
+                    onClick={() => {
+                      // Drop its inline placement too, so the body never points at a missing file.
+                      setValue("body", removeMediaLines(form.getValues("body") ?? "", field.fileId), {
+                        shouldDirty: true,
+                      });
+                      attachments.remove(index);
+                    }}
                   >
                     <Trash2 className="text-danger-ink" aria-hidden />
                   </Button>

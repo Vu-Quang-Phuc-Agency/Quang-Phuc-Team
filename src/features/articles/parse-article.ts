@@ -3,7 +3,35 @@ export type ArticleBlock =
   | { type: "paragraph"; text: string }
   | { type: "list"; ordered: boolean; items: string[] }
   | { type: "quote"; text: string }
-  | { type: "divider" };
+  | { type: "divider" }
+  | { type: "media"; fileId: string; caption: string };
+
+/** One line `![caption](<file uuid>)` places an attached image or video inside the article. */
+const MEDIA_LINE = /^!\[([^\]]*)\]\(([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)\s*$/i;
+
+/** The text an editor inserts to place an attachment in the body. */
+export function mediaToken(fileId: string, caption: string) {
+  return `![${caption.replace(/[\[\]\n]/g, " ").trim()}](${fileId})`;
+}
+
+/** Ids of every attachment placed inline in the body, in order. */
+export function inlineMediaIds(body: string): string[] {
+  return body
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => MEDIA_LINE.exec(line.trim())?.[2]?.toLowerCase())
+    .filter((id): id is string => Boolean(id));
+}
+
+/** Removes the inline placement of one attachment (used when the attachment is removed). */
+export function removeMediaLines(body: string, fileId: string): string {
+  return body
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((line) => MEDIA_LINE.exec(line.trim())?.[2]?.toLowerCase() !== fileId.toLowerCase())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
+}
 
 function isBlockStart(line: string) {
   return (
@@ -11,7 +39,8 @@ function isBlockStart(line: string) {
     /^[-*]\s/.test(line) ||
     /^\d+\.\s/.test(line) ||
     line.startsWith("> ") ||
-    line.trim() === "---"
+    line.trim() === "---" ||
+    MEDIA_LINE.test(line.trim())
   );
 }
 
@@ -31,6 +60,13 @@ export function parseArticleBody(body: string): ArticleBlock[] {
     if (/^#{1,3}\s/.test(line)) {
       const level = (line.match(/^#+/)?.[0].length ?? 1) as 1 | 2 | 3;
       blocks.push({ type: "heading", level, text: line.replace(/^#+\s+/, "") });
+      index += 1;
+      continue;
+    }
+
+    const media = MEDIA_LINE.exec(line.trim());
+    if (media) {
+      blocks.push({ type: "media", fileId: media[2].toLowerCase(), caption: media[1].trim() });
       index += 1;
       continue;
     }

@@ -11,7 +11,8 @@ import { unwrap } from "@/lib/result";
 import { useSaveFile } from "@/lib/use-save-file";
 import { getArticleBySlugAction } from "../actions";
 import { UNCATEGORIZED_LABEL } from "@/lib/categories";
-import { ArticleContent } from "./article-content";
+import { inlineMediaIds } from "../parse-article";
+import { ArticleContent, type InlineMedia } from "./article-content";
 
 export function ArticleDetail({ slug }: { slug: string }) {
   const { save, savingHref, saving } = useSaveFile();
@@ -46,7 +47,14 @@ export function ArticleDetail({ slug }: { slug: string }) {
     );
   }
 
-  const { article, attachments, categoryName } = query.data;
+  const { article, attachments: allAttachments, categoryName } = query.data;
+  // Images/videos placed in the body show there; only the rest stay as download buttons.
+  const media: InlineMedia = {};
+  for (const attachment of allAttachments) {
+    if (attachment.kind === "image" || attachment.kind === "video") media[attachment.fileId] = attachment.kind;
+  }
+  const placed = new Set(inlineMediaIds(article.body).filter((id) => id in media));
+  const attachments = allAttachments.filter((attachment) => !placed.has(attachment.fileId));
 
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-4">
@@ -92,7 +100,7 @@ export function ArticleDetail({ slug }: { slug: string }) {
       ) : null}
 
       <Card>
-        <ArticleContent body={article.body} />
+        <ArticleContent body={article.body} media={media} />
       </Card>
 
       {article.source ? <p className="text-caption text-muted">Nguồn tham khảo: {article.source}</p> : null}

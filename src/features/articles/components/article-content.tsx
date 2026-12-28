@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { parseArticleBody } from "../parse-article";
 
+/** Attached files that may be shown inside the body, by file id. Anything else is not rendered. */
+export type InlineMedia = Record<string, "image" | "video">;
+
 function inline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   const tokenPattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
@@ -42,7 +45,7 @@ function inline(text: string): ReactNode[] {
 }
 
 /** Small, safe subset of Markdown rendered as React nodes (no innerHTML). */
-export function ArticleContent({ body }: { body: string }) {
+export function ArticleContent({ body, media = {} }: { body: string; media?: InlineMedia }) {
   return (
     <div className="flex flex-col gap-3">
       {parseArticleBody(body).map((block, index) => {
@@ -97,6 +100,37 @@ export function ArticleContent({ body }: { body: string }) {
             );
           case "divider":
             return <hr key={index} className="my-2 border-line" />;
+          case "media": {
+            const kind = media[block.fileId];
+            if (!kind) return null;
+            const src = `/api/files/${block.fileId}`;
+            return (
+              <figure key={index} className="my-1 flex flex-col items-center gap-1.5">
+                {kind === "video" ? (
+                  <video
+                    src={src}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    aria-label={block.caption || "Video minh họa"}
+                    className="max-h-[70vh] max-w-full rounded-lg border border-line bg-surface"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element -- our own file route
+                  <img
+                    src={src}
+                    alt={block.caption}
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-[70vh] max-w-full rounded-lg border border-line bg-surface object-contain"
+                  />
+                )}
+                {block.caption ? (
+                  <figcaption className="text-center text-caption text-muted">{block.caption}</figcaption>
+                ) : null}
+              </figure>
+            );
+          }
         }
       })}
     </div>

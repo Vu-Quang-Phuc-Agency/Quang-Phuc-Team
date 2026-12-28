@@ -7,7 +7,7 @@
 > Cập nhật 2026-12-26 (3): nút **Quét ngay** tách thành **Quét TikTok** (bộ quét cũ) và **Quét CapCut** (ra lệnh cho trạm quét trên máy có BlueStacks quét ~10 mẫu). Xem M4.
 > Cập nhật 2026-12-26 (2): thẻ Edit CapCut **bấm mới phát, có tiếng**, nút **Tải video** thay nút Mở mẫu, bỏ @tác giả trên thẻ. Xem M4.
 > Cập nhật 2026-12-28: M5 mở rộng hỗ trợ **tải ảnh và video từ Instagram** (ảnh đơn, bài nhiều ảnh/carousel, tải ZIP, video/Reel MP4, bài kết hợp ảnh + video) và thêm cấu hình cookie `sessionid` tùy chọn trong Cài đặt admin. Xem M5.
-> Cập nhật 2026-12-29: trang Tải chia **2 mục riêng TikTok | Instagram** (tab trong trang, mỗi mục có ô dán link và lịch sử riêng). Xem M5.
+> Cập nhật 2026-12-29: trang Tải chia **2 mục riêng TikTok | Instagram** (tab trong trang, mỗi mục có ô dán link và lịch sử riêng); phần tải TikTok chuyển sang **ưu tiên gọi thẳng TikTok** (không logo), giữ TikWM làm nguồn dự phòng tự động khi gặp chặn WAF. Xem M5.
 > Cập nhật 2026-12-29 (2): mục **Mẹo hay & xử lý lỗi** đổi tên thành **Tư liệu quý**; danh mục mặc định là **Kiến thức cơ bản** và **Mẹo hay & xử lý lỗi**. Xem M9.
 
 ## 1. Định nghĩa sản phẩm (1 câu)
@@ -107,7 +107,7 @@ Cách hoạt động:
 - Bài ảnh: mỗi nút **Tải ảnh N** có ảnh nhỏ bên cạnh để biết ảnh nào là ảnh nào (cập nhật 2026-12-28).
 - Lịch sử tải của mình; admin xem log toàn team.
 - Trang Tải chia **2 mục riêng: TikTok | Instagram** (cập nhật 2026-12-29). Mỗi mục có lời hướng dẫn, ô dán link và **lịch sử riêng** của nền tảng đó. Dán nhầm link Instagram vào mục TikTok (hoặc ngược lại) thì web tự chuyển sang đúng mục và xem trước luôn. Mở thẳng mục Instagram bằng `/download?tab=instagram`; mở từ thẻ Trend thì vào mục TikTok.
-- Dùng nguồn **miễn phí** trước; thiết kế sẵn để đổi sang API trả phí sau mà không sửa giao diện. Riêng Instagram có thêm ô cấu hình cookie `sessionid` (không bắt buộc) trong **Cài đặt admin** để lấy ảnh ổn định hơn khi Instagram chặn IP VPS.
+- Dùng nguồn **miễn phí** trước; thiết kế sẵn để đổi sang API trả phí sau mà không sửa giao diện. Bên TikTok **ưu tiên phân giải trực tiếp từ TikTok** (`playAddr` không logo, nhạc MP3, ảnh slideshow kèm cookie phiên), tự động dự phòng qua TikWM nếu IP VPS gặp WAF; bên Instagram có thêm ô cấu hình cookie `sessionid` (không bắt buộc) trong **Cài đặt admin** để lấy ảnh/video ổn định hơn khi Instagram chặn IP VPS.
 
 ### M6. Giao việc & duyệt video — ĐÃ BỎ (2026-12-25)
 
@@ -173,6 +173,7 @@ Chủ dự án bỏ hoàn toàn phần giao việc: trang Việc của tôi, m�
 
 - Thư viện kiến thức cho thành viên. Chia theo danh mục **1 cấp** (mục 12.1). Danh mục ban đầu: **Kiến thức cơ bản** (mẫu CapCut, cách đăng mẫu, chính sách thưởng Creator 4.0, thuật ngữ) và **Mẹo hay & xử lý lỗi**. Admin tự thêm danh mục khác. 4 danh mục cũ (Kiến thức, Chính sách, Hỏi đáp, Khác — chưa có bài) đã xóa.
 - Mọi bài kiến thức viết theo **một khuôn chung**: phần Tóm tắt 1–2 câu · các ý chính (tiêu đề nhỏ, gạch đầu dòng, chữ đậm cho số quan trọng) · trích dẫn `>` cho lưu ý · các bước đánh số (nếu có) · nguồn và ngày cập nhật. Chỉ dùng định dạng sẵn có, không thêm bảng.
+- **Ảnh và video minh họa trong bài** (bổ sung 2026-12-29): admin tải ảnh/video lên phần Tệp đính kèm rồi bấm **Chèn vào bài**, ảnh/video hiện ngay tại chỗ con trỏ trong nội dung, kèm chú thích. Video phát ngay trong bài (không tự phát). Ảnh/video đã chèn không hiện thành nút tải ở cuối bài nữa; tệp khác (PDF…) vẫn là nút tải. Xóa tệp đính kèm thì chỗ chèn trong nội dung cũng bị xóa. Mỗi bài tối đa **20** tệp đính kèm (trước là 10).
 - Nội dung chính sách lấy từ tài liệu nội bộ của agency nên chỉ nằm trong DB, không đưa vào repo (repo công khai).
 - Đường dẫn giữ `/articles` để link cũ không hỏng.
 

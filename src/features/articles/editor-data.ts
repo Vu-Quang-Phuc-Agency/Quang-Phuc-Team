@@ -11,6 +11,7 @@ export async function loadArticleEditorInitial(id: string) {
     status: article.status,
     coverName,
     attachmentNames: Object.fromEntries(attachments.map((attachment) => [attachment.fileId, attachment.name])),
+    attachmentKinds: Object.fromEntries(attachments.map((attachment) => [attachment.fileId, attachment.kind])),
     values: {
       title: article.title,
       summary: article.summary,

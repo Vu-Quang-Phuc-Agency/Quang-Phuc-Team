@@ -110,8 +110,8 @@ interface TiktokProvider {
 }
 ```
 
-- `TIKTOK_PROVIDER=free` (mặc định) → dịch vụ phân giải miễn phí; `=paid` → API trả phí sau này.
-- Server **đứng giữa** tải file và trả về cho điện thoại (người dùng không thấy nguồn, đặt được tên file đẹp, ghi log).
+- `TIKTOK_PROVIDER=free` (mặc định) → **ưu tiên gọi thẳng TikTok** (lần redirect link ngắn `vt`/`vm.tiktok.com` trong phạm vi `*.tiktok.com`, đọc `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">` → `webapp.video-detail` lấy `playAddr`/`bitrateInfo` H.264 không logo, `music.playUrl`, `imagePost.images`, giữ `Set-Cookie` phiên để stream từ CDN TikTok); nếu TikTok trả về trang chống bot (`SlardarWAF`) hoặc không đọc được thì **tự động dự phòng qua TikWM**. `=paid` → API trả phí sau này.
+- Server **đứng giữa** tải file (gửi kèm `Cookie`/`Referer` phù hợp theo nguồn đã phân giải) và trả về cho điện thoại (người dùng không thấy nguồn, đặt được tên file đẹp, ghi log). Bộ tải video trend về VPS (`src/features/trends/video.ts`) cũng dùng chung lớp này.
 - Mỗi chặng chuyển hướng của media đều được kiểm tra lại allowlist host (chống SSRF); ảnh slideshow giới hạn số ảnh và tổng dung lượng trước khi tạo ZIP.
 - Cache kết quả phân giải 10 phút theo link → bấm lại không tốn lượt.
 
@@ -156,6 +156,7 @@ Nguyên tắc:
 - **Đồng bộ Pinterest**: admin lưu một link Pinterest công khai (board, trang cá nhân hoặc link rút gọn `pin.it`) trong `settings`; server follow redirect, đọc board qua BoardFeedResource hoặc profile qua UserPinsResource (fallback RSS/HTML), trả tối đa 1.000 ảnh gần nhất. Client tải từng ảnh qua proxy `/api/pinterest/image` (allow-list `i.pinimg.com`), xử lý canvas 9:16, upload ảnh gốc + processed rồi tạo material theo lô 10. `materials.source_key` unique giúp bỏ qua ảnh đã nhập; xóa mềm material sẽ giải phóng `source_key`. Mỗi lượt nhập tối đa 200 ảnh mới, các lượt sau lấy tiếp phần còn lại.
 - **Tải nhanh admin**: mỗi thẻ có link tải ảnh processed; nút “Tải tất cả” gọi `/api/materials/archive?ids=…` để đóng ZIP (tối đa 100 ảnh, 150 MB) bằng `fflate`.
 - **Tư liệu quý** (`articles`, trước đây "Mẹo hay & xử lý lỗi"): bài viết dạng text có định dạng nhẹ (`##`, `###`, `-`, `1.`, `>`, `**đậm**`, `` `mã` ``), ảnh bìa, media/tài liệu đính kèm (`article_attachments`), nguồn tham khảo, `content_updated_at` do admin đặt, trạng thái như trên.
+  - Ảnh/video trong bài: một dòng riêng `![chú thích](<fileId>)` trong `body`. Chỉ hiện khi `fileId` là tệp đính kèm (ảnh hoặc video) của chính bài đó, nên quyền đọc tệp (`/api/files/[id]`, cho phép tệp đính kèm của bài đã đăng) không đổi. Video phát qua Range request sẵn có.
 - **Báo lỗi** (`content_reports`): member gửi từ trang chi tiết (`target_type`, `target_id`, `target_href` snapshot); admin đánh dấu `resolved` kèm ghi chú. Không gửi thông báo đẩy trong MVP.
 - **Tìm kiếm**: một Server Action tìm song song 2 bảng nội dung (`guides`, `articles`) và trả nhóm kết quả cho ô tìm kiếm toàn cục.
 - **Quyền tệp** (`/api/files/[id]`): mở rộng cho thumbnail/video guide đã đăng, ảnh processed của material đã đăng, cover/attachment của article đã đăng; `?download=1` trả `Content-Disposition: attachment` với tên gốc.
