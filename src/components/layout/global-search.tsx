@@ -32,7 +32,7 @@ const MEMBER_QUICK_LINKS: QuickLink[] = [
   { href: "/overview", label: "Trang chủ", hint: "Việc cần làm và trend hôm nay", icon: House },
   { href: "/guides", label: "Hướng dẫn Edit", hint: "Video thực hành cho creator", icon: Clapperboard },
   { href: "/materials", label: "Kho tư liệu", hint: "Ảnh sưu tầm", icon: Images },
-  { href: "/articles", label: "Mẹo hay & xử lý lỗi", hint: "Mẹo và cách xử lý lỗi thường gặp", icon: BookMarked },
+  { href: "/articles", label: "Tư liệu quý", hint: "Kiến thức cơ bản, mẹo hay và cách xử lý lỗi", icon: BookMarked },
   { href: "/trends", label: "Xu hướng", hint: "Trend CapCut và nhạc đang hot", icon: TrendingUp },
   { href: "/download", label: "Tải TikTok", hint: "Video không logo, ảnh slideshow, nhạc MP3", icon: Download },
   {
@@ -49,7 +49,12 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
   { href: "/admin/members", label: "Thành viên", hint: "Tìm và quản lý thành viên", icon: Users },
   { href: "/admin/guides", label: "Hướng dẫn Edit", hint: "Đăng video hướng dẫn", icon: Clapperboard },
   { href: "/admin/materials", label: "Kho tư liệu", hint: "Quản lý ảnh tư liệu", icon: Images },
-  { href: "/admin/articles", label: "Mẹo hay & xử lý lỗi", hint: "Soạn mẹo và cách xử lý lỗi", icon: BookMarked },
+  {
+    href: "/admin/articles",
+    label: "Tư liệu quý",
+    hint: "Soạn bài kiến thức, mẹo và cách xử lý lỗi",
+    icon: BookMarked,
+  },
   { href: "/admin/trends", label: "Trend xu hướng", hint: "Hàng chờ và nguồn quét trend", icon: TrendingUp },
   { href: "/admin/reports", label: "Báo lỗi", hint: "Xử lý phản hồi của thành viên", icon: Flag },
   { href: "/admin/downloads", label: "Nhật ký tải", hint: "Lịch sử tải toàn team", icon: Download },
@@ -63,7 +68,7 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
 
 const GROUPS: { key: "guides" | "articles"; label: string; icon: LucideIcon }[] = [
   { key: "guides", label: "Hướng dẫn Edit", icon: Clapperboard },
-  { key: "articles", label: "Mẹo hay & xử lý lỗi", icon: BookMarked },
+  { key: "articles", label: "Tư liệu quý", icon: BookMarked },
 ];
 
 function normalize(value: string) {

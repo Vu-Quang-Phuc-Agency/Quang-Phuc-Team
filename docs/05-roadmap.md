@@ -191,9 +191,16 @@
 
 ### Sprint 15 — Danh mục, dòng thời gian, quản trị bổ sung (2026-12-26)
 
-- [x] Danh mục do admin quản lý cho Hướng dẫn, Tư liệu, Mẹo hay, Trend (bảng `content_categories`)
+- [x] Danh mục do admin quản lý cho Hướng dẫn, Tư liệu, Tư liệu quý (trước là Mẹo hay), Trend (bảng `content_categories`)
 - [x] Mới nhất lên đầu + dòng thời gian theo ngày ở Trend, Tư liệu, Mẫu của tôi
 - [x] Sửa trend (tiêu đề, ảnh bìa, ghi chú, danh mục)
 - [x] Admin thêm mẫu CapCut hộ thành viên
 - [x] Gửi thông báo cho cả team
 - [x] Xóa nhật ký tải
+
+### Sprint 16 — Tư liệu quý (2026-12-29)
+
+- [x] Đổi tên "Mẹo hay & xử lý lỗi" thành **Tư liệu quý** (menu, trang chủ, tìm kiếm, admin)
+- [x] Danh mục Kiến thức cơ bản · Mẹo hay & xử lý lỗi (xóa 4 danh mục cũ trống)
+- [x] Đăng bài Kiến thức cơ bản từ tài liệu Lark của agency (mẫu CapCut, cách đăng mẫu, chính sách thưởng mẫu thường và mẫu AI, thuật ngữ)
+- [ ] Đợt sau: rà toàn bộ bảng quản trị, đề xuất bộ lọc và thêm/sửa/xóa còn thiếu cho từng bảng, chủ dự án duyệt rồi mới làm

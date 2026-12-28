@@ -8,6 +8,7 @@
 > Cập nhật 2026-12-26 (2): thẻ Edit CapCut **bấm mới phát, có tiếng**, nút **Tải video** thay nút Mở mẫu, bỏ @tác giả trên thẻ. Xem M4.
 > Cập nhật 2026-12-28: M5 mở rộng hỗ trợ **tải ảnh và video từ Instagram** (ảnh đơn, bài nhiều ảnh/carousel, tải ZIP, video/Reel MP4, bài kết hợp ảnh + video) và thêm cấu hình cookie `sessionid` tùy chọn trong Cài đặt admin. Xem M5.
 > Cập nhật 2026-12-29: trang Tải chia **2 mục riêng TikTok | Instagram** (tab trong trang, mỗi mục có ô dán link và lịch sử riêng). Xem M5.
+> Cập nhật 2026-12-29 (2): mục **Mẹo hay & xử lý lỗi** đổi tên thành **Tư liệu quý**; danh mục mặc định là **Kiến thức cơ bản** và **Mẹo hay & xử lý lỗi**. Xem M9.
 
 ## 1. Định nghĩa sản phẩm (1 câu)
 
@@ -168,7 +169,12 @@ Chủ dự án bỏ hoàn toàn phần giao việc: trang Việc của tôi, m�
   - Member: hàng nút lọc theo danh mục (kèm số ảnh) ở Kho tư liệu và Ảnh yêu thích; lựa chọn lưu trên URL (`?loai=<mã danh mục>`), mặc định Tất cả.
   - Admin: chọn danh mục cho cả lô khi upload (sửa được từng ảnh trong lô) và khi nhập Pinterest; đổi danh mục trong trang sửa ảnh; lọc danh sách theo danh mục; chọn nhiều ảnh để chuyển danh mục hàng loạt. Mỗi lần đổi ghi nhật ký.
 
-**M9. Mẹo hay & xử lý lỗi**
+**M9. Tư liệu quý** (trước đây "Mẹo hay & xử lý lỗi", đổi tên 2026-12-29)
+
+- Thư viện kiến thức cho thành viên. Chia theo danh mục **1 cấp** (mục 12.1). Danh mục ban đầu: **Kiến thức cơ bản** (mẫu CapCut, cách đăng mẫu, chính sách thưởng Creator 4.0, thuật ngữ) và **Mẹo hay & xử lý lỗi**. Admin tự thêm danh mục khác. 4 danh mục cũ (Kiến thức, Chính sách, Hỏi đáp, Khác — chưa có bài) đã xóa.
+- Mọi bài kiến thức viết theo **một khuôn chung**: phần Tóm tắt 1–2 câu · các ý chính (tiêu đề nhỏ, gạch đầu dòng, chữ đậm cho số quan trọng) · trích dẫn `>` cho lưu ý · các bước đánh số (nếu có) · nguồn và ngày cập nhật. Chỉ dùng định dạng sẵn có, không thêm bảng.
+- Nội dung chính sách lấy từ tài liệu nội bộ của agency nên chỉ nằm trong DB, không đưa vào repo (repo công khai).
+- Đường dẫn giữ `/articles` để link cũ không hỏng.
 
 - Admin: soạn bài viết có định dạng cơ bản, ảnh bìa, thêm ảnh/video minh họa, đính kèm tài liệu (PDF…), nguồn tham khảo, ngày cập nhật, lưu nháp, đăng, ẩn, xóa mềm, ghim.
 - Member: danh sách + tìm kiếm, đọc chi tiết, xem media, tải tài liệu, xem ngày cập nhật + nguồn, gửi báo lỗi.
@@ -292,7 +298,7 @@ Creator gửi link mẫu của mình; web đọc số liệu công khai rồi t�
 
 ### 12.1 Danh mục do admin quản lý
 
-- Áp dụng cho **Hướng dẫn Edit, Kho tư liệu, Mẹo hay & xử lý lỗi, Trend**. Mỗi mục có danh sách danh mục riêng.
+- Áp dụng cho **Hướng dẫn Edit, Kho tư liệu, Tư liệu quý, Trend**. Mỗi mục có danh sách danh mục riêng.
 - Admin: nút **Danh mục** trên trang quản trị của mục đó để thêm, đổi tên, đổi thứ tự (nút lên/xuống) và xóa. Tên 1–40 ký tự, không trùng trong cùng mục (không phân biệt hoa thường), tối đa 30 danh mục mỗi mục.
 - Mỗi nội dung thuộc **một** danh mục hoặc **Chưa phân loại**. Admin chọn khi soạn/sửa nội dung, lọc danh sách quản trị theo danh mục.
 - Xóa danh mục: nội dung bên trong chuyển về Chưa phân loại, không mất nội dung.

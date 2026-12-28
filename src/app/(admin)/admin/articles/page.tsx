@@ -3,7 +3,7 @@ import { AdminArticleList } from "@/features/articles/components/admin-article-l
 import { CategoryManager } from "@/features/categories/components/category-manager";
 import { requirePermission } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Mẹo hay & xử lý lỗi" };
+export const metadata: Metadata = { title: "Tư liệu quý" };
 
 export default async function AdminArticlesPage() {
   await requirePermission("article:write");

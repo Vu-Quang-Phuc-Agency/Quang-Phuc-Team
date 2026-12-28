@@ -7,7 +7,7 @@ test("Admin thêm, đổi tên và xóa danh mục; tab trend luôn hiện", asy
   await page.goto("/admin/articles");
   await page.getByRole("button", { name: "Danh mục" }).click();
   const sheet = page.getByRole("dialog");
-  await expect(sheet.getByRole("heading", { name: /Danh mục · Mẹo hay/ })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: /Danh mục · Tư liệu quý/ })).toBeVisible();
 
   await sheet.getByLabel("Tên danh mục mới").fill(name);
   await sheet.getByRole("button", { name: "Thêm" }).click();

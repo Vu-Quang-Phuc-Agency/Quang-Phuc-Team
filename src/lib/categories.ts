@@ -18,7 +18,7 @@ export type CategoryFilter = string;
 export const CATEGORY_SCOPE_LABEL: Record<CategoryScope, string> = {
   guide: "Hướng dẫn Edit",
   material: "Kho tư liệu",
-  article: "Mẹo hay & xử lý lỗi",
+  article: "Tư liệu quý",
   trend: "Trend",
 };
 

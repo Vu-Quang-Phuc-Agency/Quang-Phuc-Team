@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArticleLibrary } from "@/features/articles/components/article-library";
 
-export const metadata: Metadata = { title: "Mẹo hay & xử lý lỗi" };
+export const metadata: Metadata = { title: "Tư liệu quý" };
 
 export default async function ArticleLibraryPage({ searchParams }: PageProps<"/articles">) {
   const params = await searchParams;

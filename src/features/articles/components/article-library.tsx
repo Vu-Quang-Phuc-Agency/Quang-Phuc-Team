@@ -40,8 +40,8 @@ export function ArticleLibrary({ initialQuery = "" }: { initialQuery?: string })
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-h1 font-bold">Mẹo hay & xử lý lỗi</h1>
-        <p className="mt-1 text-sm text-body">Quy định nội bộ, kiến thức nghề và tài liệu tham khảo cho creator.</p>
+        <h1 className="text-h1 font-bold">Tư liệu quý</h1>
+        <p className="mt-1 text-sm text-body">Kiến thức cơ bản về mẫu CapCut, mẹo hay và cách xử lý lỗi cho creator.</p>
       </div>
 
       <div className="flex flex-col gap-3">
