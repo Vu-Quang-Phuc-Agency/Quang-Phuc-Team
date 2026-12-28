@@ -1,7 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, Clock, Download, FileArchive, ImageOff, Music, Video } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ClipboardPaste, Clock, Download, FileArchive, ImageOff, Music, Video, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
   const queryClient = useQueryClient();
   const [value, setValue] = useState(initialUrl);
   const [preview, setPreview] = useState<MediaPreview | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const history = useQuery({
     queryKey: ["download-history"],
@@ -85,6 +86,7 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
         >
           <div className="flex min-w-0 flex-1 gap-2">
             <Input
+              ref={inputRef}
               aria-label="Link TikTok"
               inputMode="url"
               autoCapitalize="none"
@@ -94,25 +96,44 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
               onChange={(e) => setValue(e.target.value)}
               className="rounded-full"
             />
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="Dán từ bộ nhớ tạm"
-              className="shrink-0"
-              onClick={async () => {
-                try {
-                  setValue(await navigator.clipboard.readText());
-                } catch {
-                  toast.info("Trình duyệt chưa cho phép đọc bộ nhớ tạm. Hãy dán thủ công.");
-                }
-              }}
-            >
-              <ClipboardPaste aria-hidden />
-            </Button>
+            {value ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                aria-label="Xóa link"
+                className="shrink-0"
+                onClick={() => {
+                  // Clear the old link and its preview so a new one can be pasted straight away.
+                  setValue("");
+                  setPreview(null);
+                  previewMutation.reset();
+                  inputRef.current?.focus();
+                }}
+              >
+                <X aria-hidden />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                aria-label="Dán từ bộ nhớ tạm"
+                className="shrink-0"
+                onClick={async () => {
+                  try {
+                    setValue(await navigator.clipboard.readText());
+                  } catch {
+                    toast.info("Trình duyệt chưa cho phép đọc bộ nhớ tạm. Hãy dán thủ công.");
+                  }
+                }}
+              >
+                <ClipboardPaste aria-hidden />
+              </Button>
+            )}
           </div>
           <Button type="submit" loading={previewMutation.isPending} disabled={!value.trim()} className="sm:w-auto">
-            Xem trước
+            Tải xuống
           </Button>
         </form>
       </Card>
@@ -266,17 +287,45 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
               <>Tải tất cả {imageCount} ảnh (ZIP)</>,
             )
           : null}
-        {preview.images.map((index) =>
-          downloadButton(
-            fileHref(preview.url, "image", index),
-            "image",
-            <Download aria-hidden />,
-            <>Tải ảnh {index + 1}</>,
-            "secondary",
-          ),
-        )}
+        {preview.images.map((index) => (
+          <div key={index} className="flex items-center gap-2">
+            <ImageThumb src={preview.imageThumbs[index] ?? ""} />
+            <div className="min-w-0 flex-1">
+              {downloadButton(
+                fileHref(preview.url, "image", index),
+                "image",
+                <Download aria-hidden />,
+                <>Tải ảnh {index + 1}</>,
+                "secondary",
+              )}
+            </div>
+          </div>
+        ))}
         {!hasAnything ? <p className="text-sm text-muted">Không có tệp nào để tải từ link này.</p> : null}
       </div>
     </Card>
+  );
+}
+
+/** Small 9:16 preview of one slideshow image, so members can tell image 1, 2, 3 apart. */
+function ImageThumb({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="flex aspect-[9/16] w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-surface">
+      {src && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element -- remote TikTok image, shown as-is
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <ImageOff className="size-4 text-muted" aria-hidden />
+      )}
+    </div>
   );
 }

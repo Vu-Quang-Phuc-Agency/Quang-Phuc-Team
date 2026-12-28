@@ -99,6 +99,8 @@ Cách hoạt động:
 
 - Dán link → xem trước → tải **video không logo (MP4)**, **ảnh slideshow (từng ảnh / zip)**, **âm thanh (MP3)**.
 - Chỉ người đã đăng nhập. **Không giới hạn số lượt** (quyết định 2026-11-22, chủ team chọn để team tải thoải mái). Tải được video, nhạc, từng ảnh và tải cả bài ảnh (slideshow) dưới dạng ZIP.
+- Ô dán link có nút **X** xóa nhanh link cũ (ô trống thì là nút dán); nút chính ghi **Tải xuống** (cập nhật 2026-12-28).
+- Bài ảnh: mỗi nút **Tải ảnh N** có ảnh nhỏ bên cạnh để biết ảnh nào là ảnh nào (cập nhật 2026-12-28).
 - Lịch sử tải của mình; admin xem log toàn team.
 - Dùng nguồn **miễn phí** trước; thiết kế sẵn để đổi sang API trả phí sau mà không sửa giao diện.
 

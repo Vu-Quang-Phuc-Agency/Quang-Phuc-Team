@@ -8,6 +8,8 @@ export type MediaPreview = {
   hasVideo: boolean;
   hasAudio: boolean;
   images: number[];
+  /** Small preview per image (same order as `images`); "" when the link is not a TikTok CDN image. */
+  imageThumbs: string[];
 };
 
 export type DownloadKindLabel = "video" | "audio" | "image";

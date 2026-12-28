@@ -43,6 +43,8 @@ export async function previewMedia(input: string) {
     hasVideo: info.video !== null,
     hasAudio: info.audio !== null,
     images: info.images.map((_, index) => index),
+    // Shown as <img> next to each "Tải ảnh N" button; only TikTok CDN links reach the browser.
+    imageThumbs: info.images.map((image) => (isAllowedMediaUrl(image) ? image : "")),
   };
 }
 
