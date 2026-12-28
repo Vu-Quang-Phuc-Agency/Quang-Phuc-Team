@@ -153,8 +153,8 @@ export default async function HomePage() {
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 text-sm font-semibold text-ink">{trend.title || "Trend mới"}</span>
                     <span className="mt-1 block">
-                      <Badge variant={trend.type === "sound" ? "solid" : "brand"}>
-                        {trend.type === "sound" ? "Nhạc" : "CapCut"}
+                      <Badge variant={trend.type === "capcut_edit" ? "brand" : "solid"}>
+                        {trend.type === "sound" ? "Nhạc" : trend.type === "hashtag" ? "Hashtag" : "CapCut"}
                       </Badge>
                     </span>
                   </span>

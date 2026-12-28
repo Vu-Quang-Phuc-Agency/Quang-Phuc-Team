@@ -1,3 +1,4 @@
+import { TRACKED_HASHTAGS } from "./gemini-parse";
 import type { RawTrend } from "./types";
 
 export type TikwmChallengeVideo = {
@@ -23,16 +24,14 @@ export type TikwmChallengePage = {
 };
 
 const VN_REGION = "VN";
-const RECENT_DAYS = 30;
+const RECENT_DAYS = 7;
 const SECONDS_PER_DAY = 86_400;
 
-/** A scanned video must carry the full Pioneer Template campaign tag set. */
-export const REQUIRED_TREND_HASHTAGS = ["#pioneertemplate", "#capcut", "#capcutpioneer"] as const;
-
-/** Case-insensitive exact hashtag match: `#capcutpioneer` must not satisfy `#capcut`. */
-export function hasRequiredTrendHashtags(title: string | undefined): boolean {
+/** A scanned video must carry at least one of the hashtags the team follows (docs/01-scope.md §14). */
+export function hasTrackedHashtag(title: string | undefined): boolean {
   const text = title ?? "";
-  return REQUIRED_TREND_HASHTAGS.every((tag) => new RegExp(`${tag}(?![\\p{L}\\p{N}_])`, "iu").test(text));
+  // Exact tag: `#capcutpioneer` does not count as `#capcut` (it counts as itself).
+  return TRACKED_HASHTAGS.some((tag) => new RegExp(`#${tag}(?![\\p{L}\\p{N}_])`, "iu").test(text));
 }
 
 function toViewCount(value: number | undefined): number | null {
@@ -50,7 +49,7 @@ export function challengeVideoToRawTrend(video: TikwmChallengeVideo): RawTrend |
   const videoId = video.video_id === undefined || video.video_id === null ? "" : String(video.video_id).trim();
   const author = video.author?.unique_id?.trim() ?? "";
   const caption = video.title?.trim() ?? "";
-  if (!videoId || !author || !hasRequiredTrendHashtags(caption)) return null;
+  if (!videoId || !author || !hasTrackedHashtag(caption)) return null;
 
   return {
     type: "capcut_edit",
@@ -61,10 +60,19 @@ export function challengeVideoToRawTrend(video: TikwmChallengeVideo): RawTrend |
     soundName: video.music_info?.title?.trim() || null,
     viewCount: toViewCount(video.play_count),
     useCount: null,
+    postedAt: typeof video.create_time === "number" ? new Date(video.create_time * 1000) : null,
+    videoUrl: `https://www.tiktok.com/@${author}/video/${videoId}`,
   };
 }
 
-/** Keep only fresh VN videos, dedupe by URL, then show the most viewed first. */
+/** Views per hour since posting: a fresh video growing fast beats an older one with more views. */
+export function viewsPerHour(trend: RawTrend, nowSeconds: number): number {
+  if (!trend.postedAt || trend.viewCount === null) return 0;
+  const hours = Math.max(1, (nowSeconds - trend.postedAt.getTime() / 1000) / 3600);
+  return trend.viewCount / hours;
+}
+
+/** Keep only fresh VN videos, dedupe by URL, then show the fastest growing first. */
 export function selectRecentVnTrends(
   videos: TikwmChallengeVideo[],
   nowSeconds: number,
@@ -82,5 +90,7 @@ export function selectRecentVnTrends(
     trends.push(trend);
   }
 
-  return trends.sort((left, right) => (right.viewCount ?? 0) - (left.viewCount ?? 0)).slice(0, options.limit);
+  return trends
+    .sort((left, right) => viewsPerHour(right, nowSeconds) - viewsPerHour(left, nowSeconds))
+    .slice(0, options.limit);
 }

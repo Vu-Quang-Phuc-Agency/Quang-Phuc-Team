@@ -44,7 +44,7 @@ import {
   setTrendPinAction,
   setTrendStatusAction,
 } from "../actions";
-import { addTrendSchema, TREND_TYPES } from "../schemas";
+import { addTrendSchema, GEMINI_SOURCE, TREND_TYPE_LABEL, TREND_TYPES, type TrendTypeValue } from "../schemas";
 import type { z } from "zod";
 import { CAPCUT_APP_SOURCE } from "../schemas";
 import type { CapcutScanState } from "../capcut-agent";
@@ -52,7 +52,7 @@ import { TrendEditSheet, type EditableTrend } from "./trend-edit-sheet";
 import { useTrendCategories } from "./use-trend-categories";
 
 type Status = "pending" | "published" | "rejected";
-type TypeFilter = "all" | (typeof TREND_TYPES)[number];
+type TypeFilter = "all" | TrendTypeValue;
 type FormValues = z.input<typeof addTrendSchema>;
 
 const TABS = [
@@ -65,6 +65,7 @@ const TYPE_FILTERS: { value: TypeFilter; label: string }[] = [
   { value: "all", label: "Tất cả" },
   { value: "capcut_edit", label: "Edit CapCut" },
   { value: "sound", label: "Nhạc" },
+  { value: "hashtag", label: "Hashtag" },
 ];
 
 export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode }) {
@@ -179,7 +180,13 @@ export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode })
                     return;
                   }
                   const created = result.data.reduce((total, item) => total + item.created, 0);
-                  toast.success(`Đã quét ${result.data.length} nguồn, thêm ${created} trend mới.`);
+                  const found = result.data.reduce((total, item) => total + item.found, 0);
+                  toast.success(`Tìm thấy ${found} trend, ${created} trend mới đã đăng.`);
+                  const failed = result.data.filter((item) => !item.ok);
+                  if (failed.length > 0)
+                    toast.error(failed.map((item) => `${item.source}: ${item.error ?? "lỗi"}`).join(" · "), {
+                      duration: 10_000,
+                    });
                   refresh();
                   void queryClient.invalidateQueries({ queryKey: ["trend-scan-status"] });
                 } catch {
@@ -274,12 +281,14 @@ export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode })
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-semibold text-ink">{t.title || "Không có tiêu đề"}</p>
                   <p className="mt-1 truncate text-caption text-muted">
-                    {t.type === "sound" ? "Nhạc" : "Edit CapCut"} · {t.author ? `@${t.author}` : "—"} ·{" "}
+                    {TREND_TYPE_LABEL[t.type]} · {t.author ? `@${t.author}` : "—"} ·{" "}
                     {t.source === "manual"
                       ? `thêm bởi ${t.addedByName ?? "?"}`
                       : t.source === CAPCUT_APP_SOURCE
                         ? "từ app CapCut"
-                        : t.source}
+                        : t.source === GEMINI_SOURCE
+                          ? "Gemini tìm"
+                          : t.source}
                   </p>
                   <p className="text-caption text-muted">
                     {categoryLabel(categories, t.categoryId)} · {formatRelative(t.firstSeenAt)} ·{" "}

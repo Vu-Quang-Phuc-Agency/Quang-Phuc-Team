@@ -80,7 +80,7 @@ export const listTrendFeedAction = action({
   handler: async (input, { user }) => {
     const items = await listFeed(input, user.id);
     // Cards still preparing their video: make sure the download queue is running.
-    if (items.some((item) => item.type === "capcut_edit" && !item.videoReady && !item.videoGaveUp)) {
+    if (items.some((item) => item.hasVideo && !item.videoReady && !item.videoGaveUp)) {
       after(queueTrendVideos);
     }
     return items;
@@ -96,7 +96,12 @@ export const listTrendQueueAction = action({
 export const runTrendScanAction = action({
   schema: emptySchema,
   permission: "trend:approve",
-  handler: () => runScan(),
+  handler: async () => {
+    const results = await runScan();
+    // New trends are published straight away: start saving their watermark-free videos.
+    after(queueTrendVideos);
+    return results;
+  },
 });
 
 export const getTrendScanStatusAction = action({

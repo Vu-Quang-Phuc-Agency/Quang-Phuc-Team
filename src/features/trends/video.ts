@@ -7,7 +7,7 @@ import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
-import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { trendItems } from "@/db/schema";
 import { fetchTemplate } from "@/lib/capcut";
@@ -21,7 +21,7 @@ import { ffmpegArgs, MAX_VIDEO_ATTEMPTS, trendVideoKey, videoCodecFromProbe } fr
 
 /**
  * Trend videos saved on the VPS (docs/04-architecture.md §3.1.1). Source links expire and many CapCut
- * previews are HEVC, so each published Edit CapCut trend is downloaded once, converted to H.264 when
+ * previews are HEVC, so each published trend with a `video_url` is downloaded once, converted to H.264 when
  * needed, and served from disk.
  */
 
@@ -118,7 +118,8 @@ async function download(response: Response, file: string): Promise<void> {
 }
 
 /** Downloads one trend's video, converts it to browser-safe H.264 and stores it. Returns the storage key. */
-async function saveTrendVideo(trend: { id: string; url: string; title: string }): Promise<string> {
+async function saveTrendVideo(trend: { id: string; url: string | null; title: string }): Promise<string> {
+  if (!trend.url) throw new Error("trend has no video");
   const source = await resolveSourceVideo(trend.url, trend.title);
   if (!source) throw new Error("source has no video");
 
@@ -155,12 +156,12 @@ async function existingFile(trendId: string): Promise<string | null> {
 async function processBatch(): Promise<number> {
   const now = new Date();
   const due = await db
-    .select({ id: trendItems.id, url: trendItems.url, title: trendItems.title })
+    .select({ id: trendItems.id, url: trendItems.videoUrl, title: trendItems.title })
     .from(trendItems)
     .where(
       and(
         eq(trendItems.status, "published"),
-        eq(trendItems.type, "capcut_edit"),
+        isNotNull(trendItems.videoUrl),
         isNull(trendItems.videoKey),
         lt(trendItems.videoAttempts, MAX_VIDEO_ATTEMPTS),
         or(

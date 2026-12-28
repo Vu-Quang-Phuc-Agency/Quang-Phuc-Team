@@ -17,7 +17,7 @@ import { TREND_SOURCES, type RawTrend, type TrendSource } from "./sources";
 import { deleteTrendVideo, fetchSourceVideo, resolveSourceVideo, type TrendVideo } from "./video";
 import { MAX_VIDEO_ATTEMPTS } from "./video-encode";
 
-type TrendType = "capcut_edit" | "sound";
+type TrendType = "capcut_edit" | "sound" | "hashtag";
 
 /** Admin adds a trend by link. Title, author and thumbnail come from TikTok's oEmbed. */
 export async function addManualTrend(
@@ -44,6 +44,8 @@ export async function addManualTrend(
       title: info.title,
       author: info.author,
       coverUrl: info.thumbnail,
+      // Edit CapCut cards play and download the video; sound cards link to the downloader instead.
+      videoUrl: input.type === "capcut_edit" ? url : null,
       status: input.publishNow ? "published" : "pending",
       note: input.note,
       addedBy: actor.id,
@@ -166,7 +168,7 @@ export async function deleteTrend(actor: { id: string }, id: string) {
  * `newest` (the /trends timeline, docs/01-scope.md §12.2) sorts by publish date; `hot` (home page) by heat.
  */
 export async function listFeed(
-  input: { type: "capcut_edit" | "sound" | "saved"; range: "all" | "today" | "week" },
+  input: { type: TrendType | "saved"; range: "all" | "today" | "week" },
   userId: string,
   limit = 100,
   order: "newest" | "hot" = "newest",
@@ -201,7 +203,10 @@ export async function listFeed(
       firstSeenAt: trendItems.firstSeenAt,
       publishedAt: shownAt.mapWith(trendItems.publishedAt),
       note: trendItems.note,
-      // Edit CapCut cards only play once the H.264 copy is saved on the VPS (docs/04-architecture.md §3.1.1).
+      description: trendItems.description,
+      sourceUrl: trendItems.sourceUrl,
+      hasVideo: sql<boolean>`${trendItems.videoUrl} is not null`,
+      // Video cards only play once the H.264 copy is saved on the VPS (docs/04-architecture.md §3.1.1).
       videoReady: sql<boolean>`${trendItems.videoKey} is not null`,
       videoGaveUp: sql<boolean>`${trendItems.videoKey} is null and ${trendItems.videoAttempts} >= ${MAX_VIDEO_ATTEMPTS}`,
       saved: sql<boolean>`exists (select 1 from ${savedTrends} where ${savedTrends.trendId} = ${trendItems.id} and ${savedTrends.userId} = ${userId})`,
@@ -291,6 +296,9 @@ async function upsertTrends(sourceName: string, items: RawTrend[], now: Date, pu
             soundName: item.soundName,
             viewCount: item.viewCount,
             useCount: item.useCount,
+            description: item.description ?? "",
+            sourceUrl: item.sourceUrl ?? null,
+            videoUrl: item.videoUrl ?? null,
             firstSeenAt: now,
             status: publish ? ("published" as const) : ("pending" as const),
             publishedAt: publish ? now : null,
@@ -372,6 +380,12 @@ async function upsertTrends(sourceName: string, items: RawTrend[], now: Date, pu
             useCount: item.useCount,
             title: item.title || existing.title,
             coverUrl: item.coverUrl ?? existing.coverUrl,
+            description: item.description || existing.description,
+            sourceUrl: item.sourceUrl ?? existing.sourceUrl,
+            // A sample video found later is added, but a saved one is never swapped (its file is on disk).
+            ...(existing.videoUrl === null && item.videoUrl
+              ? { videoUrl: item.videoUrl, author: item.author || existing.author }
+              : {}),
             heatScore: score,
             updatedAt: now,
           }
@@ -417,16 +431,32 @@ async function recordRun(sourceName: string, now: Date, task: () => Promise<Upse
 }
 
 /**
- * Admin-triggered scan. Items from automatic sources always start as pending for admin review.
+ * "Quét TikTok" (docs/01-scope.md §14): Gemini and the hashtag sources run side by side and their
+ * trends are published straight away. One notification goes out when anything new was found.
  */
 export async function runScan(now: Date = new Date()) {
   const outcomes = await Promise.all(
     TREND_SOURCES.map((source: TrendSource) =>
-      recordRun(source.name, now, async () => upsertTrends(source.name, await source.fetch(), now, false)),
+      recordRun(source.name, now, async () => upsertTrends(source.name, await source.fetch(), now, true)),
     ),
   );
-  const results = outcomes.map(({ source, ok, found, created }) => ({ source, ok, found, created }));
+  const results = outcomes.map(({ source, ok, found, created, error }) => ({
+    source,
+    ok,
+    found,
+    created,
+    error: ok ? null : error instanceof Error ? error.message.slice(0, 200) : "Lỗi không rõ",
+  }));
 
+  const created = results.reduce((sum, result) => sum + result.created, 0);
+  if (created > 0) {
+    await notifyActiveMembers({
+      type: "trend.published",
+      title: "Trend TikTok mới",
+      body: `Có ${created} trend mới trong mục Trend.`,
+      link: "/trends",
+    });
+  }
   if (results.length > 0) await emit("trend.updated", {});
   return results;
 }
@@ -443,6 +473,7 @@ export async function ingestCapcutAppTrends(items: PushedTemplate[], now: Date =
     viewCount: item.viewCount,
     useCount: item.useCount,
     postedAt: item.postedAt,
+    videoUrl: templateUrl(item.templateId),
   }));
   const outcome = await recordRun(CAPCUT_APP_SOURCE, now, () => upsertTrends(CAPCUT_APP_SOURCE, raw, now, true));
   if (!outcome.ok) throw outcome.error instanceof Error ? outcome.error : new Error("Không lưu được trend.");
@@ -469,13 +500,13 @@ export async function getTrendVideoInfo(trendId: string): Promise<{ title: strin
     .select({
       title: trendItems.title,
       status: trendItems.status,
-      type: trendItems.type,
+      videoUrl: trendItems.videoUrl,
       videoKey: trendItems.videoKey,
     })
     .from(trendItems)
     .where(eq(trendItems.id, trendId))
     .limit(1);
-  if (!row || row.status !== "published" || row.type !== "capcut_edit") throw new AppError("NOT_FOUND");
+  if (!row || row.status !== "published" || !row.videoUrl) throw new AppError("NOT_FOUND");
   return { title: row.title, videoKey: row.videoKey };
 }
 
@@ -488,13 +519,13 @@ export async function getTrendVideo(trendId: string): Promise<TrendVideo | null>
   if (cached && cached.expiresAt > Date.now()) return cached.video;
 
   const [row] = await db
-    .select({ url: trendItems.url, title: trendItems.title, status: trendItems.status, type: trendItems.type })
+    .select({ videoUrl: trendItems.videoUrl, title: trendItems.title, status: trendItems.status })
     .from(trendItems)
     .where(eq(trendItems.id, trendId))
     .limit(1);
-  if (!row || row.status !== "published" || row.type !== "capcut_edit") throw new AppError("NOT_FOUND");
+  if (!row || row.status !== "published" || !row.videoUrl) throw new AppError("NOT_FOUND");
 
-  const video = await resolveSourceVideo(row.url, row.title);
+  const video = await resolveSourceVideo(row.videoUrl, row.title);
   if (videoCache.size >= VIDEO_CACHE_MAX) videoCache.clear();
   videoCache.set(trendId, { video, expiresAt: Date.now() + VIDEO_CACHE_MS });
   return video;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   challengeVideoToRawTrend,
-  hasRequiredTrendHashtags,
+  hasTrackedHashtag,
   selectRecentVnTrends,
   type TikwmChallengeVideo,
 } from "./tiktok-challenge";
@@ -34,6 +34,8 @@ describe("challengeVideoToRawTrend", () => {
       soundName: "Nhạc nền",
       viewCount: 1_000,
       useCount: null,
+      postedAt: new Date((NOW - 2 * DAY) * 1000),
+      videoUrl: "https://www.tiktok.com/@creator/video/123",
     });
   });
 
@@ -43,40 +45,47 @@ describe("challengeVideoToRawTrend", () => {
     expect(trend?.coverUrl).toBe("https://cdn.example/origin.jpg");
   });
 
-  it("rejects videos that cannot be linked, are not from Vietnam, or miss campaign hashtags", () => {
+  it("rejects videos that cannot be linked, are not from Vietnam, or carry no followed hashtag", () => {
     expect(challengeVideoToRawTrend(video({ region: "US" }))).toBeNull();
     expect(challengeVideoToRawTrend(video({ author: {} }))).toBeNull();
     expect(challengeVideoToRawTrend(video({ video_id: undefined }))).toBeNull();
-    expect(challengeVideoToRawTrend(video({ title: "#pioneertemplate #capcutpioneer" }))).toBeNull();
+    expect(challengeVideoToRawTrend(video({ title: "Trend mới #capcutvietnam #xuhuong" }))).toBeNull();
     expect(challengeVideoToRawTrend(video({ title: "" }))).toBeNull();
   });
 });
 
-describe("hasRequiredTrendHashtags", () => {
-  it("requires all three campaign hashtags, case-insensitively", () => {
-    expect(hasRequiredTrendHashtags("#PioneerTemplate #CapCut #CapCutPioneer")).toBe(true);
-    expect(hasRequiredTrendHashtags("#pioneertemplate #capcutpioneer")).toBe(false);
-    expect(hasRequiredTrendHashtags("#pioneertemplate #capcutpioneer #capcutvietnam")).toBe(false);
-    expect(hasRequiredTrendHashtags(undefined)).toBe(false);
+describe("hasTrackedHashtag", () => {
+  it("accepts any one of the five followed hashtags, case-insensitively", () => {
+    expect(hasTrackedHashtag("Nhạc hay #NhacHayMoiNgay")).toBe(true);
+    expect(hasTrackedHashtag("#capcutmaster")).toBe(true);
+    expect(hasTrackedHashtag("#CapCutPioneer only")).toBe(true);
+    expect(hasTrackedHashtag("#capcut")).toBe(true);
+  });
+
+  it("matches whole tags only", () => {
+    expect(hasTrackedHashtag("#capcutvietnam #capcuttemplate")).toBe(false);
+    expect(hasTrackedHashtag("capcut without hash")).toBe(false);
+    expect(hasTrackedHashtag(undefined)).toBe(false);
   });
 });
 
 describe("selectRecentVnTrends", () => {
-  it("keeps fresh VN videos, dedupes and sorts by views", () => {
+  it("keeps fresh VN videos, dedupes and sorts by views per hour", () => {
     const videos = [
       video({ video_id: "low", play_count: 200 }),
       video({ video_id: "high", play_count: 5_000 }),
-      video({ video_id: "duplicate", play_count: 4_000 }),
+      // Fewer views but posted 2 hours ago: grows fastest.
+      video({ video_id: "duplicate", play_count: 4_000, create_time: NOW - 2 * 3600 }),
       video({ video_id: "high", play_count: 5_000 }),
-      video({ video_id: "old", create_time: NOW - 40 * DAY }),
+      video({ video_id: "old", create_time: NOW - 10 * DAY }),
       video({ video_id: "foreign", region: "US" }),
     ];
 
     const trends = selectRecentVnTrends(videos, NOW, { limit: 8 });
 
     expect(trends.map((trend) => trend.url)).toEqual([
-      "https://www.tiktok.com/@creator/video/high",
       "https://www.tiktok.com/@creator/video/duplicate",
+      "https://www.tiktok.com/@creator/video/high",
       "https://www.tiktok.com/@creator/video/low",
     ]);
   });
@@ -84,7 +93,8 @@ describe("selectRecentVnTrends", () => {
   it("applies the date window and limit", () => {
     const videos = [video({ video_id: "new" }), video({ video_id: "older", create_time: NOW - 10 * DAY })];
 
-    expect(selectRecentVnTrends(videos, NOW, { days: 7, limit: 8 })).toHaveLength(1);
+    expect(selectRecentVnTrends(videos, NOW, { limit: 8 })).toHaveLength(1);
+    expect(selectRecentVnTrends(videos, NOW, { days: 30, limit: 8 })).toHaveLength(2);
     expect(selectRecentVnTrends(videos, NOW, { limit: 1 })).toHaveLength(1);
   });
 });

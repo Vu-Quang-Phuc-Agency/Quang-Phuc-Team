@@ -5,6 +5,8 @@ import {
   BookmarkCheck,
   Download,
   ExternalLink,
+  Hash,
+  Link2,
   Flame,
   LoaderCircle,
   Music,
@@ -30,6 +32,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
 import { HOT_THRESHOLD } from "../heat";
+import { GEMINI_SOURCE } from "../schemas";
 import { listTrendFeedAction, toggleSavedTrendAction } from "../actions";
 import { cn } from "@/lib/utils";
 import { unwrap } from "@/lib/result";
@@ -38,12 +41,13 @@ import { formatCompact, formatRelative } from "@/lib/format";
 import { TrendVideo } from "./trend-video";
 import { useTrendCategories } from "./use-trend-categories";
 
-type Tab = "capcut_edit" | "sound" | "saved";
+type Tab = "capcut_edit" | "sound" | "hashtag" | "saved";
 type Range = "all" | "today" | "week";
 
 const TABS = [
   { value: "capcut_edit", label: "Edit CapCut" },
   { value: "sound", label: "Nhạc" },
+  { value: "hashtag", label: "Hashtag" },
   { value: "saved", label: "Đã lưu" },
 ] as const satisfies readonly { value: Tab; label: string }[];
 
@@ -123,7 +127,13 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
             </button>
           ) : null}
         </div>
-        <SegmentedControl options={TABS} value={tab} onChange={setTab} label="Loại trend" />
+        <SegmentedControl
+          options={TABS}
+          value={tab}
+          onChange={setTab}
+          label="Loại trend"
+          className="[scrollbar-width:none] overflow-x-auto"
+        />
         {tab !== "saved" ? (
           <div className="flex items-center gap-2">
             <label htmlFor="trend-range" className="shrink-0 text-sm font-semibold text-ink">
@@ -192,7 +202,9 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
             renderItems={(items) => (
               <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                 {items.map((t) => {
-                  const isVideoCard = t.type === "capcut_edit";
+                  const isVideoCard = t.hasVideo;
+                  // Gemini trends without a confirmed video: a text card (docs/02-design-system.md v7.5).
+                  const isTextCard = !t.hasVideo && t.source === GEMINI_SOURCE;
                   return (
                     <li key={t.id}>
                       <article className="group relative aspect-[9/16] overflow-hidden rounded-lg border border-line bg-surface shadow-card transition-transform duration-200 active:scale-[0.98]">
@@ -206,12 +218,30 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                             referrerPolicy="no-referrer"
                             className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
-                        ) : (
+                        ) : isTextCard ? null : (
                           <div className="flex size-full items-center justify-center text-muted">
                             {t.type === "sound" ? <Music aria-hidden /> : <TrendingUp aria-hidden />}
                           </div>
                         )}
-                        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-night/90 via-night/15 to-transparent" />
+                        {isTextCard ? (
+                          <div className="absolute inset-x-0 top-14 bottom-28 flex flex-col gap-2 overflow-hidden px-3 text-ink">
+                            <span className="flex size-9 items-center justify-center rounded-full bg-brand-tint text-brand-ink">
+                              {t.type === "sound" ? (
+                                <Music className="size-4" aria-hidden />
+                              ) : t.type === "hashtag" ? (
+                                <Hash className="size-4" aria-hidden />
+                              ) : (
+                                <TrendingUp className="size-4" aria-hidden />
+                              )}
+                            </span>
+                            {t.description ? (
+                              <p className="line-clamp-6 text-caption text-body">{t.description}</p>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {isTextCard ? null : (
+                          <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-night/90 via-night/15 to-transparent" />
+                        )}
                         {isVideoCard && t.videoReady ? <TrendVideo trendId={t.id} title={t.title || "trend"} /> : null}
 
                         <div className="pointer-events-none absolute top-2 left-2 z-20 flex flex-col items-start gap-1">
@@ -225,6 +255,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                               <Pin aria-hidden /> Ghim
                             </Badge>
                           ) : null}
+                          {t.source === GEMINI_SOURCE ? <Badge variant="neutral">Từ tìm kiếm</Badge> : null}
                           {t.heatScore >= HOT_THRESHOLD ? (
                             <Badge variant="danger">
                               <Flame aria-hidden /> Đang nóng
@@ -255,14 +286,23 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                           )}
                         </button>
 
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3 text-white">
+                        <div
+                          className={cn(
+                            "pointer-events-none absolute inset-x-0 bottom-0 z-20 p-3",
+                            isTextCard ? "text-ink" : "text-white",
+                          )}
+                        >
                           <p className="line-clamp-2 text-sm font-semibold">{t.title || "Không có tiêu đề"}</p>
-                          <p className="mt-0.5 truncate text-caption text-white/70">
-                            {isVideoCard
-                              ? t.useCount !== null
-                                ? `${formatCompact(t.useCount)} lượt dùng`
-                                : formatRelative(t.publishedAt ?? t.firstSeenAt)
-                              : `${t.author ? `@${t.author} · ` : ""}${formatRelative(t.publishedAt ?? t.firstSeenAt)}`}
+                          <p
+                            className={cn("mt-0.5 truncate text-caption", isTextCard ? "text-muted" : "text-white/70")}
+                          >
+                            {isTextCard
+                              ? formatRelative(t.publishedAt ?? t.firstSeenAt)
+                              : isVideoCard
+                                ? t.useCount !== null
+                                  ? `${formatCompact(t.useCount)} lượt dùng`
+                                  : formatRelative(t.publishedAt ?? t.firstSeenAt)
+                                : `${t.author ? `@${t.author} · ` : ""}${formatRelative(t.publishedAt ?? t.firstSeenAt)}`}
                           </p>
                           {t.note ? <p className="mt-0.5 line-clamp-1 text-caption text-white/80">{t.note}</p> : null}
                           <div className="pointer-events-auto mt-2 flex items-center gap-1.5">
@@ -281,6 +321,27 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
                                 )}
                                 Tải video
                               </Button>
+                            ) : isTextCard ? (
+                              <>
+                                <Button asChild size="sm" className="min-w-0 flex-1 px-2">
+                                  <a href={t.url} target="_blank" rel="noopener noreferrer">
+                                    Mở TikTok
+                                  </a>
+                                </Button>
+                                {t.sourceUrl ? (
+                                  <Button
+                                    asChild
+                                    variant="secondary"
+                                    size="sm"
+                                    className="size-11 shrink-0 px-0"
+                                    aria-label="Xem nguồn"
+                                  >
+                                    <a href={t.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">
+                                      <Link2 aria-hidden />
+                                    </a>
+                                  </Button>
+                                ) : null}
+                              </>
                             ) : (
                               <>
                                 <Button asChild size="sm" className="min-w-0 flex-1 px-2">

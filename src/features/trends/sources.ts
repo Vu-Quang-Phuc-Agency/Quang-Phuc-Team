@@ -1,5 +1,6 @@
 import "server-only";
 import { selectRecentVnTrends, type TikwmChallengePage, type TikwmChallengeVideo } from "./tiktok-challenge";
+import { geminiSource } from "./gemini";
 import type { RawTrend, TrendSource } from "./types";
 
 export type { RawTrend, TrendSource } from "./types";
@@ -13,11 +14,14 @@ const TIKWM_HEADERS = {
 };
 const TIMEOUT_MS = 15_000;
 const ITEMS_PER_SOURCE = 8;
+/** Most of a hashtag feed is from other countries, so read a second page for more VN videos. */
+const PAGES_PER_SOURCE = 2;
 const MIN_REQUEST_INTERVAL_MS = 1_100;
 const RATE_LIMIT_RETRY_MS = 1_500;
 
 type ChallengePage = {
   videos: TikwmChallengeVideo[];
+  cursor: string | null;
 };
 
 // TikWM free tier allows one request per second, across all sources.
@@ -57,7 +61,9 @@ async function requestChallengePage(challengeId: string, cursor: string): Promis
   const payload = (await response.json()) as TikwmChallengePage;
   if (payload.code !== 0 || !payload.data) throw new Error(payload.msg || "TikWM không trả về dữ liệu");
 
-  return { videos: payload.data.videos ?? [] };
+  const next = payload.data.cursor;
+  const hasMore = payload.data.hasMore === true && next !== undefined && next !== null && String(next) !== cursor;
+  return { videos: payload.data.videos ?? [], cursor: hasMore ? String(next) : null };
 }
 
 async function getChallengePage(challengeId: string, cursor: string): Promise<ChallengePage> {
@@ -73,8 +79,14 @@ async function getChallengePage(challengeId: string, cursor: string): Promise<Ch
 }
 
 async function fetchChallengeVideos(challengeId: string): Promise<TikwmChallengeVideo[]> {
-  const page = await getChallengePage(challengeId, "0");
-  return page.videos;
+  const videos: TikwmChallengeVideo[] = [];
+  let cursor: string | null = "0";
+  for (let page = 0; page < PAGES_PER_SOURCE && cursor !== null; page += 1) {
+    const result: ChallengePage = await getChallengePage(challengeId, cursor);
+    videos.push(...result.videos);
+    cursor = result.cursor;
+  }
+  return videos;
 }
 
 async function fetchTikTokVnTrends(challengeIds: string[]): Promise<RawTrend[]> {
@@ -101,13 +113,15 @@ function tiktokVnSource(name: string, challengeIds: string[]): TrendSource {
 }
 
 /**
- * VN-only Pioneer Template sources. Each challenge is a campaign hashtag on TikTok;
- * every item must also carry all required hashtags (see tiktok-challenge.ts), be from VN,
- * and be uploaded in the last 30 days.
+ * Automatic sources run by "Quét TikTok" (docs/01-scope.md §14): Gemini with Google Search, then one
+ * TikWM source per followed hashtag. TikWM keeps only VN videos from the last 7 days that carry at least
+ * one followed hashtag (see tiktok-challenge.ts). Challenge ids were read from tiktok.com/tag/<name>.
  */
 export const TREND_SOURCES: TrendSource[] = [
-  tiktokVnSource("tiktok-vn-pioneer-template", ["7481262787990126614"]),
-  tiktokVnSource("tiktok-vn-capcut-pioneer", ["7356025154310733831"]),
-  tiktokVnSource("tiktok-vn-capcut-vietnam", ["1678229765660673"]),
+  geminiSource,
+  tiktokVnSource("tiktok-vn-nhachaymoingay", ["1664402571548674"]),
+  tiktokVnSource("tiktok-vn-capcutmaster", ["1680450777410562"]),
   tiktokVnSource("tiktok-vn-capcut", ["1663935709411330"]),
+  tiktokVnSource("tiktok-vn-capcut-pioneer", ["7356025154310733831"]),
+  tiktokVnSource("tiktok-vn-pioneer-template", ["7481262787990126614"]),
 ];

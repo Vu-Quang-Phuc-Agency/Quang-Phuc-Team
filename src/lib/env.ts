@@ -9,6 +9,16 @@ const envSchema = z.object({
   TIKTOK_PROVIDER: z.enum(["free", "paid"]).default("free"),
   // Bearer key for /api/trends/ingest (CapCut app scanner). Unset or empty turns the route off.
   TREND_INGEST_TOKEN: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
+  // Gemini API key for the trend scan (docs/04-architecture.md §3.1.2). Unset turns the Gemini source off.
+  GEMINI_API_KEY: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(10).optional()),
+  // 2.5 Flash is the only family with free Google Search grounding.
+  GEMINI_MODEL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^[a-z0-9.-]+$/)
+      .default("gemini-2.5-flash"),
+  ),
 });
 
 const parsed = envSchema.safeParse(process.env);

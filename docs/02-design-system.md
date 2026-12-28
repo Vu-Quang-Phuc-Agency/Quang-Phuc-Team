@@ -472,6 +472,7 @@ html.dark {
 | v7.2    | 2026-12-26 | Thêm component **Date timeline** (nhóm theo ngày + thanh thời gian) cho Trend, Kho tư liệu, Mẫu của tôi (01-scope mục 12.2)                                                  |
 | v7.3    | 2026-12-27 | Bỏ thanh thời gian bên phải của **Date timeline**; giữ tiêu đề nhóm theo ngày                                                                                                |
 | v7.4    | 2026-12-27 | Nút tải dùng `Button` trạng thái **Loading** khi đang tải; xong báo bằng **Toast** `success` (có nút "Lưu vào album" khi cần), không mở trang xem tệp (01-scope mục 13)      |
+| v7.5    | 2026-12-28 | Thẻ trend **dạng chữ** (không video): nền `surface`, tên + mô tả 4 dòng, `Badge` "Từ tìm kiếm", nút mở TikTok và nguồn; tab **Hashtag** ở Trend (01-scope mục 14)            |
 
 ---
 

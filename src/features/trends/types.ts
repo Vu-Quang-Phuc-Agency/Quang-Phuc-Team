@@ -1,6 +1,6 @@
 /** One item returned by an automatic source. */
 export type RawTrend = {
-  type: "capcut_edit" | "sound";
+  type: "capcut_edit" | "sound" | "hashtag";
   url: string;
   title: string;
   author: string;
@@ -10,6 +10,12 @@ export type RawTrend = {
   useCount: number | null;
   /** When the item was posted upstream; seeds the first heat score before any snapshot exists. */
   postedAt?: Date | null;
+  /** What the trend is and how to make it (Gemini source). */
+  description?: string;
+  /** Page where the trend was found (https). */
+  sourceUrl?: string | null;
+  /** Video to save on the VPS (watermark-free TikTok or CapCut preview); null = card without video. */
+  videoUrl?: string | null;
 };
 
 /**

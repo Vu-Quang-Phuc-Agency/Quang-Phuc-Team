@@ -80,8 +80,8 @@ Chỉ 2 loại trend:
 
 Cách hoạt động:
 
-- **Bộ quét TikTok** chạy khi admin bấm **Quét TikTok** (trước gọi là Quét ngay), lấy video TikTok VN thuộc chiến dịch Pioneer Template; bắt buộc có đủ `#pioneertemplate`, `#capcut`, `#capcutpioneer`, lọc `region = VN` và video trong 30 ngày gần nhất → chấm điểm "độ nóng" theo lượt xem → lưu vào hàng chờ.
-- 🟡 **Admin duyệt nhanh** trước khi hiện cho member (bấm ✅/❌) — tránh rác. Mọi trend quét tự động luôn vào hàng chờ, không tự đăng — **trừ nguồn Mẫu CapCut từ app** bên dưới.
+- **Bộ quét TikTok** chạy khi admin bấm **Quét TikTok**, gồm 2 nguồn: **Gemini tìm trên Google** (edit viral, nhạc, hashtag đang lên ở VN) và **hashtag TikTok qua TikWM** (`#nhachaymoingay #capcutmaster #capcut #capcutpioneer #pioneertemplate`). Chi tiết ở mục 14 (cập nhật 2026-12-28).
+- Trend từ bộ quét TikTok và Mẫu CapCut từ app **đăng thẳng** cho member (cập nhật 2026-12-28); admin vẫn ẩn/ghim/sửa/xóa ở `/admin/trends`. Hàng chờ duyệt chỉ còn dùng cho trend admin thêm thủ công mà chưa bấm đăng.
 - **Mẫu CapCut từ app** (cập nhật 2026-12-26): tool quét tab Mẫu của app CapCut (chạy trên máy của team, ngoài web) gửi danh sách mẫu lên web qua API có khóa bí mật. Mẫu thuộc loại **Edit CapCut**, nguồn `capcut-app`, **đăng thẳng** cho member (chủ dự án chọn), admin vẫn ẩn/ghim/xóa được ở `/admin/trends`. Mẫu đã có thì chỉ cập nhật số liệu, không đăng lại. Mỗi lần gửi có mẫu mới thì gửi **một** thông báo chung cho member.
   - Nút **Quét CapCut** ở `/admin/trends` (cập nhật 2026-12-26): web không tự với tới máy chạy BlueStacks, nên trên máy đó chạy **trạm quét** (`capcut_agent.py`, bấm đúp file để bật, không tự chạy cùng Windows). Trạm cứ vài giây báo cho web tình trạng BlueStacks/CapCut và hỏi có lệnh quét không.
     - Bấm nút khi trạm chưa bật, hoặc BlueStacks chưa mở → web **báo ngay** lý do, không quét.
@@ -316,3 +316,19 @@ Mọi nút tải ảnh, video, nhạc, ZIP và tệp đính kèm (Trend, Kho tư
 - **Điện thoại, ảnh và video:** tải xong mở bảng chia sẻ của máy để người dùng bấm **"Lưu video" / "Lưu hình ảnh"** vào album (iPhone không cho web tự ghi vào app Ảnh). Bảng đóng thì vẫn ở trên web và hiện toast **"Đã lưu video/ảnh vào album"**. Nếu máy chặn vì tải quá lâu sau cú bấm, toast có nút **"Lưu vào album"** để bấm thêm một lần.
 - **Máy tính, nhạc, ZIP và tệp khác:** tải ngầm về máy, toast **"Đã tải về máy"**.
 - Người dùng hủy bảng chia sẻ thì không báo gì. Lỗi thì toast **"Tải không thành công, thử lại nhé."**
+
+## 14. Bổ sung 2026-12-28 — Quét trend TikTok qua Gemini
+
+Thay bộ quét TikWM chỉ đọc hashtag chiến dịch (ra 0–3 video mỗi lần). Chủ dự án chốt: cần cả 4 loại trend ở **Việt Nam** (kiểu edit CapCut viral, nhạc đang lên, hashtag đang lên, video chiến dịch), **chỉ dùng miễn phí**, **chỉ quét khi admin bấm**, **đăng thẳng**.
+
+Khi admin bấm **Quét TikTok**, web chạy 2 nguồn:
+
+1. **Gemini (tìm trên Google):** hỏi Gemini trend TikTok Việt Nam 7 ngày gần nhất (kiểu edit CapCut, bài nhạc, hashtag), có gợi ý 5 hashtag bên dưới. Gemini trả JSON đúng khuôn: loại, tên, mô tả ngắn (trend là gì, cách làm), hashtag liên quan, link video TikTok mẫu, link nguồn.
+   - **Web kiểm tra lại**, không tin số liệu của Gemini: link video mẫu phải là link video TikTok và **TikTok oEmbed xác nhận có thật**. Có video thật → thẻ có video (tải không logo về VPS, phát được, nút Tải video). Không kiểm được → **thẻ chữ** (tên, mô tả, nhãn "Từ tìm kiếm", nút mở TikTok, link nguồn), **không hiện số view**.
+   - Mỗi lượt tối đa 15 trend. Trùng (cùng loại, cùng tên) thì chỉ cập nhật mô tả/video mẫu, không đăng lại.
+2. **Hashtag TikTok (TikWM):** đọc video của `#nhachaymoingay`, `#capcutmaster`, `#capcut`, `#capcutpioneer`, `#pioneertemplate`; chỉ giữ video tài khoản **VN**, đăng trong **7 ngày**, caption có ít nhất một trong 5 tag; xếp theo **view mỗi giờ kể từ lúc đăng**, tối đa 8 video mỗi hashtag. Video vào tab Edit CapCut, tải không logo về VPS.
+
+- Trang Trend có thêm tab **Hashtag** (Edit CapCut · Nhạc · Hashtag · Đã lưu).
+- Mỗi lượt quét có trend mới thì gửi **một** thông báo chung cho member.
+- Lịch sử quét ghi riêng từng nguồn (tìm được, mới, lỗi). Chưa có khóa Gemini thì nguồn Gemini báo "Chưa cấu hình Gemini", nguồn hashtag vẫn chạy.
+- Khóa Gemini: tạo miễn phí ở Google AI Studio (gói Gemini Pro trong app **không** gồm API). Chủ dự án tự đặt `GEMINI_API_KEY`; model mặc định `gemini-2.5-flash` (dòng duy nhất có tìm Google ở gói miễn phí), đổi được bằng `GEMINI_MODEL`. Chỉ gửi câu hỏi về trend, không gửi dữ liệu thành viên.
