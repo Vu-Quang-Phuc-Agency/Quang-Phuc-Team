@@ -117,13 +117,13 @@ interface TiktokProvider {
 
 **Instagram (cập nhật 2026-12-28):**
 
-- Module riêng `src/lib/instagram-link.ts` (chuẩn hóa link bài đăng `/p/`, `/reel/`, `/reels/`, `/tv/`, `/share/` và allowlist CDN `*.cdninstagram.com`, `*.fbcdn.net`) và `src/lib/instagram-provider.ts` (phân giải bài đăng công khai sang danh sách ảnh).
+- Module riêng `src/lib/instagram-link.ts` (chuẩn hóa link bài đăng `/p/`, `/reel/`, `/reels/`, `/tv/`, `/share/` và allowlist CDN `*.cdninstagram.com`, `*.fbcdn.net`) và `src/lib/instagram-provider.ts` (phân giải bài đăng công khai sang danh sách ảnh và/hoặc video MP4 kèm ảnh bìa, thời lượng).
 - Thứ tự phân giải miễn phí:
-  1. Nếu admin đã cấu hình cookie `instagram_session_id` trong `settings`: ưu tiên API web/mobile của Instagram có gửi `Cookie: sessionid=…` (lấy đủ ảnh gốc của carousel).
-  2. GraphQL công khai của Instagram (`xdt_shortcode_media`), tiếp đến trang nhúng `/p/{shortcode}/embed/captioned/`, cuối cùng trang HTML/OpenGraph làm dự phòng.
+  1. Nếu admin đã cấu hình cookie `instagram_session_id` trong `settings`: ưu tiên API web/mobile của Instagram (`video_versions` + `image_versions2`) có gửi `Cookie: sessionid=…`.
+  2. Trang nhúng `/p/{shortcode}/embed/captioned/` (`contextJSON` → `gql_data.shortcode_media` chứa cả `video_url` MP4 lẫn toàn bộ ảnh/video trong `edge_sidecar_to_children`), tiếp đến trang SSR crawler (`xig_polaris_media` có `video_versions` và `carousel_media`), GraphQL công khai và HTML/OpenGraph làm dự phòng.
 - Link `/share/...` được theo dõi chuyển hướng thủ công (chỉ cho phép host Instagram qua HTTPS) để lấy mã bài đăng chuẩn.
-- Ảnh xem trước đi qua `GET /api/downloads/preview` (cần đăng nhập + `download:use`, không ghi log tải) để tránh header `Cross-Origin-Resource-Policy` của Meta CDN chặn `<img>` trên trình duyệt và không lộ URL CDN gốc.
-- Tải từng ảnh và đóng gói ZIP dùng chung `/api/downloads/file` và ghi nhật ký vào bảng `downloads` (`kind = "image"`). Cookie `instagram_session_id` chỉ đọc ở server, không trả plaintext về client và không ghi vào audit log.
+- Ảnh bìa và ảnh xem trước đi qua `GET /api/downloads/preview` (`kind=image|video|cover`, cần đăng nhập + `download:use`, không ghi log tải) để tránh header `Cross-Origin-Resource-Policy` của Meta CDN chặn `<img>` trên trình duyệt và không lộ URL CDN gốc.
+- Tải video MP4, tải từng ảnh và đóng gói ZIP dùng chung `/api/downloads/file` (streaming trực tiếp, kiểm tra allowlist CDN ở mọi bước chuyển hướng) và ghi nhật ký vào bảng `downloads` (`kind = "video"` hoặc `"image"`). Cookie `instagram_session_id` chỉ đọc ở server, không trả plaintext về client và không ghi vào audit log.
 - ⚠️ Rủi ro: vi phạm điều khoản TikTok/Instagram, nguồn free có thể chậm/hỏng hoặc bị giới hạn IP. Chỉ dùng nội bộ, có log.
 
 ### 3.3 Realtime

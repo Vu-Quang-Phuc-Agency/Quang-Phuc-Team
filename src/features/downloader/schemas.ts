@@ -29,7 +29,10 @@ export const fileQuerySchema = z.object({
   index: z.coerce.number().int().min(0).max(49).default(0),
 });
 
+export const PREVIEW_KINDS = ["image", "video", "cover"] as const;
+
 export const previewQuerySchema = z.object({
   url: z.string().trim().min(1).max(2048),
+  kind: z.enum(PREVIEW_KINDS).default("image"),
   index: z.coerce.number().int().min(0).max(49).default(0),
 });

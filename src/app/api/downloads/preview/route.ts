@@ -24,6 +24,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const parsed = previewQuerySchema.safeParse({
     url: searchParams.get("url") ?? "",
+    kind: searchParams.get("kind") ?? undefined,
     index: searchParams.get("index") ?? undefined,
   });
   if (!parsed.success) return jsonError("VALIDATION_ERROR", "Yêu cầu xem trước không hợp lệ.");
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
   try {
     const image = await streamPreviewImage({
       input: parsed.data.url,
+      kind: parsed.data.kind,
       index: parsed.data.index,
     });
     const headers: Record<string, string> = {

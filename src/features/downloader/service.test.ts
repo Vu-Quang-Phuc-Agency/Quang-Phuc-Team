@@ -18,7 +18,9 @@ import { AppError } from "@/lib/errors";
 const LINK = "https://www.tiktok.com/@creator/photo/123";
 const IMG = (n: number) => `https://p16-sign.tiktokcdn.com/image-${n}.jpeg`;
 const IG_LINK = "https://www.instagram.com/p/CG0UU3yl7oa/";
+const IG_REEL = "https://www.instagram.com/reel/DhBsIuBtq0U/";
 const IG_IMG = (n: number) => `https://scontent.cdninstagram.com/v/t51/photo-${n}.jpg`;
+const IG_VID = (n: number) => `https://instagram.fhan5-8.fna.fbcdn.net/o1/v/t2/clip-${n}.mp4`;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -176,14 +178,16 @@ describe("buildImagesZip (slideshow → ZIP)", () => {
 });
 
 describe("Instagram downloader", () => {
-  it("returns proxy preview URLs for Instagram posts without leaking CDN links", async () => {
+  it("returns proxy preview URLs for Instagram photo posts without leaking CDN links", async () => {
     vi.mocked(getInstagramSessionId).mockResolvedValue("sess_1234567890");
     vi.mocked(resolveInstagramCached).mockResolvedValue({
       canonicalUrl: IG_LINK,
       title: "Ảnh mùa hè",
       author: "qpteam",
       cover: IG_IMG(1),
+      durationSec: null,
       images: [IG_IMG(1), IG_IMG(2)],
+      videos: [],
     });
 
     const preview = await previewMedia("https://www.instagram.com/p/CG0UU3yl7oa/?igsh=abc");
@@ -198,6 +202,8 @@ describe("Instagram downloader", () => {
       durationSec: null,
       hasVideo: false,
       hasAudio: false,
+      videos: [],
+      videoThumbs: [],
       images: [0, 1],
       imageThumbs: [
         `/api/downloads/preview?url=${encodeURIComponent(IG_LINK)}&index=0`,
@@ -206,13 +212,110 @@ describe("Instagram downloader", () => {
     });
   });
 
+  it("returns video preview with cover proxy and duration for an Instagram Reel", async () => {
+    vi.mocked(resolveInstagramCached).mockResolvedValue({
+      canonicalUrl: IG_REEL,
+      title: "Reel luyện tập",
+      author: "leomessi",
+      cover: IG_IMG(9),
+      durationSec: 18,
+      images: [],
+      videos: [{ url: IG_VID(1), cover: IG_IMG(9), durationSec: 18 }],
+    });
+
+    const preview = await previewMedia(IG_REEL);
+
+    expect(preview).toEqual({
+      platform: "instagram",
+      url: IG_REEL,
+      title: "Reel luyện tập",
+      author: "leomessi",
+      cover: `/api/downloads/preview?url=${encodeURIComponent(IG_REEL)}&kind=cover&index=0`,
+      durationSec: 18,
+      hasVideo: true,
+      hasAudio: false,
+      videos: [0],
+      videoThumbs: [`/api/downloads/preview?url=${encodeURIComponent(IG_REEL)}&kind=video&index=0`],
+      images: [],
+      imageThumbs: [],
+    });
+  });
+
+  it("streams an Instagram Reel MP4 without numeric suffix and indexes multi-video carousels", async () => {
+    vi.mocked(resolveInstagramCached).mockResolvedValueOnce({
+      canonicalUrl: IG_REEL,
+      title: "Reel hay",
+      author: "leomessi",
+      cover: IG_IMG(1),
+      durationSec: 18,
+      images: [],
+      videos: [{ url: IG_VID(1), cover: IG_IMG(1), durationSec: 18 }],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(new TextEncoder().encode("mp4bytes"), {
+            status: 200,
+            headers: { "content-type": "video/mp4" },
+          }),
+      ),
+    );
+
+    const single = await streamMedia({ userId: "u1", input: IG_REEL, kind: "video", index: 0 });
+    expect(single.fileName).toBe("leomessi - Reel hay.mp4");
+    expect(single.contentType).toBe("video/mp4");
+
+    vi.mocked(resolveInstagramCached).mockResolvedValueOnce({
+      canonicalUrl: IG_LINK,
+      title: "Hai video",
+      author: "studio",
+      cover: IG_IMG(1),
+      durationSec: null,
+      images: [],
+      videos: [
+        { url: IG_VID(1), cover: IG_IMG(1), durationSec: 10 },
+        { url: IG_VID(2), cover: IG_IMG(2), durationSec: 12 },
+      ],
+    });
+    const second = await streamMedia({ userId: "u1", input: IG_LINK, kind: "video", index: 1 });
+    expect(second.fileName).toBe("studio - Hai video-2.mp4");
+  });
+
+  it("proxies Reel cover thumbnails via kind='cover' and kind='video'", async () => {
+    vi.mocked(resolveInstagramCached).mockResolvedValue({
+      canonicalUrl: IG_REEL,
+      title: "Reel",
+      author: "leomessi",
+      cover: IG_IMG(1),
+      durationSec: 18,
+      images: [],
+      videos: [{ url: IG_VID(1), cover: IG_IMG(2), durationSec: 18 }],
+    });
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(new TextEncoder().encode("jpg"), { status: 200, headers: { "content-type": "image/jpeg" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const cover = await streamPreviewImage({ input: IG_REEL, kind: "cover", index: 0 });
+    expect(cover.contentType).toBe("image/jpeg");
+    expect(fetchMock).toHaveBeenLastCalledWith(IG_IMG(1), expect.any(Object));
+
+    const thumb = await streamPreviewImage({ input: IG_REEL, kind: "video", index: 0 });
+    expect(thumb.contentType).toBe("image/jpeg");
+    expect(fetchMock).toHaveBeenLastCalledWith(IG_IMG(2), expect.any(Object));
+  });
+
   it("packs Instagram carousel images into a ZIP with content-type extensions", async () => {
     vi.mocked(resolveInstagramCached).mockResolvedValue({
       canonicalUrl: IG_LINK,
       title: "Bộ ảnh IG",
       author: "studio",
       cover: IG_IMG(1),
+      durationSec: null,
       images: [IG_IMG(1), IG_IMG(2)],
+      videos: [],
     });
     let call = 0;
     vi.stubGlobal(
@@ -238,7 +341,9 @@ describe("Instagram downloader", () => {
       title: "",
       author: "",
       cover: IG_IMG(1),
+      durationSec: null,
       images: [IG_IMG(1)],
+      videos: [],
     });
     vi.stubGlobal(
       "fetch",
@@ -259,7 +364,9 @@ describe("Instagram downloader", () => {
       title: "Ảnh",
       author: "studio",
       cover: IG_IMG(1),
+      durationSec: null,
       images: [IG_IMG(1)],
+      videos: [],
     });
     vi.stubGlobal(
       "fetch",

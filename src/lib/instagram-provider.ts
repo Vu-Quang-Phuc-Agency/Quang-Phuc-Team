@@ -5,16 +5,25 @@ import {
   isInstagramHost,
   parseInstagramUrl,
   shortcodeToMediaId,
+  type InstagramPostKind,
   type ParsedInstagramUrl,
 } from "@/lib/instagram-link";
 
-/** Resolved image set from one Instagram post, carousel, or reel. */
+export type InstagramVideoItem = {
+  url: string;
+  cover: string | null;
+  durationSec: number | null;
+};
+
+/** Resolved photos and/or videos from one Instagram post, carousel, or Reel. */
 export type InstagramMediaInfo = {
   canonicalUrl: string;
   title: string;
   author: string;
   cover: string | null;
+  durationSec: number | null;
   images: string[];
+  videos: InstagramVideoItem[];
 };
 
 /** Provider interface so a paid API adapter can be swapped in later without touching UI. */
@@ -37,19 +46,27 @@ type ImageCandidate = {
   height?: number;
 };
 
-type RestMediaItem = {
+type VideoVersion = {
+  url?: string;
+  width?: number;
+  height?: number;
+  type?: number;
+};
+
+type RestSlideItem = {
   __typename?: string;
   media_type?: number;
   display_uri?: string;
+  video_url?: string;
+  video_duration?: number;
+  image_versions2?: { candidates?: ImageCandidate[] };
+  video_versions?: VideoVersion[];
+};
+
+type RestMediaItem = RestSlideItem & {
   user?: { username?: string; full_name?: string };
   caption?: { text?: string } | null;
-  image_versions2?: { candidates?: ImageCandidate[] };
-  carousel_media?: Array<{
-    __typename?: string;
-    media_type?: number;
-    display_uri?: string;
-    image_versions2?: { candidates?: ImageCandidate[] };
-  }>;
+  carousel_media?: RestSlideItem[];
   if_not_gated_logged_out?: RestMediaItem;
 };
 
@@ -63,6 +80,8 @@ type GraphqlMediaNode = {
   is_video?: boolean;
   display_url?: string;
   display_resources?: GraphqlResource[];
+  video_url?: string;
+  video_duration?: number;
   owner?: { username?: string; full_name?: string };
   edge_media_to_caption?: { edges?: Array<{ node?: { text?: string } }> };
   edge_sidecar_to_children?: { edges?: Array<{ node?: GraphqlMediaNode }> };
@@ -71,7 +90,10 @@ type GraphqlMediaNode = {
 type ExtractedPost = {
   title: string;
   author: string;
+  cover: string | null;
+  durationSec: number | null;
   images: string[];
+  videos: InstagramVideoItem[];
 };
 
 function decodeHtmlEntities(value: string): string {
@@ -100,15 +122,40 @@ function cleanText(value: string | null | undefined, maxLen = 200): string {
     .slice(0, maxLen);
 }
 
+function validDuration(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function allowedUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = decodeHtmlEntities(raw).trim();
+  return cleaned && isAllowedInstagramMediaUrl(cleaned) ? cleaned : null;
+}
+
 function dedupeAllowedUrls(urls: Array<string | null | undefined>): string[] {
   const result: string[] = [];
   const seen = new Set<string>();
   for (const raw of urls) {
-    if (!raw) continue;
-    const cleaned = decodeHtmlEntities(raw).trim();
-    if (!cleaned || seen.has(cleaned) || !isAllowedInstagramMediaUrl(cleaned)) continue;
+    const cleaned = allowedUrl(raw);
+    if (!cleaned || seen.has(cleaned)) continue;
     seen.add(cleaned);
     result.push(cleaned);
+  }
+  return result;
+}
+
+function dedupeVideos(items: InstagramVideoItem[]): InstagramVideoItem[] {
+  const result: InstagramVideoItem[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const url = allowedUrl(item.url);
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    result.push({
+      url,
+      cover: allowedUrl(item.cover),
+      durationSec: validDuration(item.durationSec),
+    });
   }
   return result;
 }
@@ -118,10 +165,27 @@ function pickBestCandidate(candidates: ImageCandidate[] | undefined): string | n
   let bestUrl: string | null = null;
   let bestArea = -1;
   for (const item of candidates) {
-    const url = typeof item?.url === "string" ? item.url.trim() : "";
-    if (!url || !isAllowedInstagramMediaUrl(url)) continue;
+    const url = allowedUrl(item?.url);
+    if (!url) continue;
     const area = (item.width ?? 0) * (item.height ?? 0);
     if (area > bestArea || bestUrl === null) {
+      bestArea = area;
+      bestUrl = url;
+    }
+  }
+  return bestUrl;
+}
+
+function pickBestVideoVersion(versions: VideoVersion[] | undefined): string | null {
+  if (!Array.isArray(versions) || versions.length === 0) return null;
+  let bestUrl: string | null = null;
+  let bestArea = -1;
+  for (const item of versions) {
+    const url = allowedUrl(item?.url);
+    if (!url) continue;
+    const area = (item.width ?? 0) * (item.height ?? 0);
+    // Keep the first valid version when dimensions are omitted (Instagram puts highest-bitrate MP4 first).
+    if (bestUrl === null || (area > 0 && area > bestArea)) {
       bestArea = area;
       bestUrl = url;
     }
@@ -135,8 +199,8 @@ function pickBestGraphqlUrl(node: GraphqlMediaNode | undefined): string | null {
     let bestUrl: string | null = null;
     let bestArea = -1;
     for (const res of node.display_resources) {
-      const url = typeof res?.src === "string" ? res.src.trim() : "";
-      if (!url || !isAllowedInstagramMediaUrl(url)) continue;
+      const url = allowedUrl(res?.src);
+      if (!url) continue;
       const area = (res.config_width ?? 0) * (res.config_height ?? 0);
       if (area > bestArea || bestUrl === null) {
         bestArea = area;
@@ -145,28 +209,15 @@ function pickBestGraphqlUrl(node: GraphqlMediaNode | undefined): string | null {
     }
     if (bestUrl) return bestUrl;
   }
-  if (typeof node.display_url === "string" && isAllowedInstagramMediaUrl(node.display_url.trim())) {
-    return node.display_url.trim();
-  }
-  return null;
+  return allowedUrl(node.display_url);
 }
 
-function pickRestSlideUrl(slide: {
-  display_uri?: string;
-  image_versions2?: { candidates?: ImageCandidate[] };
-}): string | null {
-  const best = pickBestCandidate(slide.image_versions2?.candidates);
-  if (best) return best;
-  if (typeof slide.display_uri === "string" && isAllowedInstagramMediaUrl(slide.display_uri.trim())) {
-    return slide.display_uri.trim();
-  }
-  return null;
+function pickRestSlideImageUrl(slide: RestSlideItem): string | null {
+  return pickBestCandidate(slide.image_versions2?.candidates) ?? allowedUrl(slide.display_uri);
 }
 
-function isRestVideoSlide(slide: { __typename?: string; media_type?: number } | undefined): boolean {
-  if (!slide) return false;
-  if (slide.media_type === 2) return true;
-  return slide.__typename === "XIGPolarisVideoMedia";
+function pickRestSlideVideoUrl(slide: RestSlideItem): string | null {
+  return pickBestVideoVersion(slide.video_versions) ?? allowedUrl(slide.video_url);
 }
 
 function extractFromRestItem(rawItem: RestMediaItem | undefined): ExtractedPost | null {
@@ -177,19 +228,54 @@ function extractFromRestItem(rawItem: RestMediaItem | undefined): ExtractedPost 
   const title = cleanText(item.caption?.text);
 
   const carousel = Array.isArray(item.carousel_media) ? item.carousel_media : [];
-  let rawImages: Array<string | null> = [];
+  const rawImages: Array<string | null> = [];
+  const rawVideos: InstagramVideoItem[] = [];
+  let firstCover: string | null = null;
+
   if (carousel.length > 0) {
-    // Prefer photo slides; fall back to all slide covers if the carousel has only videos.
-    const photoSlides = carousel.filter((slide) => !isRestVideoSlide(slide));
-    const slides = photoSlides.length > 0 ? photoSlides : carousel;
-    rawImages = slides.map((slide) => pickRestSlideUrl(slide));
+    for (const slide of carousel) {
+      if (!slide || typeof slide !== "object") continue;
+      const slideImage = pickRestSlideImageUrl(slide);
+      const slideVideo = pickRestSlideVideoUrl(slide);
+      if (!firstCover && slideImage) firstCover = slideImage;
+
+      if (slideVideo) {
+        rawVideos.push({
+          url: slideVideo,
+          cover: slideImage,
+          durationSec: validDuration(slide.video_duration),
+        });
+      } else if (slideImage) {
+        rawImages.push(slideImage);
+      }
+    }
   } else {
-    rawImages = [pickRestSlideUrl(item)];
+    const itemImage = pickRestSlideImageUrl(item);
+    const itemVideo = pickRestSlideVideoUrl(item);
+    firstCover = itemImage;
+    if (itemVideo) {
+      rawVideos.push({
+        url: itemVideo,
+        cover: itemImage,
+        durationSec: validDuration(item.video_duration),
+      });
+    } else if (itemImage) {
+      rawImages.push(itemImage);
+    }
   }
 
   const images = dedupeAllowedUrls(rawImages);
-  if (images.length === 0) return null;
-  return { title, author, images };
+  const videos = dedupeVideos(rawVideos);
+  if (images.length === 0 && videos.length === 0) return null;
+
+  return {
+    title,
+    author,
+    cover: firstCover ?? images[0] ?? videos[0]?.cover ?? null,
+    durationSec: videos.length === 1 ? (videos[0]?.durationSec ?? validDuration(item.video_duration)) : null,
+    images,
+    videos,
+  };
 }
 
 /** Parses Instagram REST API v1 (`items[0]`) and Polaris SSR (`xig_polaris_media`) payloads. Exported for unit tests. */
@@ -218,19 +304,55 @@ export function extractFromGraphqlMedia(media: unknown): ExtractedPost | null {
   const title = cleanText(node.edge_media_to_caption?.edges?.[0]?.node?.text);
 
   const children = node.edge_sidecar_to_children?.edges ?? [];
-  let rawImages: Array<string | null> = [];
+  const rawImages: Array<string | null> = [];
+  const rawVideos: InstagramVideoItem[] = [];
+  let firstCover: string | null = null;
+
   if (children.length > 0) {
-    const childNodes = children.map((edge) => edge?.node).filter((n): n is GraphqlMediaNode => Boolean(n));
-    const photoNodes = childNodes.filter((child) => child.is_video !== true);
-    const chosen = photoNodes.length > 0 ? photoNodes : childNodes;
-    rawImages = chosen.map((child) => pickBestGraphqlUrl(child));
+    for (const edge of children) {
+      const child = edge?.node;
+      if (!child) continue;
+      const childImage = pickBestGraphqlUrl(child);
+      const childVideo = allowedUrl(child.video_url);
+      if (!firstCover && childImage) firstCover = childImage;
+
+      if (childVideo) {
+        rawVideos.push({
+          url: childVideo,
+          cover: childImage,
+          durationSec: validDuration(child.video_duration),
+        });
+      } else if (childImage) {
+        rawImages.push(childImage);
+      }
+    }
   } else {
-    rawImages = [pickBestGraphqlUrl(node)];
+    const nodeImage = pickBestGraphqlUrl(node);
+    const nodeVideo = allowedUrl(node.video_url);
+    firstCover = nodeImage;
+    if (nodeVideo) {
+      rawVideos.push({
+        url: nodeVideo,
+        cover: nodeImage,
+        durationSec: validDuration(node.video_duration),
+      });
+    } else if (nodeImage) {
+      rawImages.push(nodeImage);
+    }
   }
 
   const images = dedupeAllowedUrls(rawImages);
-  if (images.length === 0) return null;
-  return { title, author, images };
+  const videos = dedupeVideos(rawVideos);
+  if (images.length === 0 && videos.length === 0) return null;
+
+  return {
+    title,
+    author,
+    cover: firstCover ?? images[0] ?? videos[0]?.cover ?? null,
+    durationSec: videos.length === 1 ? (videos[0]?.durationSec ?? validDuration(node.video_duration)) : null,
+    images,
+    videos,
+  };
 }
 
 /**
@@ -381,7 +503,7 @@ export function extractFromEmbedHtml(html: string): ExtractedPost | null {
   const fromScripts = extractMediaFromScripts(html);
   if (fromScripts) return fromScripts;
 
-  // Fallback to rendered HTML inside embed page (usually single image or reel cover).
+  // Fallback to rendered HTML inside embed page.
   const imgMatches = [...html.matchAll(/<img\b[^>]*class="[^"]*EmbeddedMediaImage[^"]*"[^>]*>/gi)];
   const rawImages: string[] = [];
   for (const match of imgMatches) {
@@ -389,7 +511,15 @@ export function extractFromEmbedHtml(html: string): ExtractedPost | null {
     if (src) rawImages.push(src);
   }
   const images = dedupeAllowedUrls(rawImages);
-  if (images.length === 0) return null;
+
+  const videoMatches = [...html.matchAll(/<(?:video|source)\b[^>]*\bsrc="([^"]+)"[^>]*>/gi)];
+  const rawVideos = videoMatches
+    .map((m) => allowedUrl(m[1]))
+    .filter((u): u is string => u !== null)
+    .map((url) => ({ url, cover: images[0] ?? null, durationSec: null }));
+  const videos = dedupeVideos(rawVideos);
+
+  if (images.length === 0 && videos.length === 0) return null;
 
   const author = cleanText(html.match(/class="[^"]*UsernameText[^"]*"[^>]*>([\s\S]*?)<\/span>/i)?.[1], 80);
   const captionBlock =
@@ -398,7 +528,14 @@ export function extractFromEmbedHtml(html: string): ExtractedPost | null {
     )?.[1] ?? "";
   // Strip the username link from the embed caption.
   const title = cleanText(captionBlock.replace(/<a[^>]*class="[^"]*CaptionUsername[^"]*"[^>]*>[\s\S]*?<\/a>/gi, ""));
-  return { title, author, images };
+  return {
+    title,
+    author,
+    cover: images[0] ?? null,
+    durationSec: null,
+    images: videos.length > 0 ? [] : images,
+    videos,
+  };
 }
 
 function readMetaContent(html: string, attrName: "property" | "name", attrValue: string): string {
@@ -415,9 +552,11 @@ export function extractFromPageHtml(html: string): ExtractedPost | null {
   const fromScripts = extractMediaFromScripts(html);
   if (fromScripts) return fromScripts;
 
-  const ogImage = readMetaContent(html, "property", "og:image");
-  const images = dedupeAllowedUrls([ogImage]);
-  if (images.length === 0) return null;
+  const ogImage = allowedUrl(readMetaContent(html, "property", "og:image"));
+  const ogVideo = allowedUrl(
+    readMetaContent(html, "property", "og:video:secure_url") || readMetaContent(html, "property", "og:video"),
+  );
+  if (!ogImage && !ogVideo) return null;
 
   const ogTitle = decodeHtmlEntities(readMetaContent(html, "property", "og:title"));
   const ogDesc = decodeHtmlEntities(readMetaContent(html, "property", "og:description"));
@@ -429,7 +568,25 @@ export function extractFromPageHtml(html: string): ExtractedPost | null {
   const quotedCaption = ogTitle.match(/on Instagram:\s*["“]([\s\S]*?)["”]\s*$/i)?.[1] ?? ogDesc;
   const title = cleanText(quotedCaption);
 
-  return { title, author, images };
+  if (ogVideo) {
+    return {
+      title,
+      author,
+      cover: ogImage,
+      durationSec: null,
+      images: [],
+      videos: [{ url: ogVideo, cover: ogImage, durationSec: null }],
+    };
+  }
+
+  return {
+    title,
+    author,
+    cover: ogImage,
+    durationSec: null,
+    images: ogImage ? [ogImage] : [],
+    videos: [],
+  };
 }
 
 function buildCookieHeader(sessionId: string | undefined): Record<string, string> {
@@ -452,7 +609,7 @@ async function safeFetch(url: string, init: RequestInit): Promise<Response | nul
 async function resolveShareLink(
   shareUrl: string,
   sessionId?: string,
-): Promise<Extract<ParsedInstagramUrl, { kind: "p" | "reel" | "tv" }>> {
+): Promise<Extract<ParsedInstagramUrl, { kind: InstagramPostKind }>> {
   let current = shareUrl;
   for (let hop = 0; hop <= MAX_SHARE_REDIRECTS; hop += 1) {
     let parsedUrl: URL;
@@ -513,7 +670,7 @@ async function resolveShareLink(
 
   throw new AppError(
     "NOT_FOUND",
-    "Không mở được link chia sẻ Instagram này. Hãy thử sao chép lại link bài đăng dạng instagram.com/p/...",
+    "Không mở được link chia sẻ Instagram này. Hãy thử sao chép lại link bài đăng dạng instagram.com/p/... hoặc /reel/...",
   );
 }
 
@@ -622,8 +779,11 @@ async function fetchViaEmbed(
   return { post: extractFromEmbedHtml(html), hit: true };
 }
 
-async function fetchViaCrawlerPage(shortcode: string): Promise<{ post: ExtractedPost | null; hit: boolean }> {
-  const response = await safeFetch(`https://www.instagram.com/p/${shortcode}/`, {
+async function fetchViaCrawlerPage(
+  shortcode: string,
+  kind: InstagramPostKind,
+): Promise<{ post: ExtractedPost | null; hit: boolean }> {
+  const response = await safeFetch(`https://www.instagram.com/${kind}/${shortcode}/`, {
     headers: {
       "User-Agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
       Accept: "text/html",
@@ -637,9 +797,10 @@ async function fetchViaCrawlerPage(shortcode: string): Promise<{ post: Extracted
 
 async function fetchViaPageHtml(
   shortcode: string,
+  kind: InstagramPostKind,
   sessionId?: string,
 ): Promise<{ post: ExtractedPost | null; hit: boolean }> {
-  const response = await safeFetch(`https://www.instagram.com/p/${shortcode}/`, {
+  const response = await safeFetch(`https://www.instagram.com/${kind}/${shortcode}/`, {
     headers: {
       "User-Agent": BROWSER_UA,
       Accept: "text/html,application/xhtml+xml",
@@ -651,6 +812,18 @@ async function fetchViaPageHtml(
   if (!response.ok) return { post: null, hit: true };
   const html = await response.text();
   return { post: extractFromPageHtml(html), hit: true };
+}
+
+function toMediaInfo(canonicalUrl: string, post: ExtractedPost): InstagramMediaInfo {
+  return {
+    canonicalUrl,
+    title: post.title,
+    author: post.author,
+    cover: post.cover ?? post.images[0] ?? post.videos[0]?.cover ?? null,
+    durationSec: post.durationSec,
+    images: post.images,
+    videos: post.videos,
+  };
 }
 
 export class FreeInstagramProvider implements InstagramProvider {
@@ -668,7 +841,8 @@ export class FreeInstagramProvider implements InstagramProvider {
 
     const sessionId = options?.sessionId?.trim() || undefined;
     const resolvedTarget = parsed.kind === "share" ? await resolveShareLink(parsed.canonicalUrl, sessionId) : parsed;
-    const { shortcode, canonicalUrl } = resolvedTarget;
+    const { kind, shortcode, canonicalUrl } = resolvedTarget;
+    const expectsVideo = kind === "reel" || kind === "tv";
 
     const strategies: Array<() => Promise<{ post: ExtractedPost | null; hit: boolean }>> = [];
     if (sessionId) {
@@ -677,25 +851,31 @@ export class FreeInstagramProvider implements InstagramProvider {
       strategies.push(() => fetchViaGraphql(shortcode, sessionId));
     }
     strategies.push(() => fetchViaEmbed(shortcode, sessionId));
-    strategies.push(() => fetchViaCrawlerPage(shortcode));
+    strategies.push(() => fetchViaCrawlerPage(shortcode, kind));
     if (!sessionId) {
       strategies.push(() => fetchViaGraphql(shortcode));
     }
-    strategies.push(() => fetchViaPageHtml(shortcode, sessionId));
+    strategies.push(() => fetchViaPageHtml(shortcode, kind, sessionId));
 
     let anyNetworkResponse = false;
+    let fallbackPost: ExtractedPost | null = null;
+
     for (const run of strategies) {
       const { post, hit } = await run();
       if (hit) anyNetworkResponse = true;
-      if (post && post.images.length > 0) {
-        return {
-          canonicalUrl,
-          title: post.title,
-          author: post.author,
-          cover: post.images[0] ?? null,
-          images: post.images,
-        };
+      if (!post || (post.images.length === 0 && post.videos.length === 0)) continue;
+
+      // For /reel/ and /tv/ links, keep trying remaining strategies if an earlier one only returned a cover image.
+      if (expectsVideo && post.videos.length === 0) {
+        if (!fallbackPost) fallbackPost = post;
+        continue;
       }
+
+      return toMediaInfo(canonicalUrl, post);
+    }
+
+    if (fallbackPost) {
+      return toMediaInfo(canonicalUrl, fallbackPost);
     }
 
     if (!anyNetworkResponse) {
@@ -705,8 +885,8 @@ export class FreeInstagramProvider implements InstagramProvider {
     throw new AppError(
       "NOT_FOUND",
       sessionId
-        ? "Không tìm thấy ảnh. Bài đăng có thể đã xóa, đang riêng tư hoặc cookie Instagram đã hết hạn."
-        : "Không lấy được ảnh từ bài đăng này. Bài có thể đang riêng tư hoặc Instagram đang yêu cầu đăng nhập (admin có thể cấu hình cookie sessionid trong Cài đặt).",
+        ? "Không tìm thấy ảnh hoặc video. Bài đăng có thể đã xóa, đang riêng tư hoặc cookie Instagram đã hết hạn."
+        : "Không lấy được nội dung từ bài đăng này. Bài có thể đang riêng tư hoặc Instagram đang yêu cầu đăng nhập (admin có thể cấu hình cookie sessionid trong Cài đặt).",
     );
   }
 }

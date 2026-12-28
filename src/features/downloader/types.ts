@@ -32,6 +32,10 @@ export type MediaPreview = {
   durationSec: number | null;
   hasVideo: boolean;
   hasAudio: boolean;
+  /** Video indices (0..N-1). Single-video posts have [0]; multi-video Instagram carousels have [0, 1, ...]. */
+  videos: number[];
+  /** Small preview per video (same order as `videos`); "" when unavailable. */
+  videoThumbs: string[];
   images: number[];
   /** Small preview per image (same order as `images`); "" when unavailable. */
   imageThumbs: string[];

@@ -6,7 +6,7 @@
 > Cập nhật 2026-12-26: M4 thêm nguồn **Mẫu CapCut từ app** (tool quét app đẩy lên, đăng thẳng, phát video xem trước). Xem M4.
 > Cập nhật 2026-12-26 (3): nút **Quét ngay** tách thành **Quét TikTok** (bộ quét cũ) và **Quét CapCut** (ra lệnh cho trạm quét trên máy có BlueStacks quét ~10 mẫu). Xem M4.
 > Cập nhật 2026-12-26 (2): thẻ Edit CapCut **bấm mới phát, có tiếng**, nút **Tải video** thay nút Mở mẫu, bỏ @tác giả trên thẻ. Xem M4.
-> Cập nhật 2026-12-28: M5 mở rộng hỗ trợ **tải ảnh từ bài đăng Instagram** (ảnh đơn, bài nhiều ảnh/carousel, tải ZIP) và thêm cấu hình cookie `sessionid` tùy chọn trong Cài đặt admin. Xem M5.
+> Cập nhật 2026-12-28: M5 mở rộng hỗ trợ **tải ảnh và video từ Instagram** (ảnh đơn, bài nhiều ảnh/carousel, tải ZIP, video/Reel MP4, bài kết hợp ảnh + video) và thêm cấu hình cookie `sessionid` tùy chọn trong Cài đặt admin. Xem M5.
 > Cập nhật 2026-12-29: trang Tải chia **2 mục riêng TikTok | Instagram** (tab trong trang, mỗi mục có ô dán link và lịch sử riêng). Xem M5.
 
 ## 1. Định nghĩa sản phẩm (1 câu)
@@ -100,7 +100,7 @@ Cách hoạt động:
 ### M5. Tải TikTok & Instagram
 
 - Dán link **TikTok** → xem trước → tải **video không logo (MP4)**, **ảnh slideshow (từng ảnh / zip)**, **âm thanh (MP3)**.
-- Dán link **bài đăng / reel Instagram** (`instagram.com/p/...`, `/reel/...`, `/reels/...`, `/tv/...`, `/share/...`) → xem trước → tải **ảnh đơn**, **từng ảnh trong bài nhiều ảnh (carousel)** hoặc **tất cả ảnh (ZIP)** (cập nhật 2026-12-28).
+- Dán link **bài đăng / Reel Instagram** (`instagram.com/p/...`, `/reel/...`, `/reels/...`, `/tv/...`, `/share/...`) → xem trước → tải **video / Reel (MP4)**, **ảnh đơn**, **từng ảnh/video trong bài nhiều mục (carousel)** hoặc **tất cả ảnh (ZIP)** (cập nhật 2026-12-28).
 - Chỉ người đã đăng nhập. **Không giới hạn số lượt** (quyết định 2026-11-22, chủ team chọn để team tải thoải mái).
 - Ô dán link có nút **X** xóa nhanh link cũ (ô trống thì là nút dán); nút chính ghi **Tải xuống** (cập nhật 2026-12-28).
 - Bài ảnh: mỗi nút **Tải ảnh N** có ảnh nhỏ bên cạnh để biết ảnh nào là ảnh nào (cập nhật 2026-12-28).

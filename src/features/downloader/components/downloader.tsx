@@ -63,10 +63,10 @@ const PANEL_COPY: Record<MediaPlatform, PanelCopy> = {
     emptyHistory: "Bạn chưa tải gì từ TikTok. Thử dán một link ở trên nhé.",
   },
   instagram: {
-    steps: ["Dán link bài đăng Instagram", "Xem trước ảnh", "Chọn ảnh cần tải"],
-    hint: "Tải ảnh đơn, từng ảnh trong bài nhiều ảnh hoặc tất cả ảnh (ZIP) từ Instagram.",
+    steps: ["Dán link bài đăng / Reel Instagram", "Xem trước video, ảnh", "Chọn tệp cần tải"],
+    hint: "Tải video / Reel (MP4), ảnh đơn, từng mục trong bài nhiều ảnh/video hoặc tải tất cả ảnh (ZIP) từ Instagram.",
     inputLabel: "Link Instagram",
-    placeholder: "https://www.instagram.com/p/...",
+    placeholder: "https://www.instagram.com/reel/... hoặc /p/...",
     emptyHistory: "Bạn chưa tải gì từ Instagram. Thử dán một link ở trên nhé.",
   },
 };
@@ -339,10 +339,12 @@ function PlatformPanel({
 function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownloaded: () => void }) {
   const [coverFailed, setCoverFailed] = useState(false);
   const duration = formatDuration(preview.durationSec);
+  const videoCount = preview.videos.length;
   const imageCount = preview.images.length;
   const hasAnything = preview.hasVideo || preview.hasAudio || imageCount > 0;
   const isInstagram = preview.platform === "instagram";
   const singleImageOnly = imageCount === 1 && !preview.hasVideo && !preview.hasAudio;
+  const verticalCover = !isInstagram || (preview.hasVideo && imageCount === 0);
   const { save, savingHref, saving } = useSaveFile();
 
   async function download(href: string, kind: SaveKind) {
@@ -385,9 +387,9 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
       <div className="flex gap-3">
         <div
           className={
-            isInstagram
-              ? "flex aspect-[4/5] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface"
-              : "flex aspect-[9/16] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface"
+            verticalCover
+              ? "flex aspect-[9/16] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface"
+              : "flex aspect-[4/5] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface"
           }
         >
           {preview.cover && !coverFailed ? (
@@ -412,19 +414,40 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
                 <Clock aria-hidden /> {duration}
               </Badge>
             ) : null}
+            {videoCount > 1 ? (
+              <Badge variant="brand">{videoCount} video</Badge>
+            ) : isInstagram && preview.hasVideo ? (
+              <Badge variant="brand">Video</Badge>
+            ) : null}
             {imageCount > 0 ? <Badge variant="brand">{imageCount} ảnh</Badge> : null}
           </div>
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        {preview.hasVideo
+        {preview.hasVideo && videoCount <= 1
           ? downloadButton(
-              fileHref(preview.url, "video"),
+              fileHref(preview.url, "video", 0),
               "video",
               <Download aria-hidden />,
-              <>Tải video không logo (MP4)</>,
+              isInstagram ? <>Tải video (MP4)</> : <>Tải video không logo (MP4)</>,
             )
+          : null}
+        {videoCount > 1
+          ? preview.videos.map((index) => (
+              <div key={`video-${index}`} className="flex items-center gap-2">
+                <ImageThumb src={preview.videoThumbs[index] ?? ""} platform={preview.platform} kind="video" />
+                <div className="min-w-0 flex-1">
+                  {downloadButton(
+                    fileHref(preview.url, "video", index),
+                    "video",
+                    <Video aria-hidden />,
+                    <>Tải video {index + 1} (MP4)</>,
+                    index === 0 && imageCount <= 1 ? undefined : "secondary",
+                  )}
+                </div>
+              </div>
+            ))
           : null}
         {preview.hasAudio
           ? downloadButton(
@@ -446,8 +469,8 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
         {singleImageOnly
           ? downloadButton(fileHref(preview.url, "image", 0), "image", <Download aria-hidden />, <>Tải ảnh</>)
           : preview.images.map((index) => (
-              <div key={index} className="flex items-center gap-2">
-                <ImageThumb src={preview.imageThumbs[index] ?? ""} platform={preview.platform} />
+              <div key={`image-${index}`} className="flex items-center gap-2">
+                <ImageThumb src={preview.imageThumbs[index] ?? ""} platform={preview.platform} kind="image" />
                 <div className="min-w-0 flex-1">
                   {downloadButton(
                     fileHref(preview.url, "image", index),
@@ -465,8 +488,8 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
   );
 }
 
-/** Small preview of one slideshow/carousel image, so members can tell image 1, 2, 3 apart. */
-function ImageThumb({ src, platform }: { src: string; platform: MediaPlatform }) {
+/** Small preview of one slideshow/carousel item, so members can tell item 1, 2, 3 apart. */
+function ImageThumb({ src, platform, kind }: { src: string; platform: MediaPlatform; kind: "image" | "video" }) {
   const [failed, setFailed] = useState(false);
   const isInstagram = platform === "instagram";
   return (
@@ -488,6 +511,8 @@ function ImageThumb({ src, platform }: { src: string; platform: MediaPlatform })
           className="size-full object-cover"
           onError={() => setFailed(true)}
         />
+      ) : kind === "video" ? (
+        <Video className="size-4 text-muted" aria-hidden />
       ) : (
         <ImageOff className="size-4 text-muted" aria-hidden />
       )}

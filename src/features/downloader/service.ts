@@ -14,6 +14,7 @@ import type { MediaPlatform, MediaPreview } from "./types";
 import { buildZip, type ZipEntry } from "./zip";
 
 export type Kind = (typeof downloadKind.enumValues)[number];
+export type PreviewImageKind = "image" | "video" | "cover";
 
 type ResolvedMedia = {
   platform: MediaPlatform;
@@ -22,7 +23,8 @@ type ResolvedMedia = {
   author: string;
   cover: string | null;
   durationSec: number | null;
-  video: string | null;
+  videos: string[];
+  videoCovers: Array<string | null>;
   audio: string | null;
   images: string[];
 };
@@ -39,7 +41,7 @@ const INSTAGRAM_MEDIA_HEADERS = {
   Referer: "https://www.instagram.com/",
   "User-Agent":
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+  Accept: "*/*",
 };
 
 function parseDownloadTarget(input: string): { platform: MediaPlatform; url: string } {
@@ -73,7 +75,8 @@ async function resolveTarget(input: string): Promise<ResolvedMedia> {
       author: info.author,
       cover: info.cover,
       durationSec: info.durationSec,
-      video: info.video,
+      videos: info.video ? [info.video] : [],
+      videoCovers: info.video ? [info.cover] : [],
       audio: info.audio,
       images: info.images,
     };
@@ -87,15 +90,18 @@ async function resolveTarget(input: string): Promise<ResolvedMedia> {
     title: info.title,
     author: info.author,
     cover: info.cover,
-    durationSec: null,
-    video: null,
+    durationSec: info.durationSec,
+    videos: info.videos.map((v) => v.url),
+    videoCovers: info.videos.map((v) => v.cover),
     audio: null,
     images: info.images,
   };
 }
 
-function previewProxyHref(canonicalUrl: string, index: number): string {
-  const params = new URLSearchParams({ url: canonicalUrl, index: String(index) });
+function previewProxyHref(canonicalUrl: string, kind: PreviewImageKind, index = 0): string {
+  const params = new URLSearchParams({ url: canonicalUrl });
+  if (kind !== "image") params.set("kind", kind);
+  params.set("index", String(index));
   return `/api/downloads/preview?${params.toString()}`;
 }
 
@@ -103,20 +109,30 @@ function previewProxyHref(canonicalUrl: string, index: number): string {
 export async function previewMedia(input: string): Promise<MediaPreview> {
   const info = await resolveTarget(input);
   const images = info.images.map((_, index) => index);
+  const videos = info.videos.map((_, index) => index);
 
   if (info.platform === "instagram") {
     // Instagram CDNs send Cross-Origin-Resource-Policy: same-origin, so previews go through our proxy.
+    const cover = info.cover
+      ? images.length > 0 && info.cover === info.images[0]
+        ? previewProxyHref(info.canonicalUrl, "image", 0)
+        : previewProxyHref(info.canonicalUrl, "cover", 0)
+      : null;
     return {
       platform: "instagram",
       url: info.canonicalUrl,
       title: info.title,
       author: info.author,
-      cover: images.length > 0 ? previewProxyHref(info.canonicalUrl, 0) : null,
-      durationSec: null,
-      hasVideo: false,
+      cover,
+      durationSec: info.durationSec,
+      hasVideo: videos.length > 0,
       hasAudio: false,
+      videos,
+      videoThumbs: videos.map((index) =>
+        info.videoCovers[index] ? previewProxyHref(info.canonicalUrl, "video", index) : "",
+      ),
       images,
-      imageThumbs: images.map((index) => previewProxyHref(info.canonicalUrl, index)),
+      imageThumbs: images.map((index) => previewProxyHref(info.canonicalUrl, "image", index)),
     };
   }
 
@@ -127,8 +143,13 @@ export async function previewMedia(input: string): Promise<MediaPreview> {
     author: info.author,
     cover: info.cover,
     durationSec: info.durationSec,
-    hasVideo: info.video !== null,
+    hasVideo: videos.length > 0,
     hasAudio: info.audio !== null,
+    videos,
+    videoThumbs: videos.map((index) => {
+      const thumb = info.videoCovers[index];
+      return thumb && isAllowedMediaUrl(thumb) ? thumb : "";
+    }),
     images,
     // Shown as <img> next to each "Tải ảnh N" button; only TikTok CDN links reach the browser.
     imageThumbs: info.images.map((image) => (isAllowedMediaUrl(image) ? image : "")),
@@ -136,7 +157,7 @@ export async function previewMedia(input: string): Promise<MediaPreview> {
 }
 
 function pickRemote(info: ResolvedMedia, kind: Kind, index: number): { remote: string; ext: string } {
-  if (kind === "video" && info.video) return { remote: info.video, ext: "mp4" };
+  if (kind === "video" && info.videos[index]) return { remote: info.videos[index], ext: "mp4" };
   if (kind === "audio" && info.audio) return { remote: info.audio, ext: "mp3" };
   if (kind === "image" && info.images[index]) return { remote: info.images[index], ext: "jpg" };
   throw new AppError("NOT_FOUND", "Không có tệp này cho liên kết đã chọn.");
@@ -216,9 +237,17 @@ async function fetchRemote(remote: string, platform: MediaPlatform): Promise<Res
  * Streams a thumbnail/preview image to the browser without logging a download.
  * Keeps raw Instagram CDN URLs off the client and avoids CORP blocks.
  */
-export async function streamPreviewImage(params: { input: string; index: number }) {
+export async function streamPreviewImage(params: { input: string; kind?: PreviewImageKind; index: number }) {
   const info = await resolveTarget(params.input);
-  const remote = info.images[params.index];
+  const kind = params.kind ?? "image";
+  let remote: string | null | undefined;
+  if (kind === "cover") {
+    remote = info.cover;
+  } else if (kind === "video") {
+    remote = info.videoCovers[params.index] ?? (params.index === 0 ? info.cover : null);
+  } else {
+    remote = info.images[params.index];
+  }
   if (!remote) throw new AppError("NOT_FOUND", "Không có ảnh xem trước cho mục này.");
 
   const upstream = await fetchRemote(remote, info.platform);
@@ -259,11 +288,12 @@ export async function streamMedia(params: { userId: string; input: string; kind:
   }
 
   const ext = params.kind === "image" ? imageExtFromContentType(upstream.headers.get("content-type")) : defaultExt;
+  const indexed = params.kind === "image" || (params.kind === "video" && info.videos.length > 1);
   const fileName = buildFileName(
     {
       author: info.author,
       title: info.title,
-      index: params.kind === "image" ? params.index : undefined,
+      index: indexed ? params.index : undefined,
       fallback: info.platform,
     },
     ext,

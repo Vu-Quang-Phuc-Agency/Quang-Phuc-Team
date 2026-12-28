@@ -649,7 +649,7 @@ function InstagramSettingsCard({ initialValue }: { initialValue: { sessionSet: b
             <Camera className="size-4" aria-hidden />
           </span>
           <div>
-            <p className="text-sm font-semibold text-ink">Tải ảnh Instagram (Cookie tùy chọn)</p>
+            <p className="text-sm font-semibold text-ink">Tải ảnh & video Instagram (Cookie tùy chọn)</p>
             <p className="mt-1 text-caption text-body">
               Mặc định hệ thống tải bài công khai miễn phí không cần đăng nhập. Nếu Instagram chặn IP máy chủ hoặc không
               lấy được bài nhiều ảnh, admin có thể dán cookie <code className="font-mono">sessionid</code> tại đây để ổn

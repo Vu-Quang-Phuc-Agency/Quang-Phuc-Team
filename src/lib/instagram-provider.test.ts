@@ -12,6 +12,7 @@ import {
 } from "@/lib/instagram-provider";
 
 const CDN = (name: string) => `https://scontent.cdninstagram.com/v/t51/${name}.jpg`;
+const VIDEO_CDN = (name: string) => `https://instagram.fhan5-8.fna.fbcdn.net/o1/v/t2/${name}.mp4`;
 
 afterEach(() => {
   clearInstagramCache();
@@ -19,12 +20,12 @@ afterEach(() => {
 });
 
 describe("extractFromRestPayload", () => {
-  it("picks highest-resolution photo slides from a carousel and skips video slides when photos exist", () => {
+  it("extracts both photo slides and video slides from a mixed carousel at highest resolution", () => {
     const result = extractFromRestPayload({
       items: [
         {
           user: { username: "qpteam" },
-          caption: { text: "Bộ ảnh cực đẹp" },
+          caption: { text: "Bộ ảnh và video" },
           carousel_media: [
             {
               media_type: 1,
@@ -37,7 +38,12 @@ describe("extractFromRestPayload", () => {
             },
             {
               media_type: 2,
+              video_duration: 12.5,
               image_versions2: { candidates: [{ url: CDN("video-thumb"), width: 1080, height: 1920 }] },
+              video_versions: [
+                { url: VIDEO_CDN("low"), width: 480, height: 854 },
+                { url: VIDEO_CDN("hd"), width: 1080, height: 1920 },
+              ],
             },
             {
               media_type: 1,
@@ -49,8 +55,37 @@ describe("extractFromRestPayload", () => {
     });
     expect(result).toEqual({
       author: "qpteam",
-      title: "Bộ ảnh cực đẹp",
+      title: "Bộ ảnh và video",
+      cover: CDN("large-1"),
+      durationSec: 12.5,
       images: [CDN("large-1"), CDN("large-2")],
+      videos: [{ url: VIDEO_CDN("hd"), cover: CDN("video-thumb"), durationSec: 12.5 }],
+    });
+  });
+
+  it("extracts a single Reel from Polaris SSR video_versions when dimensions are omitted", () => {
+    const result = extractFromRestPayload({
+      xig_polaris_media: {
+        if_not_gated_logged_out: {
+          __typename: "XIGPolarisVideoMedia",
+          media_type: 2,
+          user: { username: "leomessi" },
+          caption: { text: "Reel hay" },
+          display_uri: CDN("reel-cover"),
+          video_versions: [
+            { type: 101, url: VIDEO_CDN("reel-hd") },
+            { type: 103, url: VIDEO_CDN("reel-sd") },
+          ],
+        },
+      },
+    });
+    expect(result).toEqual({
+      author: "leomessi",
+      title: "Reel hay",
+      cover: CDN("reel-cover"),
+      durationSec: null,
+      images: [],
+      videos: [{ url: VIDEO_CDN("reel-hd"), cover: CDN("reel-cover"), durationSec: null }],
     });
   });
 
@@ -60,6 +95,7 @@ describe("extractFromRestPayload", () => {
         {
           user: { username: "qpteam" },
           image_versions2: { candidates: [{ url: "https://169.254.169.254/x.jpg", width: 1080, height: 1080 }] },
+          video_versions: [{ url: "https://evil.example.com/v.mp4", width: 1080, height: 1920 }],
         },
       ],
     });
@@ -96,7 +132,29 @@ describe("extractFromGraphqlMedia", () => {
     expect(result).toEqual({
       author: "creator_vn",
       title: "Ảnh mùa thu",
+      cover: CDN("1080-1"),
+      durationSec: null,
       images: [CDN("1080-1"), CDN("1080-2")],
+      videos: [],
+    });
+  });
+
+  it("extracts a GraphVideo Reel with video_url, cover, and duration", () => {
+    const result = extractFromGraphqlMedia({
+      is_video: true,
+      video_url: VIDEO_CDN("clip-1"),
+      video_duration: 18.018,
+      display_url: CDN("clip-cover"),
+      owner: { username: "leomessi" },
+      edge_media_to_caption: { edges: [{ node: { text: "Training" } }] },
+    });
+    expect(result).toEqual({
+      author: "leomessi",
+      title: "Training",
+      cover: CDN("clip-cover"),
+      durationSec: 18.018,
+      images: [],
+      videos: [{ url: VIDEO_CDN("clip-1"), cover: CDN("clip-cover"), durationSec: 18.018 }],
     });
   });
 });
@@ -121,31 +179,35 @@ describe("extractFromEmbedHtml", () => {
     expect(extractFromEmbedHtml(html)).toEqual({
       author: "studio_vn",
       title: "Bộ 2 ảnh",
+      cover: CDN("embed-1"),
+      durationSec: null,
       images: [CDN("embed-1"), CDN("embed-2")],
+      videos: [],
     });
   });
 
-  it("extracts full carousel from Instagram's contextJSON payload", () => {
+  it("extracts Reel video_url and duration from Instagram's contextJSON payload", () => {
     const inner = JSON.stringify({
-      context: { type: "GraphSidecar", shortcode: "CmUv48DLvxd" },
+      context: { type: "GraphVideo", shortcode: "DhBsIuBtq0U" },
       gql_data: {
         shortcode_media: {
+          is_video: true,
+          video_url: VIDEO_CDN("reel-ctx"),
+          video_duration: 18,
+          display_url: CDN("reel-ctx-cover"),
           owner: { username: "leomessi" },
-          edge_media_to_caption: { edges: [{ node: { text: "10 ảnh" } }] },
-          edge_sidecar_to_children: {
-            edges: [
-              { node: { is_video: false, display_url: CDN("ctx-1") } },
-              { node: { is_video: false, display_url: CDN("ctx-2") } },
-            ],
-          },
+          edge_media_to_caption: { edges: [{ node: { text: "Reel 18s" } }] },
         },
       },
     });
     const html = `<script>{"contextJSON":${JSON.stringify(inner)}}</script>`;
     expect(extractFromEmbedHtml(html)).toEqual({
       author: "leomessi",
-      title: "10 ảnh",
-      images: [CDN("ctx-1"), CDN("ctx-2")],
+      title: "Reel 18s",
+      cover: CDN("reel-ctx-cover"),
+      durationSec: 18,
+      images: [],
+      videos: [{ url: VIDEO_CDN("reel-ctx"), cover: CDN("reel-ctx-cover"), durationSec: 18 }],
     });
   });
 
@@ -158,18 +220,24 @@ describe("extractFromEmbedHtml", () => {
     expect(extractFromEmbedHtml(html)).toEqual({
       author: "minhanh",
       title: "Chụp chiều nay",
+      cover: `${CDN("single")}?a=1&b=2`,
+      durationSec: null,
       images: [`${CDN("single")}?a=1&b=2`],
+      videos: [],
     });
   });
 });
 
 describe("extractFromPageHtml", () => {
-  it("extracts carousel slides from Polaris SSR xig_polaris_media JSON", () => {
-    const html = `<script type="application/json">{"data":{"xig_polaris_media":{"if_not_gated_logged_out":{"user":{"username":"leomessi"},"caption":{"text":"Polaris carousel"},"carousel_media":[{"__typename":"XIGPolarisImageMedia","display_uri":"${CDN("p-1")}"},{"__typename":"XIGPolarisVideoMedia","display_uri":"${CDN("p-vid")}"},{"__typename":"XIGPolarisImageMedia","display_uri":"${CDN("p-2")}"}]}}}}</script>`;
+  it("extracts mixed carousel photos and videos from Polaris SSR xig_polaris_media JSON", () => {
+    const html = `<script type="application/json">{"data":{"xig_polaris_media":{"if_not_gated_logged_out":{"user":{"username":"leomessi"},"caption":{"text":"Polaris mixed"},"carousel_media":[{"__typename":"XIGPolarisImageMedia","display_uri":"${CDN("p-1")}"},{"__typename":"XIGPolarisVideoMedia","display_uri":"${CDN("p-vid-cover")}","video_versions":[{"type":101,"url":"${VIDEO_CDN("p-vid")}"}]},{"__typename":"XIGPolarisImageMedia","display_uri":"${CDN("p-2")}"}]}}}}</script>`;
     expect(extractFromPageHtml(html)).toEqual({
       author: "leomessi",
-      title: "Polaris carousel",
+      title: "Polaris mixed",
+      cover: CDN("p-1"),
+      durationSec: null,
       images: [CDN("p-1"), CDN("p-2")],
+      videos: [{ url: VIDEO_CDN("p-vid"), cover: CDN("p-vid-cover"), durationSec: null }],
     });
   });
 
@@ -181,13 +249,41 @@ describe("extractFromPageHtml", () => {
     expect(extractFromPageHtml(html)).toEqual({
       author: "minhanh",
       title: "Đi Đà Lạt",
+      cover: `${CDN("og-photo")}?x=1&y=2`,
+      durationSec: null,
       images: [`${CDN("og-photo")}?x=1&y=2`],
+      videos: [],
     });
   });
 });
 
 describe("resolveInstagramCached", () => {
-  it("resolves /share/ links via Instagram redirect (including login ?next= recovery) and falls back cleanly", async () => {
+  it("keeps searching for video when embed returns only a cover image on a /reel/ link", async () => {
+    const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/embed/captioned/")) {
+        // Embed fallback has only a static cover image, no video_url.
+        return new Response(`<img class="EmbeddedMediaImage" src="${CDN("reel-cover-only")}" />`, { status: 200 });
+      }
+      if (
+        url === "https://www.instagram.com/reel/DhBsIuBtq0U/" &&
+        String((init?.headers as Record<string, string>)?.["User-Agent"] ?? "").includes("facebookexternalhit")
+      ) {
+        return new Response(
+          `<script type="application/json">{"data":{"xig_polaris_media":{"if_not_gated_logged_out":{"user":{"username":"leomessi"},"caption":{"text":"Real video"},"display_uri":"${CDN("reel-cover")}","video_versions":[{"type":101,"url":"${VIDEO_CDN("real-mp4")}"}]}}}}</script>`,
+          { status: 200 },
+        );
+      }
+      return new Response("", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await resolveInstagramCached("https://www.instagram.com/reel/DhBsIuBtq0U/");
+    expect(res.videos).toEqual([{ url: VIDEO_CDN("real-mp4"), cover: CDN("reel-cover"), durationSec: null }]);
+    expect(res.images).toEqual([]);
+  });
+
+  it("resolves /share/ links via Instagram redirect (including login ?next= recovery) and caches canonical URL", async () => {
     const fetchMock = vi.fn(async (input: string | URL) => {
       const url = String(input);
       if (url === "https://www.instagram.com/share/p/BA12345678/") {
@@ -217,7 +313,9 @@ describe("resolveInstagramCached", () => {
       author: "qpteam",
       title: "Test share",
       cover: CDN("share-photo"),
+      durationSec: null,
       images: [CDN("share-photo")],
+      videos: [],
     });
 
     // Second lookup under the canonical URL hits the cache without extra upstream calls.
