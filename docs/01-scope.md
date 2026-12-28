@@ -7,6 +7,7 @@
 > Cập nhật 2026-12-26 (3): nút **Quét ngay** tách thành **Quét TikTok** (bộ quét cũ) và **Quét CapCut** (ra lệnh cho trạm quét trên máy có BlueStacks quét ~10 mẫu). Xem M4.
 > Cập nhật 2026-12-26 (2): thẻ Edit CapCut **bấm mới phát, có tiếng**, nút **Tải video** thay nút Mở mẫu, bỏ @tác giả trên thẻ. Xem M4.
 > Cập nhật 2026-12-28: M5 mở rộng hỗ trợ **tải ảnh từ bài đăng Instagram** (ảnh đơn, bài nhiều ảnh/carousel, tải ZIP) và thêm cấu hình cookie `sessionid` tùy chọn trong Cài đặt admin. Xem M5.
+> Cập nhật 2026-12-29: trang Tải chia **2 mục riêng TikTok | Instagram** (tab trong trang, mỗi mục có ô dán link và lịch sử riêng). Xem M5.
 
 ## 1. Định nghĩa sản phẩm (1 câu)
 
@@ -104,6 +105,7 @@ Cách hoạt động:
 - Ô dán link có nút **X** xóa nhanh link cũ (ô trống thì là nút dán); nút chính ghi **Tải xuống** (cập nhật 2026-12-28).
 - Bài ảnh: mỗi nút **Tải ảnh N** có ảnh nhỏ bên cạnh để biết ảnh nào là ảnh nào (cập nhật 2026-12-28).
 - Lịch sử tải của mình; admin xem log toàn team.
+- Trang Tải chia **2 mục riêng: TikTok | Instagram** (cập nhật 2026-12-29). Mỗi mục có lời hướng dẫn, ô dán link và **lịch sử riêng** của nền tảng đó. Dán nhầm link Instagram vào mục TikTok (hoặc ngược lại) thì web tự chuyển sang đúng mục và xem trước luôn. Mở thẳng mục Instagram bằng `/download?tab=instagram`; mở từ thẻ Trend thì vào mục TikTok.
 - Dùng nguồn **miễn phí** trước; thiết kế sẵn để đổi sang API trả phí sau mà không sửa giao diện. Riêng Instagram có thêm ô cấu hình cookie `sessionid` (không bắt buộc) trong **Cài đặt admin** để lấy ảnh ổn định hơn khi Instagram chặn IP VPS.
 
 ### M6. Giao việc & duyệt video — ĐÃ BỎ (2026-12-25)

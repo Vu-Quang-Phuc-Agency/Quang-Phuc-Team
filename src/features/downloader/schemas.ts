@@ -4,6 +4,11 @@ export const previewSchema = z.object({
   url: z.string().trim().min(1, "Hãy dán link TikTok hoặc Instagram.").max(2048, "Link quá dài."),
 });
 
+/** The download page has one tab per platform, each with its own history. */
+export const MEDIA_PLATFORMS = ["tiktok", "instagram"] as const;
+
+export const myDownloadsSchema = z.object({ platform: z.enum(MEDIA_PLATFORMS) });
+
 /** Admin clean-up (docs/01-scope.md §12.3): chosen rows, or everything older than N days. */
 export const DOWNLOAD_PURGE_DAYS = [7, 30, 90] as const;
 

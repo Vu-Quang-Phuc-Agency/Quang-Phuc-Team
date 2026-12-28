@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { action } from "@/lib/action";
 import { deleteDownloads, listAllDownloads, listMyDownloads, previewMedia, purgeDownloads } from "./service";
-import { deleteDownloadsSchema, previewSchema, purgeDownloadsSchema } from "./schemas";
+import { deleteDownloadsSchema, myDownloadsSchema, previewSchema, purgeDownloadsSchema } from "./schemas";
 
 export const previewDownload = action({
   schema: previewSchema,
@@ -11,9 +11,9 @@ export const previewDownload = action({
 });
 
 export const getMyDownloads = action({
-  schema: z.object({}),
+  schema: myDownloadsSchema,
   permission: "download:use",
-  handler: (_input, { user }) => listMyDownloads(user.id),
+  handler: (input, { user }) => listMyDownloads(user.id, input.platform),
 });
 
 export const getAllDownloads = action({

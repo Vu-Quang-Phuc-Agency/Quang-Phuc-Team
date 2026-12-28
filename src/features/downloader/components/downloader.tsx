@@ -17,12 +17,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { useSaveFile, type SaveKind } from "@/lib/use-save-file";
 import { getMyDownloads, previewDownload } from "../actions";
+import { MEDIA_PLATFORMS } from "../schemas";
 import {
   detectPlatformFromUrl,
   KIND_LABEL,
@@ -44,15 +46,123 @@ function formatDuration(sec: number | null) {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
+type PanelCopy = {
+  steps: readonly [string, string, string];
+  hint: string;
+  inputLabel: string;
+  placeholder: string;
+  emptyHistory: string;
+};
+
+const PANEL_COPY: Record<MediaPlatform, PanelCopy> = {
+  tiktok: {
+    steps: ["Dán link TikTok", "Xem trước video, ảnh, nhạc", "Chọn tệp cần tải"],
+    hint: "Tải video không logo, ảnh slideshow và nhạc MP3 từ TikTok.",
+    inputLabel: "Link TikTok",
+    placeholder: "https://www.tiktok.com/@...",
+    emptyHistory: "Bạn chưa tải gì từ TikTok. Thử dán một link ở trên nhé.",
+  },
+  instagram: {
+    steps: ["Dán link bài đăng Instagram", "Xem trước ảnh", "Chọn ảnh cần tải"],
+    hint: "Tải ảnh đơn, từng ảnh trong bài nhiều ảnh hoặc tất cả ảnh (ZIP) từ Instagram.",
+    inputLabel: "Link Instagram",
+    placeholder: "https://www.instagram.com/p/...",
+    emptyHistory: "Bạn chưa tải gì từ Instagram. Thử dán một link ở trên nhé.",
+  },
+};
+
+const TABS = MEDIA_PLATFORMS.map((value) => ({ value, label: PLATFORM_LABEL[value] }));
+
+/** Platform a pasted link clearly belongs to, or null when it is neither TikTok nor Instagram. */
+function linkPlatform(raw: string): MediaPlatform | null {
+  const text = raw.trim();
+  let host: string;
+  try {
+    host = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (detectPlatformFromUrl(`https://${host}/`) === "instagram") return "instagram";
+  if (host === "tiktok.com" || host.endsWith(".tiktok.com")) return "tiktok";
+  return null;
+}
+
+type Handoff = { platform: MediaPlatform; url: string; id: number };
+
+export function Downloader({
+  initialUrl = "",
+  initialTab = "tiktok",
+}: {
+  initialUrl?: string;
+  initialTab?: MediaPlatform;
+}) {
+  const startTab = (initialUrl && linkPlatform(initialUrl)) || initialTab;
+  const [tab, setTab] = useState<MediaPlatform>(startTab);
+  // A link that should be previewed in a given tab (opened from a trend card, or pasted into the wrong tab).
+  const [handoff, setHandoff] = useState<Handoff | null>(
+    initialUrl ? { platform: startTab, url: initialUrl, id: 0 } : null,
+  );
+
+  function changeTab(next: MediaPlatform) {
+    setTab(next);
+    // Keep the address shareable (?tab=instagram) without a server round trip.
+    const params = new URLSearchParams(window.location.search);
+    params.delete("url");
+    if (next === "instagram") params.set("tab", "instagram");
+    else params.delete("tab");
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
+  }
+
+  function moveTo(platform: MediaPlatform, url: string) {
+    changeTab(platform);
+    setHandoff({ platform, url, id: Date.now() });
+    toast.info(`Đây là link ${PLATFORM_LABEL[platform]}, đã chuyển sang mục ${PLATFORM_LABEL[platform]}.`);
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader title="Tải xuống" description="Chọn TikTok hoặc Instagram, dán link rồi tải về máy." />
+
+      <SegmentedControl options={TABS} value={tab} onChange={changeTab} label="Chọn nền tảng" className="sm:max-w-sm" />
+
+      {MEDIA_PLATFORMS.map((platform) => (
+        <PlatformPanel
+          key={platform}
+          platform={platform}
+          active={platform === tab}
+          handoff={handoff?.platform === platform ? handoff : null}
+          onWrongPlatform={moveTo}
+        />
+      ))}
+    </div>
+  );
+}
+
+function PlatformPanel({
+  platform,
+  active,
+  handoff,
+  onWrongPlatform,
+}: {
+  platform: MediaPlatform;
+  active: boolean;
+  handoff: Handoff | null;
+  onWrongPlatform: (platform: MediaPlatform, url: string) => void;
+}) {
+  const copy = PANEL_COPY[platform];
   const queryClient = useQueryClient();
-  const [value, setValue] = useState(initialUrl);
+  const [value, setValue] = useState("");
   const [preview, setPreview] = useState<MediaPreview | null>(null);
+  const [opened, setOpened] = useState(active);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Load a tab's history only once the member has opened it.
+  if (active && !opened) setOpened(true);
 
   const history = useQuery({
-    queryKey: ["download-history"],
-    queryFn: async () => unwrap(await getMyDownloads({})),
+    queryKey: ["download-history", platform],
+    queryFn: async () => unwrap(await getMyDownloads({ platform })),
+    enabled: opened,
   });
   const previewMutation = useMutation({
     mutationFn: async (url: string) => unwrap(await previewDownload({ url })),
@@ -63,34 +173,52 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
     },
   });
 
-  // Opened from a trend card: preview the link straight away.
+  // Show a handed-off link in the box right away, then preview it.
+  const [shownHandoff, setShownHandoff] = useState<number | null>(null);
+  if (handoff && handoff.id !== shownHandoff) {
+    setShownHandoff(handoff.id);
+    setValue(handoff.url);
+  }
+  const handoffId = handoff?.id;
   useEffect(() => {
-    if (initialUrl) previewMutation.mutate(initialUrl);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+    if (handoff) previewMutation.mutate(handoff.url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per hand-off
+  }, [handoffId]);
+
+  function submit() {
+    const url = value.trim();
+    if (!url) return;
+    const target = linkPlatform(url);
+    if (target && target !== platform) {
+      // Pasted into the wrong tab: clear it here and preview it in the right one.
+      setValue("");
+      setPreview(null);
+      previewMutation.reset();
+      onWrongPlatform(target, url);
+      return;
+    }
+    previewMutation.mutate(url);
+  }
 
   const refreshAfterDownload = () => {
     // The server logs the download when the file starts streaming; refresh history shortly after.
-    setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["download-history"] }), 2500);
+    setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["download-history", platform] }), 2500);
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Tải TikTok & Instagram"
-        description="Dán link video/ảnh TikTok không logo hoặc bài đăng Instagram để tải ảnh về máy."
-        action={<Badge variant="brand">TikTok · Instagram</Badge>}
-      />
-
-      <div className="grid gap-2 text-caption text-muted sm:grid-cols-3">
-        {["Dán link TikTok hoặc Instagram", "Xem trước nội dung", "Chọn tệp cần tải"].map((step, index) => (
-          <div key={step} className="flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-caption font-bold text-brand-ink">
-              {index + 1}
-            </span>
-            <span className="font-medium text-body">{step}</span>
-          </div>
-        ))}
+    <div className={active ? "flex flex-col gap-5" : "hidden"}>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm text-muted">{copy.hint}</p>
+        <div className="grid gap-2 text-caption text-muted sm:grid-cols-3">
+          {copy.steps.map((step, index) => (
+            <div key={step} className="flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-caption font-bold text-brand-ink">
+                {index + 1}
+              </span>
+              <span className="font-medium text-body">{step}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       <Card>
@@ -98,17 +226,17 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
           className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(e) => {
             e.preventDefault();
-            if (value.trim()) previewMutation.mutate(value.trim());
+            submit();
           }}
         >
           <div className="flex min-w-0 flex-1 gap-2">
             <Input
               ref={inputRef}
-              aria-label="Link TikTok hoặc Instagram"
+              aria-label={copy.inputLabel}
               inputMode="url"
               autoCapitalize="none"
               autoCorrect="off"
-              placeholder="https://www.tiktok.com/@... hoặc https://www.instagram.com/p/..."
+              placeholder={copy.placeholder}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               className="rounded-full"
@@ -161,7 +289,7 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
 
       <Card className="flex flex-col gap-1 p-0">
         <div className="flex items-center justify-between gap-3 px-4 pt-4">
-          <h2 className="text-h3 font-semibold text-ink">Lịch sử của tôi</h2>
+          <h2 className="text-h3 font-semibold text-ink">Lịch sử tải {PLATFORM_LABEL[platform]}</h2>
           <Clock className="size-4 text-muted" aria-hidden />
         </div>
         {history.isPending ? (
@@ -173,12 +301,11 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
             {history.error.message}
           </p>
         ) : history.data.length === 0 ? (
-          <p className="px-4 pt-1 pb-4 text-sm text-muted">Bạn chưa tải gì. Thử dán một link ở trên nhé.</p>
+          <p className="px-4 pt-1 pb-4 text-sm text-muted">{copy.emptyHistory}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-line px-4 pb-1">
             {history.data.map((item) => {
               const kind = item.kind as DownloadKindLabel;
-              const platform = detectPlatformFromUrl(item.sourceUrl);
               return (
                 <li key={item.id} className="flex items-center gap-3 py-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface text-ink">
@@ -193,7 +320,7 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink">{item.title || "Không có tiêu đề"}</p>
                     <p className="text-caption text-muted">
-                      {PLATFORM_LABEL[platform]} · {KIND_LABEL[kind]} · {formatRelative(item.createdAt)}
+                      {KIND_LABEL[kind]} · {formatRelative(item.createdAt)}
                     </p>
                   </div>
                   <Badge variant={item.status === "ok" ? "success" : "danger"}>

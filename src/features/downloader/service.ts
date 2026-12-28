@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { downloads, users, type downloadKind } from "@/db/schema";
 import { AppError } from "@/lib/errors";
@@ -341,7 +341,10 @@ export async function buildImagesZip(params: { userId: string; input: string }) 
   };
 }
 
-export async function listMyDownloads(userId: string, limit = 20) {
+/** Matches download rows whose source link is an Instagram post (same hosts as detectPlatformFromUrl). */
+const INSTAGRAM_SOURCE = sql`${downloads.sourceUrl} ~* '^https?://([^/]*\\.)?(instagram\\.com|instagr\\.am)(/|$)'`;
+
+export async function listMyDownloads(userId: string, platform: MediaPlatform, limit = 20) {
   return db
     .select({
       id: downloads.id,
@@ -352,7 +355,9 @@ export async function listMyDownloads(userId: string, limit = 20) {
       createdAt: downloads.createdAt,
     })
     .from(downloads)
-    .where(eq(downloads.userId, userId))
+    .where(
+      and(eq(downloads.userId, userId), platform === "instagram" ? INSTAGRAM_SOURCE : sql`not ${INSTAGRAM_SOURCE}`),
+    )
     .orderBy(desc(downloads.createdAt))
     .limit(limit);
 }

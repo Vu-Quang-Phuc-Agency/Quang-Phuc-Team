@@ -34,12 +34,8 @@ const MEMBER_QUICK_LINKS: QuickLink[] = [
   { href: "/materials", label: "Kho tư liệu", hint: "Ảnh sưu tầm", icon: Images },
   { href: "/articles", label: "Mẹo hay & xử lý lỗi", hint: "Mẹo và cách xử lý lỗi thường gặp", icon: BookMarked },
   { href: "/trends", label: "Xu hướng", hint: "Trend CapCut và nhạc đang hot", icon: TrendingUp },
-  {
-    href: "/download",
-    label: "Tải TikTok & Instagram",
-    hint: "Tải video, nhạc TikTok và ảnh Instagram",
-    icon: Download,
-  },
+  { href: "/download", label: "Tải TikTok", hint: "Video không logo, ảnh slideshow, nhạc MP3", icon: Download },
+  { href: "/download?tab=instagram", label: "Tải Instagram", hint: "Ảnh bài đăng, bài nhiều ảnh", icon: Download },
   { href: "/profile", label: "Hồ sơ của tôi", hint: "Thông tin cá nhân và tài khoản", icon: UserRound },
 ];
 

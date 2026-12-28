@@ -235,12 +235,12 @@ files ──< feedback_submissions
 
 **Member (mobile, bottom nav)**
 
-| Tab       | Màn hình                                                                                                                                                       |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Trang chủ | Lời chào · Lối tắt Hướng dẫn, Tư liệu, Mẹo, Trend, Tải TikTok, Mẫu CapCut · Trend nóng hôm nay (3)                                                             |
-| Trend     | Tab: Edit CapCut · Nhạc · Đã lưu · Thời gian (Mọi lúc/Hôm nay/7 ngày) · Thẻ video (phát, Tải video)                                                            |
-| Tải       | Ô dán link (tự đọc clipboard, nút X xóa link) · Tải xuống (xem trước) · Nút Tải video / Tải ảnh (kèm ảnh nhỏ) / Tải MP3 · Lịch sử của tôi · Còn X lượt hôm nay |
-| Tôi       | Hồ sơ, kênh TikTok, đổi mật khẩu, thiết bị & phiên đăng nhập, bài đã lưu                                                                                       |
+| Tab       | Màn hình                                                                                                                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trang chủ | Lời chào · Lối tắt Hướng dẫn, Tư liệu, Mẹo, Trend, Tải TikTok, Mẫu CapCut · Trend nóng hôm nay (3)                                                                                                                         |
+| Trend     | Tab: Edit CapCut · Nhạc · Đã lưu · Thời gian (Mọi lúc/Hôm nay/7 ngày) · Thẻ video (phát, Tải video)                                                                                                                        |
+| Tải       | Tab TikTok · Instagram (`?tab=instagram`) · Ô dán link (tự đọc clipboard, nút X xóa link) · Tải xuống (xem trước) · Nút Tải video / Tải ảnh (kèm ảnh nhỏ) / Tải MP3 · Lịch sử của tôi (theo từng tab) · Còn X lượt hôm nay |
+| Tôi       | Hồ sơ, kênh TikTok, đổi mật khẩu, thiết bị & phiên đăng nhập, bài đã lưu                                                                                                                                                   |
 
 > Bottom nav giữ đúng 5 tab. Mục Việc của tôi đã bỏ (2026-12-25).
 
