@@ -9,7 +9,7 @@ import { isAllowedInstagramMediaUrl, isInstagramUrl, normalizeInstagramUrl } fro
 import { resolveInstagramCached } from "@/lib/instagram-provider";
 import { getInstagramSessionId } from "@/lib/settings";
 import { buildFileName, isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
-import { resolveCached, resolveTikTokFallback } from "@/lib/tiktok-provider";
+import { resolveCached } from "@/lib/tiktok-provider";
 import type { MediaPlatform, MediaPreview } from "./types";
 import { buildZip, type ZipEntry } from "./zip";
 
@@ -27,23 +27,20 @@ type ResolvedMedia = {
   videoCovers: Array<string | null>;
   audio: string | null;
   images: string[];
-  mediaCookie?: string;
-  mediaReferer?: string;
 };
 
 const FETCH_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 4;
 const MAX_ZIP_IMAGES = 35;
 const MAX_ZIP_BYTES = 150 * 1024 * 1024;
-const BROWSER_UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const TIKTOK_MEDIA_HEADERS = {
   Referer: "https://www.tikwm.com/",
-  "User-Agent": BROWSER_UA,
+  "User-Agent": "Mozilla/5.0 (compatible; QPTeam/1.0)",
 };
 const INSTAGRAM_MEDIA_HEADERS = {
   Referer: "https://www.instagram.com/",
-  "User-Agent": BROWSER_UA,
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   Accept: "*/*",
 };
 
@@ -82,8 +79,6 @@ async function resolveTarget(input: string): Promise<ResolvedMedia> {
       videoCovers: info.video ? [info.cover] : [],
       audio: info.audio,
       images: info.images,
-      mediaCookie: info.mediaCookie,
-      mediaReferer: info.mediaReferer,
     };
   }
 
@@ -203,17 +198,8 @@ async function logDownload(entry: {
  * Fetches one media file from the CDN. Redirects are followed manually so every hop
  * is re-checked against the platform allow-list; following blindly would let a CDN reach internal hosts (SSRF).
  */
-async function fetchRemote(
-  remote: string,
-  platform: MediaPlatform,
-  options?: { cookie?: string; referer?: string },
-): Promise<Response> {
-  const baseHeaders = platform === "instagram" ? INSTAGRAM_MEDIA_HEADERS : TIKTOK_MEDIA_HEADERS;
-  const headers: Record<string, string> = {
-    ...baseHeaders,
-    ...(options?.referer ? { Referer: options.referer } : {}),
-    ...(options?.cookie ? { Cookie: options.cookie } : {}),
-  };
+async function fetchRemote(remote: string, platform: MediaPlatform): Promise<Response> {
+  const headers = platform === "instagram" ? INSTAGRAM_MEDIA_HEADERS : TIKTOK_MEDIA_HEADERS;
   let current = remote;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     if (!isAllowedRemoteForPlatform(current, platform)) {
@@ -264,10 +250,7 @@ export async function streamPreviewImage(params: { input: string; kind?: Preview
   }
   if (!remote) throw new AppError("NOT_FOUND", "Không có ảnh xem trước cho mục này.");
 
-  const upstream = await fetchRemote(remote, info.platform, {
-    cookie: info.mediaCookie,
-    referer: info.mediaReferer,
-  });
+  const upstream = await fetchRemote(remote, info.platform);
   const rawType = (upstream.headers.get("content-type") ?? "image/jpeg").split(";")[0]?.trim().toLowerCase() ?? "";
   if (!rawType.startsWith("image/")) {
     throw new AppError("UPSTREAM_ERROR", "Nguồn không trả về tệp ảnh hợp lệ.");
@@ -285,43 +268,12 @@ export async function streamPreviewImage(params: { input: string; kind?: Preview
  * The browser never sees the remote media URL, and only watermark-free media is ever returned.
  */
 export async function streamMedia(params: { userId: string; input: string; kind: Kind; index: number }) {
-  let info = await resolveTarget(params.input);
-  let picked = pickRemote(info, params.kind, params.index);
+  const info = await resolveTarget(params.input);
+  const { remote, ext: defaultExt } = pickRemote(info, params.kind, params.index);
 
   let upstream: Response;
   try {
-    try {
-      upstream = await fetchRemote(picked.remote, info.platform, {
-        cookie: info.mediaCookie,
-        referer: info.mediaReferer,
-      });
-    } catch (firstError) {
-      // If a direct TikTok CDN link failed (e.g. expired tt_chain_token), retry once via TikWM fallback.
-      if (info.platform === "tiktok" && info.mediaReferer === "https://www.tiktok.com/") {
-        const fb = await resolveTikTokFallback(info.canonicalUrl);
-        info = {
-          platform: "tiktok",
-          canonicalUrl: info.canonicalUrl,
-          title: fb.title,
-          author: fb.author,
-          cover: fb.cover,
-          durationSec: fb.durationSec,
-          videos: fb.video ? [fb.video] : [],
-          videoCovers: fb.video ? [fb.cover] : [],
-          audio: fb.audio,
-          images: fb.images,
-          mediaCookie: fb.mediaCookie,
-          mediaReferer: fb.mediaReferer,
-        };
-        picked = pickRemote(info, params.kind, params.index);
-        upstream = await fetchRemote(picked.remote, "tiktok", {
-          cookie: info.mediaCookie,
-          referer: info.mediaReferer,
-        });
-      } else {
-        throw firstError;
-      }
-    }
+    upstream = await fetchRemote(remote, info.platform);
   } catch (error) {
     await logDownload({
       userId: params.userId,
@@ -335,7 +287,7 @@ export async function streamMedia(params: { userId: string; input: string; kind:
     throw error;
   }
 
-  const ext = params.kind === "image" ? imageExtFromContentType(upstream.headers.get("content-type")) : picked.ext;
+  const ext = params.kind === "image" ? imageExtFromContentType(upstream.headers.get("content-type")) : defaultExt;
   const indexed = params.kind === "image" || (params.kind === "video" && info.videos.length > 1);
   const fileName = buildFileName(
     {
@@ -378,10 +330,7 @@ export async function buildImagesZip(params: { userId: string; input: string }) 
   let totalBytes = 0;
   try {
     for (const [index, remote] of info.images.entries()) {
-      const response = await fetchRemote(remote, info.platform, {
-        cookie: info.mediaCookie,
-        referer: info.mediaReferer,
-      });
+      const response = await fetchRemote(remote, info.platform);
       const data = new Uint8Array(await response.arrayBuffer());
       totalBytes += data.byteLength;
       if (totalBytes > MAX_ZIP_BYTES) {

@@ -25,12 +25,7 @@ import { ffmpegArgs, MAX_VIDEO_ATTEMPTS, trendVideoKey, videoCodecFromProbe } fr
  * needed, and served from disk.
  */
 
-export type TrendVideo = {
-  url: string;
-  title: string;
-  isAllowed: (url: string) => boolean;
-  headers?: Record<string, string>;
-};
+export type TrendVideo = { url: string; title: string; isAllowed: (url: string) => boolean };
 
 const FETCH_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 4;
@@ -51,32 +46,20 @@ export async function resolveSourceVideo(url: string, title: string): Promise<Tr
   const tiktokUrl = template ? null : normalizeTikTokUrl(url);
   if (!tiktokUrl) throw new AppError("NOT_FOUND");
   const info = await resolveCached(tiktokUrl);
-  if (!info.video || !isAllowedMediaUrl(info.video)) return null;
-  const headers: Record<string, string> = {};
-  if (info.mediaReferer) headers.Referer = info.mediaReferer;
-  if (info.mediaCookie) headers.Cookie = info.mediaCookie;
-  return {
-    url: info.video,
-    title: title || info.title,
-    isAllowed: isAllowedMediaUrl,
-    headers: Object.keys(headers).length > 0 ? headers : undefined,
-  };
+  return info.video && isAllowedMediaUrl(info.video)
+    ? { url: info.video, title: title || info.title, isAllowed: isAllowedMediaUrl }
+    : null;
 }
 
 /** Fetches a source video, following redirects by hand and re-checking every hop's host (SSRF). */
 export async function fetchSourceVideo(video: TrendVideo): Promise<Response> {
-  const headers = {
-    "User-Agent":
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    ...video.headers,
-  };
   let current = video.url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     if (!video.isAllowed(current)) throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
     let response: Response;
     try {
       response = await fetch(current, {
-        headers,
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; QPTeam/1.0)" },
         redirect: "manual",
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });

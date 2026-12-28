@@ -5,13 +5,13 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({
   db: { insert: () => ({ values: async () => undefined }) },
 }));
-vi.mock("@/lib/tiktok-provider", () => ({ resolveCached: vi.fn(), resolveTikTokFallback: vi.fn() }));
+vi.mock("@/lib/tiktok-provider", () => ({ resolveCached: vi.fn() }));
 vi.mock("@/lib/instagram-provider", () => ({ resolveInstagramCached: vi.fn() }));
 vi.mock("@/lib/settings", () => ({ getInstagramSessionId: vi.fn(async () => "") }));
 
 import { resolveInstagramCached } from "@/lib/instagram-provider";
 import { getInstagramSessionId } from "@/lib/settings";
-import { resolveCached, resolveTikTokFallback } from "@/lib/tiktok-provider";
+import { resolveCached } from "@/lib/tiktok-provider";
 import { buildImagesZip, previewMedia, streamMedia, streamPreviewImage } from "./service";
 import { AppError } from "@/lib/errors";
 
@@ -25,7 +25,6 @@ const IG_VID = (n: number) => `https://instagram.fhan5-8.fna.fbcdn.net/o1/v/t2/c
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.mocked(resolveCached).mockReset();
-  vi.mocked(resolveTikTokFallback).mockReset();
   vi.mocked(resolveInstagramCached).mockReset();
   vi.mocked(getInstagramSessionId).mockResolvedValue("");
 });
@@ -175,53 +174,6 @@ describe("buildImagesZip (slideshow → ZIP)", () => {
     vi.stubGlobal("fetch", fetchSpy);
     await expect(buildImagesZip({ userId: "u1", input: LINK })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("forwards direct TikTok session cookies and falls back to TikWM if direct CDN rejects with 403", async () => {
-    vi.mocked(resolveCached).mockResolvedValue({
-      title: "Clip direct",
-      author: "creator",
-      cover: null,
-      durationSec: 12,
-      video: "https://v16-webapp-prime.tiktok.com/direct.mp4",
-      audio: null,
-      images: [],
-      mediaCookie: "tt_chain_token=expired",
-      mediaReferer: "https://www.tiktok.com/",
-    });
-    vi.mocked(resolveTikTokFallback).mockResolvedValue({
-      title: "Clip direct",
-      author: "creator",
-      cover: null,
-      durationSec: 12,
-      video: "https://www.tikwm.com/video/media/play/fallback.mp4",
-      audio: null,
-      images: [],
-      mediaReferer: "https://www.tikwm.com/",
-    });
-
-    const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
-      const url = String(input);
-      if (url === "https://v16-webapp-prime.tiktok.com/direct.mp4") {
-        expect((init?.headers as Record<string, string>)?.Cookie).toBe("tt_chain_token=expired");
-        expect((init?.headers as Record<string, string>)?.Referer).toBe("https://www.tiktok.com/");
-        return new Response("forbidden", { status: 403 });
-      }
-      if (url === "https://www.tikwm.com/video/media/play/fallback.mp4") {
-        expect((init?.headers as Record<string, string>)?.Referer).toBe("https://www.tikwm.com/");
-        return new Response(new TextEncoder().encode("mp4"), {
-          status: 200,
-          headers: { "content-type": "video/mp4" },
-        });
-      }
-      return new Response("unexpected", { status: 500 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const file = await streamMedia({ userId: "u1", input: LINK, kind: "video", index: 0 });
-    expect(resolveTikTokFallback).toHaveBeenCalledWith(LINK);
-    expect(file.fileName).toBe("creator - Clip direct.mp4");
-    expect(file.contentType).toBe("video/mp4");
   });
 });
 
