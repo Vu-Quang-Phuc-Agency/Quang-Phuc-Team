@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Images, Mail, Plus, RefreshCw, Search, Send, ShieldCheck, Trash2, UsersRound } from "lucide-react";
+import { Camera, Images, Mail, Plus, RefreshCw, Search, Send, ShieldCheck, Trash2, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,7 @@ import {
   getOwnerSettingsAction,
   sendTestEmailAction,
   setContactUrlAction,
+  setInstagramSettingsAction,
   setMailSettingsAction,
   setSeoSettingsAction,
   setTeamInfoAction,
@@ -633,6 +634,93 @@ function MailCard({ initialValue }: { initialValue: MailValue }) {
   );
 }
 
+function InstagramSettingsCard({ initialValue }: { initialValue: { sessionSet: boolean } }) {
+  const queryClient = useQueryClient();
+  const [sessionSet, setSessionSet] = useState(initialValue.sessionSet);
+  const [sessionId, setSessionId] = useState("");
+  const [clearSession, setClearSession] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint-strong text-ink">
+            <Camera className="size-4" aria-hidden />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-ink">Tải ảnh Instagram (Cookie tùy chọn)</p>
+            <p className="mt-1 text-caption text-body">
+              Mặc định hệ thống tải bài công khai miễn phí không cần đăng nhập. Nếu Instagram chặn IP máy chủ hoặc không
+              lấy được bài nhiều ảnh, admin có thể dán cookie <code className="font-mono">sessionid</code> tại đây để ổn
+              định hơn. Giá trị chỉ lưu phía server, không hiển thị lại.
+            </p>
+          </div>
+        </div>
+        <Badge variant={sessionSet ? "success" : "neutral"}>{sessionSet ? "Đang dùng cookie" : "Miễn phí"}</Badge>
+      </div>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setPending(true);
+          const result = await setInstagramSettingsAction({
+            sessionId: sessionId || undefined,
+            clearSession,
+          });
+          setPending(false);
+          if (result.ok) {
+            setSessionSet(result.data.sessionSet);
+            setSessionId("");
+            setClearSession(false);
+            toast.success(
+              clearSession
+                ? "Đã xóa cookie Instagram. Chuyển về chế độ miễn phí."
+                : result.data.sessionSet
+                  ? "Đã lưu cookie Instagram."
+                  : "Không có thay đổi.",
+            );
+            await queryClient.invalidateQueries({ queryKey: ["owner-settings"] });
+          } else toast.error(result.error.message);
+        }}
+      >
+        <div>
+          <Label htmlFor="instagram-session-id">Cookie sessionid</Label>
+          <Input
+            id="instagram-session-id"
+            type="password"
+            autoComplete="new-password"
+            maxLength={2000}
+            placeholder={
+              sessionSet
+                ? "Đã lưu — để trống để giữ nguyên"
+                : "Dán giá trị sessionid (hoặc chuỗi Cookie có sessionid=…)"
+            }
+            value={sessionId}
+            disabled={pending || clearSession}
+            onChange={(event) => setSessionId(event.target.value)}
+          />
+        </div>
+        {sessionSet ? (
+          <label className="flex items-center gap-2 text-caption font-semibold text-muted">
+            <input
+              type="checkbox"
+              className="size-4 accent-brand-ink"
+              checked={clearSession}
+              disabled={pending}
+              onChange={(event) => setClearSession(event.target.checked)}
+            />
+            Xóa sessionid đã lưu
+          </label>
+        ) : null}
+        <Button type="submit" loading={pending} disabled={!sessionId.trim() && !clearSession} className="self-start">
+          Lưu cấu hình Instagram
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
 export function OwnerSettings() {
   const query = useQuery({
     queryKey: ["owner-settings"],
@@ -671,6 +759,7 @@ export function OwnerSettings() {
       />
       <SeoCard initialValue={query.data.seo} />
       <MailCard initialValue={query.data.mail} />
+      <InstagramSettingsCard initialValue={query.data.instagram} />
       <PinterestSourcesCard initialValues={query.data.pinterestSources} />
       <Card className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint-strong text-ink">

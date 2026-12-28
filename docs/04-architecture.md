@@ -92,7 +92,9 @@ Khác các nguồn TikTok (web tự đi lấy), nguồn này do **tool bên ngo�
   - Trạm (`D:\Tool CapCut\capcut_agent.py`): kiểm BlueStacks bằng `adb devices`, CapCut bằng `pidof`; chưa mở CapCut thì `monkey` mở app; quét bằng `capcut_app_scan.py --limit 10 --push`. Mất mạng khi đẩy kết quả thì thử lại tối đa 3 lần; kết quả chưa báo được về web thì giữ lại và gửi lại ở các lượt hỏi sau (vẫn báo `busy`). Nhật ký trạm ghi thêm vào `capcut_agent.log`.
 - Provider tải TikTok dùng chung với M5 nằm ở `src/lib/tiktok-provider.ts` (trước ở `features/downloader/provider.ts`).
 
-### 3.2 Tải TikTok không logo (provider — đổi nguồn bằng biến môi trường)
+### 3.2 Tải TikTok & Instagram (provider — đổi nguồn không sửa giao diện)
+
+**TikTok:**
 
 ```ts
 interface TiktokProvider {
@@ -111,8 +113,18 @@ interface TiktokProvider {
 - `TIKTOK_PROVIDER=free` (mặc định) → dịch vụ phân giải miễn phí; `=paid` → API trả phí sau này.
 - Server **đứng giữa** tải file và trả về cho điện thoại (người dùng không thấy nguồn, đặt được tên file đẹp, ghi log).
 - Mỗi chặng chuyển hướng của media đều được kiểm tra lại allowlist host (chống SSRF); ảnh slideshow giới hạn số ảnh và tổng dung lượng trước khi tạo ZIP.
-- Cache kết quả phân giải 1 giờ theo link → bấm lại không tốn lượt.
-- ⚠️ Rủi ro: vi phạm điều khoản TikTok, nguồn free có thể chậm/hỏng. Chỉ dùng nội bộ, có giới hạn lượt, có log.
+- Cache kết quả phân giải 10 phút theo link → bấm lại không tốn lượt.
+
+**Instagram (cập nhật 2026-12-28):**
+
+- Module riêng `src/lib/instagram-link.ts` (chuẩn hóa link bài đăng `/p/`, `/reel/`, `/reels/`, `/tv/`, `/share/` và allowlist CDN `*.cdninstagram.com`, `*.fbcdn.net`) và `src/lib/instagram-provider.ts` (phân giải bài đăng công khai sang danh sách ảnh).
+- Thứ tự phân giải miễn phí:
+  1. Nếu admin đã cấu hình cookie `instagram_session_id` trong `settings`: ưu tiên API web/mobile của Instagram có gửi `Cookie: sessionid=…` (lấy đủ ảnh gốc của carousel).
+  2. GraphQL công khai của Instagram (`xdt_shortcode_media`), tiếp đến trang nhúng `/p/{shortcode}/embed/captioned/`, cuối cùng trang HTML/OpenGraph làm dự phòng.
+- Link `/share/...` được theo dõi chuyển hướng thủ công (chỉ cho phép host Instagram qua HTTPS) để lấy mã bài đăng chuẩn.
+- Ảnh xem trước đi qua `GET /api/downloads/preview` (cần đăng nhập + `download:use`, không ghi log tải) để tránh header `Cross-Origin-Resource-Policy` của Meta CDN chặn `<img>` trên trình duyệt và không lộ URL CDN gốc.
+- Tải từng ảnh và đóng gói ZIP dùng chung `/api/downloads/file` và ghi nhật ký vào bảng `downloads` (`kind = "image"`). Cookie `instagram_session_id` chỉ đọc ở server, không trả plaintext về client và không ghi vào audit log.
+- ⚠️ Rủi ro: vi phạm điều khoản TikTok/Instagram, nguồn free có thể chậm/hỏng hoặc bị giới hạn IP. Chỉ dùng nội bộ, có log.
 
 ### 3.3 Realtime
 

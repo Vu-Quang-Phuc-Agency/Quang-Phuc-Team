@@ -1,11 +1,11 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 test.use({ storageState: "e2e/.auth/e2emember.json" });
 
 const MEMBER_PAGES = [
   { path: "/guides", heading: "Hướng dẫn Edit" },
   { path: "/trends", heading: "Trend" },
-  { path: "/download", heading: "Tải TikTok" },
+  { path: "/download", heading: "Tải TikTok & Instagram" },
   { path: "/profile", heading: "Tôi" },
 ] as const;
 

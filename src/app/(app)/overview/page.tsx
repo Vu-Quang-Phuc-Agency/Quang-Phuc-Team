@@ -36,7 +36,7 @@ const SHORTCUTS: Shortcut[] = [
     hint: "Mẫu đang hot",
     icon: TrendingUp,
   },
-  { href: "/download", label: "Tải TikTok", hint: "Video, ảnh, nhạc", icon: Download },
+  { href: "/download", label: "Tải TikTok & IG", hint: "Video, ảnh, nhạc", icon: Download },
   { href: "/templates", label: "Mẫu CapCut", hint: "Lượt xuất và xếp hạng", icon: LayoutTemplate },
 ];
 

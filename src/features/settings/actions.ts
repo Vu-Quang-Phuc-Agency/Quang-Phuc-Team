@@ -3,10 +3,20 @@ import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import { action } from "@/lib/action";
 import { AppError } from "@/lib/errors";
+import { extractInstagramSessionId } from "@/lib/instagram-link";
+import { clearInstagramCache } from "@/lib/instagram-provider";
 import { sendMail } from "@/lib/mail";
-import { getMailSettings, getOwnerSettings, setBooleanSetting, setStringSetting, SETTING_KEYS } from "@/lib/settings";
+import {
+  getInstagramSessionId,
+  getMailSettings,
+  getOwnerSettings,
+  setBooleanSetting,
+  setStringSetting,
+  SETTING_KEYS,
+} from "@/lib/settings";
 import {
   extractGoogleVerification,
+  instagramSettingsSchema,
   mailSettingsSchema,
   normalizeHttpUrl,
   normalizeImageReference,
@@ -256,5 +266,47 @@ export const sendTestEmailAction = action({
       meta: { to },
     });
     return { to };
+  },
+});
+
+export const setInstagramSettingsAction = action({
+  schema: instagramSettingsSchema,
+  permission: "system:settings",
+  handler: async (input, { user }) => {
+    const current = await getInstagramSessionId();
+    let nextSession: string | undefined;
+
+    if (input.clearSession) {
+      nextSession = "";
+    } else if (input.sessionId && input.sessionId.trim() !== "") {
+      const extracted = extractInstagramSessionId(input.sessionId);
+      if (!extracted) {
+        throw new AppError(
+          "VALIDATION_ERROR",
+          "Giá trị sessionid chưa hợp lệ. Hãy dán giá trị sessionid (hoặc chuỗi Cookie có chứa sessionid=...).",
+          { sessionId: "Giá trị sessionid chưa hợp lệ." },
+        );
+      }
+      nextSession = extracted;
+    }
+
+    if (nextSession !== undefined) {
+      await setStringSetting(SETTING_KEYS.instagramSessionId, nextSession);
+      clearInstagramCache();
+      await writeAudit({
+        actorId: user.id,
+        action: "settings.instagram",
+        targetType: "setting",
+        targetId: SETTING_KEYS.instagramSessionId,
+        meta: {
+          sessionChanged: nextSession.length > 0,
+          sessionCleared: input.clearSession === true,
+        },
+      });
+    }
+
+    return {
+      sessionSet: nextSession !== undefined ? nextSession.length > 0 : current.length > 0,
+    };
   },
 });

@@ -43,14 +43,20 @@ export function isAllowedMediaUrl(value: string): boolean {
 }
 
 /** Builds a safe, readable file name: "<author>-<title>.<ext>", max 80 characters before the extension. */
-export function buildFileName(parts: { author: string; title: string; index?: number }, ext: string): string {
+export function buildFileName(
+  parts: { author: string; title: string; index?: number; fallback?: string },
+  ext: string,
+): string {
   const clean = (s: string) =>
     s
       .normalize("NFC")
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-  const base = [clean(parts.author), clean(parts.title)].filter(Boolean).join(" - ").slice(0, 80).trim() || "tiktok";
+  const base =
+    [clean(parts.author), clean(parts.title)].filter(Boolean).join(" - ").slice(0, 80).trim() ||
+    parts.fallback ||
+    "tiktok";
   const suffix = parts.index !== undefined ? `-${parts.index + 1}` : "";
   return `${base}${suffix}.${ext}`;
 }

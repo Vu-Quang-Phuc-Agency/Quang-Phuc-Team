@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Hướng dẫn Edit", short_name: "Hướng dẫn", url: "/guides" },
       { name: "Xem trend", short_name: "Trend", url: "/trends" },
-      { name: "Tải TikTok", short_name: "Tải", url: "/download" },
+      { name: "Tải TikTok & Instagram", short_name: "Tải", url: "/download" },
     ],
   };
 }

@@ -17,7 +17,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { deleteDownloadsAction, getAllDownloads, purgeDownloadsAction } from "../actions";
 import { DOWNLOAD_PURGE_DAYS } from "../schemas";
-import type { DownloadKindLabel } from "../types";
+import { detectPlatformFromUrl, PLATFORM_LABEL, type DownloadKindLabel } from "../types";
 
 const KIND_LABEL: Record<DownloadKindLabel, string> = {
   video: "Video",
@@ -205,6 +205,7 @@ export function DownloadLog({ canManage }: { canManage: boolean }) {
               <ul className="divide-y divide-line">
                 {filtered.map((row) => {
                   const kind = row.kind as DownloadKindLabel;
+                  const platform = detectPlatformFromUrl(row.sourceUrl);
                   const label = row.title || row.sourceUrl;
                   return (
                     <li key={row.id} className="flex items-start gap-3 px-4 py-3">
@@ -229,7 +230,7 @@ export function DownloadLog({ canManage }: { canManage: boolean }) {
                         </div>
                         <p className="truncate text-sm text-body">{label}</p>
                         <p className="text-caption text-muted">
-                          @{row.username} · {formatDateTime(row.createdAt)}
+                          @{row.username} · {PLATFORM_LABEL[platform]} · {formatDateTime(row.createdAt)}
                           {row.error ? ` · ${row.error}` : ""}
                         </p>
                       </div>

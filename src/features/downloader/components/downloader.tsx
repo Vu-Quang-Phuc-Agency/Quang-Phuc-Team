@@ -1,6 +1,16 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardPaste, Clock, Download, FileArchive, ImageOff, Music, Video, X } from "lucide-react";
+import {
+  ClipboardPaste,
+  Clock,
+  Download,
+  FileArchive,
+  Image as ImageIcon,
+  ImageOff,
+  Music,
+  Video,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +23,14 @@ import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
 import { useSaveFile, type SaveKind } from "@/lib/use-save-file";
 import { getMyDownloads, previewDownload } from "../actions";
-import { KIND_LABEL, type DownloadKindLabel, type MediaPreview } from "../types";
+import {
+  detectPlatformFromUrl,
+  KIND_LABEL,
+  PLATFORM_LABEL,
+  type DownloadKindLabel,
+  type MediaPlatform,
+  type MediaPreview,
+} from "../types";
 
 function fileHref(url: string, kind: DownloadKindLabel | "zip", index = 0) {
   const params = new URLSearchParams({ url, kind, index: String(index) });
@@ -60,13 +77,13 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Tải TikTok"
-        description="Dán link video hoặc bài ảnh TikTok để tải về không logo."
-        action={<Badge variant="brand">Không logo</Badge>}
+        title="Tải TikTok & Instagram"
+        description="Dán link video/ảnh TikTok không logo hoặc bài đăng Instagram để tải ảnh về máy."
+        action={<Badge variant="brand">TikTok · Instagram</Badge>}
       />
 
       <div className="grid gap-2 text-caption text-muted sm:grid-cols-3">
-        {["Dán link TikTok", "Xem trước nội dung", "Chọn tệp cần tải"].map((step, index) => (
+        {["Dán link TikTok hoặc Instagram", "Xem trước nội dung", "Chọn tệp cần tải"].map((step, index) => (
           <div key={step} className="flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2">
             <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-caption font-bold text-brand-ink">
               {index + 1}
@@ -87,11 +104,11 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
           <div className="flex min-w-0 flex-1 gap-2">
             <Input
               ref={inputRef}
-              aria-label="Link TikTok"
+              aria-label="Link TikTok hoặc Instagram"
               inputMode="url"
               autoCapitalize="none"
               autoCorrect="off"
-              placeholder="https://www.tiktok.com/@..."
+              placeholder="https://www.tiktok.com/@... hoặc https://www.instagram.com/p/..."
               value={value}
               onChange={(e) => setValue(e.target.value)}
               className="rounded-full"
@@ -140,7 +157,7 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
 
       {previewMutation.isPending ? <Skeleton className="h-48 w-full rounded-lg" /> : null}
 
-      {preview ? <PreviewCard preview={preview} onDownloaded={refreshAfterDownload} /> : null}
+      {preview ? <PreviewCard key={preview.url} preview={preview} onDownloaded={refreshAfterDownload} /> : null}
 
       <Card className="flex flex-col gap-1 p-0">
         <div className="flex items-center justify-between gap-3 px-4 pt-4">
@@ -161,6 +178,7 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
           <ul className="flex flex-col divide-y divide-line px-4 pb-1">
             {history.data.map((item) => {
               const kind = item.kind as DownloadKindLabel;
+              const platform = detectPlatformFromUrl(item.sourceUrl);
               return (
                 <li key={item.id} className="flex items-center gap-3 py-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface text-ink">
@@ -169,13 +187,13 @@ export function Downloader({ initialUrl = "" }: { initialUrl?: string }) {
                     ) : kind === "audio" ? (
                       <Music className="size-4" aria-hidden />
                     ) : (
-                      <ImageOff className="size-4" aria-hidden />
+                      <ImageIcon className="size-4" aria-hidden />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink">{item.title || "Không có tiêu đề"}</p>
                     <p className="text-caption text-muted">
-                      {KIND_LABEL[kind]} · {formatRelative(item.createdAt)}
+                      {PLATFORM_LABEL[platform]} · {KIND_LABEL[kind]} · {formatRelative(item.createdAt)}
                     </p>
                   </div>
                   <Badge variant={item.status === "ok" ? "success" : "danger"}>
@@ -196,6 +214,8 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
   const duration = formatDuration(preview.durationSec);
   const imageCount = preview.images.length;
   const hasAnything = preview.hasVideo || preview.hasAudio || imageCount > 0;
+  const isInstagram = preview.platform === "instagram";
+  const singleImageOnly = imageCount === 1 && !preview.hasVideo && !preview.hasAudio;
   const { save, savingHref, saving } = useSaveFile();
 
   async function download(href: string, kind: SaveKind) {
@@ -228,18 +248,27 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
 
   return (
     <Card className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-h3 font-semibold text-ink">Sẵn sàng tải</h2>
-        <p className="text-caption text-muted">Chọn định dạng bên dưới. Tệp sẽ tải trực tiếp về máy.</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-h3 font-semibold text-ink">Sẵn sàng tải</h2>
+          <p className="text-caption text-muted">Chọn tệp bên dưới. Tệp sẽ tải trực tiếp về máy.</p>
+        </div>
+        <Badge variant="neutral">{PLATFORM_LABEL[preview.platform]}</Badge>
       </div>
       <div className="flex gap-3">
-        <div className="flex aspect-[9/16] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface">
+        <div
+          className={
+            isInstagram
+              ? "flex aspect-[4/5] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface"
+              : "flex aspect-[9/16] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface"
+          }
+        >
           {preview.cover && !coverFailed ? (
-            // eslint-disable-next-line @next/next/no-img-element -- remote TikTok cover, shown as-is
+            // eslint-disable-next-line @next/next/no-img-element -- remote TikTok cover or same-origin Instagram proxy
             <img
               src={preview.cover}
               alt=""
-              referrerPolicy="no-referrer"
+              referrerPolicy={isInstagram ? undefined : "no-referrer"}
               className="size-full object-cover"
               onError={() => setCoverFailed(true)}
             />
@@ -287,39 +316,48 @@ function PreviewCard({ preview, onDownloaded }: { preview: MediaPreview; onDownl
               <>Tải tất cả {imageCount} ảnh (ZIP)</>,
             )
           : null}
-        {preview.images.map((index) => (
-          <div key={index} className="flex items-center gap-2">
-            <ImageThumb src={preview.imageThumbs[index] ?? ""} />
-            <div className="min-w-0 flex-1">
-              {downloadButton(
-                fileHref(preview.url, "image", index),
-                "image",
-                <Download aria-hidden />,
-                <>Tải ảnh {index + 1}</>,
-                "secondary",
-              )}
-            </div>
-          </div>
-        ))}
+        {singleImageOnly
+          ? downloadButton(fileHref(preview.url, "image", 0), "image", <Download aria-hidden />, <>Tải ảnh</>)
+          : preview.images.map((index) => (
+              <div key={index} className="flex items-center gap-2">
+                <ImageThumb src={preview.imageThumbs[index] ?? ""} platform={preview.platform} />
+                <div className="min-w-0 flex-1">
+                  {downloadButton(
+                    fileHref(preview.url, "image", index),
+                    "image",
+                    <Download aria-hidden />,
+                    <>Tải ảnh {index + 1}</>,
+                    "secondary",
+                  )}
+                </div>
+              </div>
+            ))}
         {!hasAnything ? <p className="text-sm text-muted">Không có tệp nào để tải từ link này.</p> : null}
       </div>
     </Card>
   );
 }
 
-/** Small 9:16 preview of one slideshow image, so members can tell image 1, 2, 3 apart. */
-function ImageThumb({ src }: { src: string }) {
+/** Small preview of one slideshow/carousel image, so members can tell image 1, 2, 3 apart. */
+function ImageThumb({ src, platform }: { src: string; platform: MediaPlatform }) {
   const [failed, setFailed] = useState(false);
+  const isInstagram = platform === "instagram";
   return (
-    <div className="flex aspect-[9/16] w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-surface">
+    <div
+      className={
+        isInstagram
+          ? "flex aspect-square w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-surface"
+          : "flex aspect-[9/16] w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-surface"
+      }
+    >
       {src && !failed ? (
-        // eslint-disable-next-line @next/next/no-img-element -- remote TikTok image, shown as-is
+        // eslint-disable-next-line @next/next/no-img-element -- remote TikTok image or same-origin Instagram proxy
         <img
           src={src}
           alt=""
           loading="lazy"
           decoding="async"
-          referrerPolicy="no-referrer"
+          referrerPolicy={isInstagram ? undefined : "no-referrer"}
           className="size-full object-cover"
           onError={() => setFailed(true)}
         />

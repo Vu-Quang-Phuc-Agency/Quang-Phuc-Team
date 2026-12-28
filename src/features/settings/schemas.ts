@@ -56,6 +56,11 @@ export const testEmailSchema = z.object({
   to: emailField,
 });
 
+export const instagramSettingsSchema = z.object({
+  sessionId: z.string().max(2000).optional(),
+  clearSession: z.boolean().optional(),
+});
+
 export function normalizeHttpUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed || trimmed.startsWith("//")) return "";

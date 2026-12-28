@@ -10,6 +10,7 @@ export const SETTING_KEYS = {
   contactUrl: "contact_url",
   pinterestBoardUrl: "pinterest_board_url",
   pinterestSources: "pinterest_sources",
+  instagramSessionId: "instagram_session_id",
   referralCode: "referral_code",
   facebookUrl: "facebook_url",
   zaloUrl: "zalo_url",
@@ -37,6 +38,7 @@ export const SETTING_KEYS = {
 const STRING_DEFAULTS = {
   [SETTING_KEYS.contactUrl]: "",
   [SETTING_KEYS.pinterestBoardUrl]: "",
+  [SETTING_KEYS.instagramSessionId]: "",
   [SETTING_KEYS.referralCode]: "YDFMM3RI",
   [SETTING_KEYS.facebookUrl]: "",
   [SETTING_KEYS.zaloUrl]: "",
@@ -233,13 +235,18 @@ export async function getMailSettings() {
   return readMailSettings();
 }
 
+export async function getInstagramSessionId(): Promise<string> {
+  return getStringSetting(SETTING_KEYS.instagramSessionId);
+}
+
 export async function getOwnerSettings() {
-  const [contactUrl, pinterestSources, team, seo, mail] = await Promise.all([
+  const [contactUrl, pinterestSources, team, seo, mail, instagramSessionId] = await Promise.all([
     getStringSetting(SETTING_KEYS.contactUrl),
     getPinterestSources(),
     getTeamSettings(),
     getSeoSettings(),
     getMailSettings(),
+    getInstagramSessionId(),
   ]);
 
   return {
@@ -257,6 +264,9 @@ export async function getOwnerSettings() {
       fromEmail: mail.fromEmail,
       notifyEmail: mail.notifyEmail,
       passwordSet: mail.password.length > 0,
+    },
+    instagram: {
+      sessionSet: instagramSessionId.length > 0,
     },
   };
 }

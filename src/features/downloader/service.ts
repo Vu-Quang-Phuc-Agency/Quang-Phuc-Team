@@ -5,54 +5,152 @@ import { downloads, users, type downloadKind } from "@/db/schema";
 import { AppError } from "@/lib/errors";
 import { writeAudit } from "@/lib/audit";
 import type { SessionUser } from "@/lib/auth";
+import { isAllowedInstagramMediaUrl, isInstagramUrl, normalizeInstagramUrl } from "@/lib/instagram-link";
+import { resolveInstagramCached } from "@/lib/instagram-provider";
+import { getInstagramSessionId } from "@/lib/settings";
 import { buildFileName, isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
-import { resolveCached, type MediaInfo } from "@/lib/tiktok-provider";
+import { resolveCached } from "@/lib/tiktok-provider";
+import type { MediaPlatform, MediaPreview } from "./types";
 import { buildZip, type ZipEntry } from "./zip";
 
 export type Kind = (typeof downloadKind.enumValues)[number];
+
+type ResolvedMedia = {
+  platform: MediaPlatform;
+  canonicalUrl: string;
+  title: string;
+  author: string;
+  cover: string | null;
+  durationSec: number | null;
+  video: string | null;
+  audio: string | null;
+  images: string[];
+};
 
 const FETCH_TIMEOUT_MS = 60_000;
 const MAX_REDIRECTS = 4;
 const MAX_ZIP_IMAGES = 35;
 const MAX_ZIP_BYTES = 150 * 1024 * 1024;
-const MEDIA_HEADERS = {
+const TIKTOK_MEDIA_HEADERS = {
   Referer: "https://www.tikwm.com/",
   "User-Agent": "Mozilla/5.0 (compatible; QPTeam/1.0)",
 };
+const INSTAGRAM_MEDIA_HEADERS = {
+  Referer: "https://www.instagram.com/",
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+};
 
-function requireTikTokUrl(input: string): string {
-  const url = normalizeTikTokUrl(input);
-  if (!url) {
-    throw new AppError("VALIDATION_ERROR", "Link không hợp lệ. Hãy dán link video TikTok.", {
-      url: "Link không hợp lệ.",
-    });
+function parseDownloadTarget(input: string): { platform: MediaPlatform; url: string } {
+  const tiktok = normalizeTikTokUrl(input);
+  if (tiktok) return { platform: "tiktok", url: tiktok };
+
+  const instagram = normalizeInstagramUrl(input);
+  if (instagram) return { platform: "instagram", url: instagram };
+
+  if (isInstagramUrl(input)) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Link Instagram chưa đúng. Hãy dán link bài đăng hoặc reel (instagram.com/p/... hoặc /reel/...).",
+      { url: "Link Instagram chưa đúng." },
+    );
   }
-  return url;
+
+  throw new AppError("VALIDATION_ERROR", "Link không hợp lệ. Hãy dán link TikTok hoặc bài đăng Instagram.", {
+    url: "Link không hợp lệ.",
+  });
+}
+
+async function resolveTarget(input: string): Promise<ResolvedMedia> {
+  const target = parseDownloadTarget(input);
+  if (target.platform === "tiktok") {
+    const info = await resolveCached(target.url);
+    return {
+      platform: "tiktok",
+      canonicalUrl: target.url,
+      title: info.title,
+      author: info.author,
+      cover: info.cover,
+      durationSec: info.durationSec,
+      video: info.video,
+      audio: info.audio,
+      images: info.images,
+    };
+  }
+
+  const sessionId = await getInstagramSessionId();
+  const info = await resolveInstagramCached(target.url, { sessionId: sessionId || undefined });
+  return {
+    platform: "instagram",
+    canonicalUrl: info.canonicalUrl,
+    title: info.title,
+    author: info.author,
+    cover: info.cover,
+    durationSec: null,
+    video: null,
+    audio: null,
+    images: info.images,
+  };
+}
+
+function previewProxyHref(canonicalUrl: string, index: number): string {
+  const params = new URLSearchParams({ url: canonicalUrl, index: String(index) });
+  return `/api/downloads/preview?${params.toString()}`;
 }
 
 /** Preview: title, author, cover and which downloads exist. No media is fetched or logged. */
-export async function previewMedia(input: string) {
-  const url = requireTikTokUrl(input);
-  const info = await resolveCached(url);
+export async function previewMedia(input: string): Promise<MediaPreview> {
+  const info = await resolveTarget(input);
+  const images = info.images.map((_, index) => index);
+
+  if (info.platform === "instagram") {
+    // Instagram CDNs send Cross-Origin-Resource-Policy: same-origin, so previews go through our proxy.
+    return {
+      platform: "instagram",
+      url: info.canonicalUrl,
+      title: info.title,
+      author: info.author,
+      cover: images.length > 0 ? previewProxyHref(info.canonicalUrl, 0) : null,
+      durationSec: null,
+      hasVideo: false,
+      hasAudio: false,
+      images,
+      imageThumbs: images.map((index) => previewProxyHref(info.canonicalUrl, index)),
+    };
+  }
+
   return {
-    url,
+    platform: "tiktok",
+    url: info.canonicalUrl,
     title: info.title,
     author: info.author,
     cover: info.cover,
     durationSec: info.durationSec,
     hasVideo: info.video !== null,
     hasAudio: info.audio !== null,
-    images: info.images.map((_, index) => index),
+    images,
     // Shown as <img> next to each "Tải ảnh N" button; only TikTok CDN links reach the browser.
     imageThumbs: info.images.map((image) => (isAllowedMediaUrl(image) ? image : "")),
   };
 }
 
-function pickRemote(info: MediaInfo, kind: Kind, index: number): { remote: string; ext: string } {
+function pickRemote(info: ResolvedMedia, kind: Kind, index: number): { remote: string; ext: string } {
   if (kind === "video" && info.video) return { remote: info.video, ext: "mp4" };
   if (kind === "audio" && info.audio) return { remote: info.audio, ext: "mp3" };
   if (kind === "image" && info.images[index]) return { remote: info.images[index], ext: "jpg" };
-  throw new AppError("NOT_FOUND", "Không có tệp này cho video đã chọn.");
+  throw new AppError("NOT_FOUND", "Không có tệp này cho liên kết đã chọn.");
+}
+
+function imageExtFromContentType(contentType: string | null): string {
+  const mime = (contentType ?? "").split(";")[0]?.trim().toLowerCase();
+  if (mime === "image/png") return "png";
+  if (mime === "image/webp") return "webp";
+  return "jpg";
+}
+
+function isAllowedRemoteForPlatform(url: string, platform: MediaPlatform): boolean {
+  return platform === "instagram" ? isAllowedInstagramMediaUrl(url) : isAllowedMediaUrl(url);
 }
 
 async function logDownload(entry: {
@@ -77,16 +175,19 @@ async function logDownload(entry: {
 
 /**
  * Fetches one media file from the CDN. Redirects are followed manually so every hop
- * is re-checked against the allow-list; following blindly would let a CDN reach internal hosts (SSRF).
+ * is re-checked against the platform allow-list; following blindly would let a CDN reach internal hosts (SSRF).
  */
-async function fetchRemote(remote: string): Promise<Response> {
+async function fetchRemote(remote: string, platform: MediaPlatform): Promise<Response> {
+  const headers = platform === "instagram" ? INSTAGRAM_MEDIA_HEADERS : TIKTOK_MEDIA_HEADERS;
   let current = remote;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    if (!isAllowedMediaUrl(current)) throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
+    if (!isAllowedRemoteForPlatform(current, platform)) {
+      throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
+    }
     let response: Response;
     try {
       response = await fetch(current, {
-        headers: MEDIA_HEADERS,
+        headers,
         redirect: "manual",
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
@@ -103,7 +204,7 @@ async function fetchRemote(remote: string): Promise<Response> {
 
     if (!response.ok || !response.body) throw new AppError("UPSTREAM_ERROR");
     // Runtime safety net: if a fetch implementation followed a redirect anyway, check the final URL.
-    if (response.url && !isAllowedMediaUrl(response.url)) {
+    if (response.url && !isAllowedRemoteForPlatform(response.url, platform)) {
       throw new AppError("UPSTREAM_ERROR", "Nguồn trả về một liên kết không an toàn.");
     }
     return response;
@@ -112,21 +213,42 @@ async function fetchRemote(remote: string): Promise<Response> {
 }
 
 /**
- * Streams one file to the member. Order: resolve → pick watermark-free media → fetch → log → stream.
+ * Streams a thumbnail/preview image to the browser without logging a download.
+ * Keeps raw Instagram CDN URLs off the client and avoids CORP blocks.
+ */
+export async function streamPreviewImage(params: { input: string; index: number }) {
+  const info = await resolveTarget(params.input);
+  const remote = info.images[params.index];
+  if (!remote) throw new AppError("NOT_FOUND", "Không có ảnh xem trước cho mục này.");
+
+  const upstream = await fetchRemote(remote, info.platform);
+  const rawType = (upstream.headers.get("content-type") ?? "image/jpeg").split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!rawType.startsWith("image/")) {
+    throw new AppError("UPSTREAM_ERROR", "Nguồn không trả về tệp ảnh hợp lệ.");
+  }
+
+  return {
+    body: upstream.body!,
+    contentType: rawType,
+    contentLength: upstream.headers.get("content-length"),
+  };
+}
+
+/**
+ * Streams one file to the member. Order: resolve → pick media → fetch → log → stream.
  * The browser never sees the remote media URL, and only watermark-free media is ever returned.
  */
 export async function streamMedia(params: { userId: string; input: string; kind: Kind; index: number }) {
-  const url = requireTikTokUrl(params.input);
-  const info = await resolveCached(url);
-  const { remote, ext } = pickRemote(info, params.kind, params.index);
+  const info = await resolveTarget(params.input);
+  const { remote, ext: defaultExt } = pickRemote(info, params.kind, params.index);
 
   let upstream: Response;
   try {
-    upstream = await fetchRemote(remote);
+    upstream = await fetchRemote(remote, info.platform);
   } catch (error) {
     await logDownload({
       userId: params.userId,
-      sourceUrl: url,
+      sourceUrl: info.canonicalUrl,
       kind: params.kind,
       title: info.title,
       author: info.author,
@@ -136,13 +258,19 @@ export async function streamMedia(params: { userId: string; input: string; kind:
     throw error;
   }
 
+  const ext = params.kind === "image" ? imageExtFromContentType(upstream.headers.get("content-type")) : defaultExt;
   const fileName = buildFileName(
-    { author: info.author, title: info.title, index: params.kind === "image" ? params.index : undefined },
+    {
+      author: info.author,
+      title: info.title,
+      index: params.kind === "image" ? params.index : undefined,
+      fallback: info.platform,
+    },
     ext,
   );
   await logDownload({
     userId: params.userId,
-    sourceUrl: url,
+    sourceUrl: info.canonicalUrl,
     kind: params.kind,
     title: info.title,
     author: info.author,
@@ -158,12 +286,11 @@ export async function streamMedia(params: { userId: string; input: string; kind:
 }
 
 /**
- * Downloads every image of a slideshow post as one ZIP.
+ * Downloads every image of a slideshow/carousel post as one ZIP.
  * All images are fetched first, so a failure returns a clear error instead of a broken archive.
  */
 export async function buildImagesZip(params: { userId: string; input: string }) {
-  const url = requireTikTokUrl(params.input);
-  const info = await resolveCached(url);
+  const info = await resolveTarget(params.input);
   if (info.images.length === 0) throw new AppError("NOT_FOUND", "Link này không phải bài ảnh.");
   if (info.images.length > MAX_ZIP_IMAGES) {
     throw new AppError("VALIDATION_ERROR", `Bài ảnh có quá nhiều ảnh (tối đa ${MAX_ZIP_IMAGES}). Hãy tải từng ảnh.`);
@@ -173,21 +300,22 @@ export async function buildImagesZip(params: { userId: string; input: string }) 
   let totalBytes = 0;
   try {
     for (const [index, remote] of info.images.entries()) {
-      const response = await fetchRemote(remote);
+      const response = await fetchRemote(remote, info.platform);
       const data = new Uint8Array(await response.arrayBuffer());
       totalBytes += data.byteLength;
       if (totalBytes > MAX_ZIP_BYTES) {
         throw new AppError("VALIDATION_ERROR", "Bài ảnh quá lớn để tải một lúc. Hãy tải từng ảnh.");
       }
+      const ext = imageExtFromContentType(response.headers.get("content-type"));
       entries.push({
-        name: buildFileName({ author: info.author, title: info.title, index }, "jpg"),
+        name: buildFileName({ author: info.author, title: info.title, index, fallback: info.platform }, ext),
         data,
       });
     }
   } catch (error) {
     await logDownload({
       userId: params.userId,
-      sourceUrl: url,
+      sourceUrl: info.canonicalUrl,
       kind: "image",
       title: info.title,
       author: info.author,
@@ -200,7 +328,7 @@ export async function buildImagesZip(params: { userId: string; input: string }) 
   const archive = buildZip(entries);
   await logDownload({
     userId: params.userId,
-    sourceUrl: url,
+    sourceUrl: info.canonicalUrl,
     kind: "image",
     title: info.title,
     author: info.author,
@@ -209,7 +337,7 @@ export async function buildImagesZip(params: { userId: string; input: string }) 
 
   return {
     body: archive,
-    fileName: buildFileName({ author: info.author, title: info.title }, "zip"),
+    fileName: buildFileName({ author: info.author, title: info.title, fallback: info.platform }, "zip"),
   };
 }
 
@@ -219,6 +347,7 @@ export async function listMyDownloads(userId: string, limit = 20) {
       id: downloads.id,
       kind: downloads.kind,
       title: downloads.title,
+      sourceUrl: downloads.sourceUrl,
       status: downloads.status,
       createdAt: downloads.createdAt,
     })

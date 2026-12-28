@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const previewSchema = z.object({
-  url: z.string().trim().min(1, "Hãy dán link TikTok.").max(2048, "Link quá dài."),
+  url: z.string().trim().min(1, "Hãy dán link TikTok hoặc Instagram.").max(2048, "Link quá dài."),
 });
 
 /** Admin clean-up (docs/01-scope.md §12.3): chosen rows, or everything older than N days. */
@@ -15,11 +15,16 @@ export const purgeDownloadsSchema = z.object({
   olderThanDays: z.union([z.literal(7), z.literal(30), z.literal(90)]),
 });
 
-/** video / audio / image = one file. zip = every image of a slideshow in one archive. */
+/** video / audio / image = one file. zip = every image of a slideshow/carousel in one archive. */
 export const DOWNLOAD_KINDS = ["video", "audio", "image", "zip"] as const;
 
 export const fileQuerySchema = z.object({
   url: z.string().trim().min(1).max(2048),
   kind: z.enum(DOWNLOAD_KINDS),
+  index: z.coerce.number().int().min(0).max(49).default(0),
+});
+
+export const previewQuerySchema = z.object({
+  url: z.string().trim().min(1).max(2048),
   index: z.coerce.number().int().min(0).max(49).default(0),
 });

@@ -6,17 +6,25 @@ vi.mock("@/db", () => ({
   db: { insert: () => ({ values: async () => undefined }) },
 }));
 vi.mock("@/lib/tiktok-provider", () => ({ resolveCached: vi.fn() }));
+vi.mock("@/lib/instagram-provider", () => ({ resolveInstagramCached: vi.fn() }));
+vi.mock("@/lib/settings", () => ({ getInstagramSessionId: vi.fn(async () => "") }));
 
+import { resolveInstagramCached } from "@/lib/instagram-provider";
+import { getInstagramSessionId } from "@/lib/settings";
 import { resolveCached } from "@/lib/tiktok-provider";
-import { buildImagesZip } from "./service";
+import { buildImagesZip, previewMedia, streamMedia, streamPreviewImage } from "./service";
 import { AppError } from "@/lib/errors";
 
 const LINK = "https://www.tiktok.com/@creator/photo/123";
 const IMG = (n: number) => `https://p16-sign.tiktokcdn.com/image-${n}.jpeg`;
+const IG_LINK = "https://www.instagram.com/p/CG0UU3yl7oa/";
+const IG_IMG = (n: number) => `https://scontent.cdninstagram.com/v/t51/photo-${n}.jpg`;
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.mocked(resolveCached).mockReset();
+  vi.mocked(resolveInstagramCached).mockReset();
+  vi.mocked(getInstagramSessionId).mockResolvedValue("");
 });
 
 describe("buildImagesZip (slideshow → ZIP)", () => {
@@ -164,5 +172,110 @@ describe("buildImagesZip (slideshow → ZIP)", () => {
     vi.stubGlobal("fetch", fetchSpy);
     await expect(buildImagesZip({ userId: "u1", input: LINK })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("Instagram downloader", () => {
+  it("returns proxy preview URLs for Instagram posts without leaking CDN links", async () => {
+    vi.mocked(getInstagramSessionId).mockResolvedValue("sess_1234567890");
+    vi.mocked(resolveInstagramCached).mockResolvedValue({
+      canonicalUrl: IG_LINK,
+      title: "Ảnh mùa hè",
+      author: "qpteam",
+      cover: IG_IMG(1),
+      images: [IG_IMG(1), IG_IMG(2)],
+    });
+
+    const preview = await previewMedia("https://www.instagram.com/p/CG0UU3yl7oa/?igsh=abc");
+
+    expect(resolveInstagramCached).toHaveBeenCalledWith(IG_LINK, { sessionId: "sess_1234567890" });
+    expect(preview).toEqual({
+      platform: "instagram",
+      url: IG_LINK,
+      title: "Ảnh mùa hè",
+      author: "qpteam",
+      cover: `/api/downloads/preview?url=${encodeURIComponent(IG_LINK)}&index=0`,
+      durationSec: null,
+      hasVideo: false,
+      hasAudio: false,
+      images: [0, 1],
+      imageThumbs: [
+        `/api/downloads/preview?url=${encodeURIComponent(IG_LINK)}&index=0`,
+        `/api/downloads/preview?url=${encodeURIComponent(IG_LINK)}&index=1`,
+      ],
+    });
+  });
+
+  it("packs Instagram carousel images into a ZIP with content-type extensions", async () => {
+    vi.mocked(resolveInstagramCached).mockResolvedValue({
+      canonicalUrl: IG_LINK,
+      title: "Bộ ảnh IG",
+      author: "studio",
+      cover: IG_IMG(1),
+      images: [IG_IMG(1), IG_IMG(2)],
+    });
+    let call = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        call += 1;
+        return new Response(new TextEncoder().encode(`ig:${call}`), {
+          status: 200,
+          headers: { "content-type": call === 2 ? "image/webp" : "image/jpeg" },
+        });
+      }),
+    );
+
+    const zip = await buildImagesZip({ userId: "u1", input: IG_LINK });
+    expect(zip.fileName).toBe("studio - Bộ ảnh IG.zip");
+    const files = unzipSync(zip.body);
+    expect(Object.keys(files).sort()).toEqual(["studio - Bộ ảnh IG-1.jpg", "studio - Bộ ảnh IG-2.webp"]);
+  });
+
+  it("streams a single Instagram image and uses 'instagram' fallback name when title and author are empty", async () => {
+    vi.mocked(resolveInstagramCached).mockResolvedValue({
+      canonicalUrl: IG_LINK,
+      title: "",
+      author: "",
+      cover: IG_IMG(1),
+      images: [IG_IMG(1)],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(new TextEncoder().encode("img"), { status: 200, headers: { "content-type": "image/jpeg" } }),
+      ),
+    );
+
+    const file = await streamMedia({ userId: "u1", input: IG_LINK, kind: "image", index: 0 });
+    expect(file.fileName).toBe("instagram-1.jpg");
+    expect(file.contentType).toBe("image/jpeg");
+  });
+
+  it("proxies preview images and rejects non-Instagram CDN redirects (SSRF)", async () => {
+    vi.mocked(resolveInstagramCached).mockResolvedValue({
+      canonicalUrl: IG_LINK,
+      title: "Ảnh",
+      author: "studio",
+      cover: IG_IMG(1),
+      images: [IG_IMG(1)],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(null, { status: 302, headers: { location: "https://169.254.169.254/latest/meta-data" } }),
+      ),
+    );
+
+    await expect(streamPreviewImage({ input: IG_LINK, index: 0 })).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
+  });
+
+  it("rejects Instagram profile links with a specific Vietnamese validation error", async () => {
+    await expect(previewMedia("https://www.instagram.com/quangphuc/")).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("Link Instagram chưa đúng"),
+    });
   });
 });
