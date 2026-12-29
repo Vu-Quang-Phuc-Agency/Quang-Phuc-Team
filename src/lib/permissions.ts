@@ -27,6 +27,7 @@ export const PERMISSIONS = [
   "form:manage",
   "download:manage",
   "notification:send",
+  "ai:use",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -40,6 +41,7 @@ const MEMBER: Permission[] = [
   "material:read",
   "article:read",
   "report:create",
+  "ai:use",
 ];
 
 const ADMIN: Permission[] = [

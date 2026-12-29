@@ -7,6 +7,7 @@ import {
   Download,
   Images,
   LayoutTemplate,
+  Sparkles,
   TrendingUp,
   type LucideIcon,
 } from "lucide-react";
@@ -37,6 +38,7 @@ const SHORTCUTS: Shortcut[] = [
     icon: TrendingUp,
   },
   { href: "/download", label: "Tải TikTok & IG", hint: "Video, ảnh, nhạc", icon: Download },
+  { href: "/ai", label: "Trợ lý AI", hint: "Viết prompt & tạo ảnh", icon: Sparkles },
   { href: "/templates", label: "Mẫu CapCut", hint: "Lượt xuất và xếp hạng", icon: LayoutTemplate },
 ];
 

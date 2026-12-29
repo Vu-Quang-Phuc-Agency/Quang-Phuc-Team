@@ -31,6 +31,14 @@ export const SETTING_KEYS = {
   mailFromName: "mail_from_name",
   mailFromEmail: "mail_from_email",
   mailNotifyEmail: "mail_notify_email",
+  aiGroqApiKey: "ai_groq_api_key",
+  aiGeminiApiKey: "ai_gemini_api_key",
+  aiOpenrouterApiKey: "ai_openrouter_api_key",
+  aiCfAccountId: "ai_cf_account_id",
+  aiCfApiToken: "ai_cf_api_token",
+  aiImageProvider: "ai_image_provider",
+  aiDailyImageLimit: "ai_daily_image_limit",
+  aiImageRetentionDays: "ai_image_retention_days",
 } as const;
 
 const STRING_DEFAULTS = {
@@ -56,6 +64,14 @@ const STRING_DEFAULTS = {
   [SETTING_KEYS.mailFromName]: APP_NAME,
   [SETTING_KEYS.mailFromEmail]: "",
   [SETTING_KEYS.mailNotifyEmail]: "",
+  [SETTING_KEYS.aiGroqApiKey]: "",
+  [SETTING_KEYS.aiGeminiApiKey]: "",
+  [SETTING_KEYS.aiOpenrouterApiKey]: "",
+  [SETTING_KEYS.aiCfAccountId]: "",
+  [SETTING_KEYS.aiCfApiToken]: "",
+  [SETTING_KEYS.aiImageProvider]: "cloudflare",
+  [SETTING_KEYS.aiDailyImageLimit]: "5",
+  [SETTING_KEYS.aiImageRetentionDays]: "14",
 } as const;
 
 const BOOLEAN_DEFAULTS = {
@@ -197,17 +213,77 @@ export async function getMailSettings() {
   return readMailSettings();
 }
 
+export type AiImageProvider = "cloudflare" | "gemini";
+export type AiRetentionDays = 7 | 14 | 30;
+
+export type AiSettings = {
+  groqApiKey: string;
+  geminiApiKey: string;
+  openrouterApiKey: string;
+  cfAccountId: string;
+  cfApiToken: string;
+  imageProvider: AiImageProvider;
+  dailyImageLimit: number;
+  retentionDays: AiRetentionDays;
+};
+
+const readAiSettings = unstable_cache(
+  async (): Promise<AiSettings> => {
+    const [
+      groqApiKey,
+      geminiApiKey,
+      openrouterApiKey,
+      cfAccountId,
+      cfApiToken,
+      rawProvider,
+      rawDailyLimit,
+      rawRetention,
+    ] = await Promise.all([
+      readStringValue(SETTING_KEYS.aiGroqApiKey),
+      readStringValue(SETTING_KEYS.aiGeminiApiKey),
+      readStringValue(SETTING_KEYS.aiOpenrouterApiKey),
+      readStringValue(SETTING_KEYS.aiCfAccountId),
+      readStringValue(SETTING_KEYS.aiCfApiToken),
+      readStringValue(SETTING_KEYS.aiImageProvider),
+      readStringValue(SETTING_KEYS.aiDailyImageLimit),
+      readStringValue(SETTING_KEYS.aiImageRetentionDays),
+    ]);
+    const imageProvider: AiImageProvider = rawProvider === "gemini" ? "gemini" : "cloudflare";
+    const parsedLimit = Number(rawDailyLimit);
+    const dailyImageLimit = Number.isInteger(parsedLimit) && parsedLimit >= 0 && parsedLimit <= 500 ? parsedLimit : 5;
+    const parsedRetention = Number(rawRetention);
+    const retentionDays: AiRetentionDays = parsedRetention === 7 || parsedRetention === 30 ? parsedRetention : 14;
+    return {
+      groqApiKey,
+      geminiApiKey,
+      openrouterApiKey,
+      cfAccountId,
+      cfApiToken,
+      imageProvider,
+      dailyImageLimit,
+      retentionDays,
+    };
+  },
+  ["ai-settings"],
+  { tags: [SETTINGS_CACHE_TAG], revalidate: 300 },
+);
+
+export async function getAiSettings(): Promise<AiSettings> {
+  return readAiSettings();
+}
+
 export async function getInstagramSessionId(): Promise<string> {
   return getStringSetting(SETTING_KEYS.instagramSessionId);
 }
 
 export async function getOwnerSettings() {
-  const [contactUrl, team, seo, mail, instagramSessionId] = await Promise.all([
+  const [contactUrl, team, seo, mail, instagramSessionId, ai] = await Promise.all([
     getStringSetting(SETTING_KEYS.contactUrl),
     getTeamSettings(),
     getSeoSettings(),
     getMailSettings(),
     getInstagramSessionId(),
+    getAiSettings(),
   ]);
 
   return {
@@ -227,6 +303,16 @@ export async function getOwnerSettings() {
     },
     instagram: {
       sessionSet: instagramSessionId.length > 0,
+    },
+    ai: {
+      groqKeySet: ai.groqApiKey.length > 0,
+      geminiKeySet: ai.geminiApiKey.length > 0,
+      openrouterKeySet: ai.openrouterApiKey.length > 0,
+      cfAccountId: ai.cfAccountId,
+      cfTokenSet: ai.cfApiToken.length > 0,
+      imageProvider: ai.imageProvider,
+      dailyImageLimit: ai.dailyImageLimit,
+      retentionDays: ai.retentionDays,
     },
   };
 }

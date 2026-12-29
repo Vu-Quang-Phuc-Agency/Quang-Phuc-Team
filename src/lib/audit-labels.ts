@@ -42,6 +42,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   "settings.contact_url": "Đổi link liên hệ",
   "settings.pinterest_board": "Đổi board Pinterest",
   "settings.instagram": "Đổi cấu hình Instagram",
+  "settings.ai": "Đổi cấu hình Trợ lý AI",
   "settings.team_info": "Đổi thông tin team",
   "settings.seo": "Đổi cài đặt SEO",
   "settings.mail": "Đổi cài đặt email",

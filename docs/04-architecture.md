@@ -181,6 +181,18 @@ Không còn bảng `video_tasks`, route `/tasks`, `/admin/tasks`, quyền `task:
 - Cập nhật theo lô 6 mẫu mỗi lần gọi, trang đang mở gọi lặp đến khi hết. Mẫu vừa thử trong 15 phút (creator) hoặc 60 phút (cả team) được bỏ qua, nhờ vậy dừng giữa chừng vẫn làm tiếp được. Không cron, không worker.
 - Tổng và xếp hạng tính trực tiếp từ bảng mẫu; phát realtime `template.updated`.
 
+### 3.9 Trợ lý AI — Chat viết Prompt & Tạo ảnh AI (2026-12-30)
+
+- Không thêm thư viện ngoài: mọi nhà cung cấp AI gọi thẳng bằng `fetch` REST từ server (`src/lib/ai-chat.ts`, `src/lib/ai-image.ts`).
+- **Chat viết prompt (`src/lib/ai-chat.ts`):** nhận tối đa 14 tin nhắn gần nhất kèm system prompt chuẩn cho team CapCut, yêu cầu bot bọc prompt hoàn chỉnh trong khối ` ```prompt ... ``` ` để tách nút **Sao chép** và **Tạo ảnh ngay**. Tự chuyển dự phòng khi gặp `429`/lỗi mạng/`5xx`: **Groq** (`llama-3.3-70b-versatile` → `llama-3.1-8b-instant`) → **Gemini** (`gemini-3.5-flash-lite` → `gemini-3.5-flash` qua Interactions API) → **OpenRouter** (`openrouter/free`). Giới hạn tốc độ 20 tin/phút/người qua `lib/rate-limit.ts`.
+- **Tạo ảnh AI (`src/lib/ai-image.ts`):**
+  - Mặc định `cloudflare`: gọi Cloudflare Workers AI `@cf/black-forest-labs/flux-1-schnell` (`768×1344` cho `9:16`, `1024×1024` cho `1:1`, `1344×768` cho `16:9`, `steps = 4`).
+  - Nâng cấp `gemini`: gọi Gemini Interactions API (`gemini-nano-banana-2.1` → `gemini-3.1-flash-image`, `response_format: { type: "image", aspect_ratio, image_size: "1K" }`), hỗ trợ gửi kèm 1 ảnh tham chiếu (≤ 4 MB).
+  - Mỗi thành viên chỉ chạy 1 lượt tạo ảnh tại một thời điểm (khóa in-memory) và bị kiểm tra hạn mức ngày theo giờ `Asia/Ho_Chi_Minh` (`ai_daily_image_limit`; admin không bị giới hạn).
+- **Lưu trữ ảnh AI trên ổ đĩa VPS:** ghi thẳng vào `storage/ai-images/<yyyy>/<mm>/<uuid>.<ext>` (tuyệt đối không ghi vào `file_blobs` của Neon để tránh đầy 512 MB Free tier). Tự dọn file quá `ai_image_retention_days` (mặc định 14 ngày) theo kiểu lazy tối đa 6 giờ/lần khi có lượt tạo mới.
+- **Đọc ảnh AI (`GET /api/ai/images/[id]`):** bắt buộc đăng nhập + `ai:use` + đúng chủ ảnh (hoặc `admin`), hỗ trợ `?download=1` với tên file UTF-8.
+- **Cấu hình (`settings`):** lưu `ai_groq_api_key`, `ai_gemini_api_key`, `ai_openrouter_api_key`, `ai_cf_account_id`, `ai_cf_api_token`, `ai_image_provider`, `ai_daily_image_limit`, `ai_image_retention_days`. Các khóa bí mật không trả plaintext về client và không ghi vào audit log.
+
 ## 4. Database (bản v1)
 
 ```
@@ -230,6 +242,9 @@ files ──< feedback_submissions
 | **feedback_submissions**              | id, code (unique), full_name, contact, title, category (`bug\|suggestion\|complaint\|support\|other`), content, attachment_id, status (`new\|received\|in_progress\|resolved`), admin_note, handled_by, handled_at, timestamps                                                                                                                                                         |
 | **capcut_channels**                   | id, user_id (unique, cascade), sec_uid (unique), name, avatar_url, confirmed_at (null = chờ xác nhận), confirmed_by, timestamps                                                                                                                                                                                                                                                        |
 | **capcut_templates**                  | id, channel_id (cascade), template_id (unique), title, cover_url, usage_count, like_count, status (`ok\|missing_tag\|unavailable`), published_at, synced_at, sync_attempted_at, timestamps                                                                                                                                                                                             |
+| **ai_conversations**                  | id, user_id (cascade), title, timestamps                                                                                                                                                                                                                                                                                                                                               |
+| **ai_messages**                       | id, conversation_id (cascade), role (`user\|assistant`), content, suggested_prompt, provider, created_at                                                                                                                                                                                                                                                                               |
+| **ai_generations**                    | id, user_id (cascade), conversation_id (set null), prompt, aspect_ratio (`9:16\|1:1\|16:9`), provider (`cloudflare\|gemini`), storage_key (ổ đĩa VPS), mime, status (`ok\|failed`), error, created_at                                                                                                                                                                                  |
 
 ## 5. Bản đồ màn hình
 
@@ -252,6 +267,7 @@ files ──< feedback_submissions
 | `/thongtin` | Hero + form đăng ký **hoặc** góp ý theo cấu hình · Liên hệ ban quản trị · Không cần đăng nhập                                                                |
 
 > **Mẫu CapCut** (`/templates`) mở từ lối tắt Trang chủ, mục trong Tôi và sidebar: ô dán link · tổng mẫu, tổng lượt xuất · danh sách mẫu của tôi · bảng xếp hạng.
+> **Trợ lý AI** (`/ai`) mở từ lối tắt Trang chủ, sidebar và `Ctrl K`: tab Chat viết Prompt (lịch sử hội thoại, gợi ý nhanh, nút chép & tạo ảnh ngay) · tab Tạo ảnh AI (chọn tỉ lệ 9:16 / 1:1 / 16:9, ảnh mẫu khi bật Gemini Image, lưu vào album, lịch sử ảnh & lượt còn lại).
 
 **Thư viện Creator (member) — bổ sung 2026-12-11**
 

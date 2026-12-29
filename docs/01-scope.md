@@ -8,6 +8,7 @@
 > Cập nhật 2026-12-26 (2): thẻ Edit CapCut **bấm mới phát, có tiếng**, nút **Tải video** thay nút Mở mẫu, bỏ @tác giả trên thẻ. Xem M4.
 > Cập nhật 2026-12-28: M5 mở rộng hỗ trợ **tải ảnh và video từ Instagram** (ảnh đơn, bài nhiều ảnh/carousel, tải ZIP, video/Reel MP4, bài kết hợp ảnh + video) và thêm cấu hình cookie `sessionid` tùy chọn trong Cài đặt admin. Xem M5.
 > Cập nhật 2026-12-29: trang Tải chia **2 mục riêng TikTok | Instagram** (tab trong trang, mỗi mục có ô dán link và lịch sử riêng); phần tải TikTok chuyển sang **ưu tiên gọi thẳng TikTok** (không logo), giữ TikWM làm nguồn dự phòng tự động khi gặp chặn WAF. Xem M5.
+> Cập nhật 2026-12-30: thêm **M12. Trợ lý AI** (`/ai`) — chat hoàn thiện prompt (0đ, tự dự phòng Groq → Gemini → OpenRouter) và tạo ảnh AI (mặc định Cloudflare FLUX.1 `[schnell]` 0đ, có công tắc nâng cấp Gemini Image trong Cài đặt admin). Xem mục 15.
 > Cập nhật 2026-12-29 (2): mục **Mẹo hay & xử lý lỗi** đổi tên thành **Tư liệu quý**; danh mục mặc định là **Kiến thức cơ bản** và **Mẹo hay & xử lý lỗi**. Xem M9.
 
 ## 1. Định nghĩa sản phẩm (1 câu)
@@ -28,6 +29,7 @@
 | Quyền \ Vai trò                                | `admin` | `member` |
 | ---------------------------------------------- | :-----: | :------: |
 | Xem Trend, dùng Tải TikTok                     |   ✅    |    ✅    |
+| Dùng Trợ lý AI (chat prompt & tạo ảnh)         |   ✅    |    ✅    |
 | Sửa hồ sơ cá nhân của mình                     |   ✅    |    ✅    |
 | Duyệt / ẩn / ghim Trend                        |   ✅    |    ❌    |
 | Tạo / khóa / xóa / reset mật khẩu member       |   ✅    |    ❌    |
@@ -339,3 +341,15 @@ Khi admin bấm **Quét TikTok**, web đọc video của `#nhachaymoingay`, `#ca
 - Mỗi lượt quét có trend mới thì gửi **một** thông báo chung cho member.
 - Lịch sử quét ghi riêng từng hashtag (tìm được, mới, lỗi).
 - **Đã bỏ (2026-12-28):** nguồn Gemini tìm trên Google, tab Hashtag và thẻ trend dạng chữ. Lý do: gói miễn phí của Gemini API không còn cho tìm Google (model 2.5 đóng với tài khoản mới, model 3 trở lên báo hết lượt), muốn dùng phải bật thanh toán. Nhạc và hashtag đang lên không quét tự động; nhạc vẫn thêm thủ công được.
+
+## 15. Bổ sung 2026-12-30 — M12. Trợ lý AI (`/ai`)
+
+Tích hợp thẳng vào Web Quang Phúc Team (mở từ lối tắt Trang chủ, sidebar máy tính và `Ctrl K`; thanh tab dưới trên điện thoại vẫn giữ đúng 5 mục).
+
+- **Tab 1 — Chat viết Prompt (0đ):** kết nối nhiều nguồn miễn phí (**Groq → Gemini → OpenRouter `:free`**) tự chuyển dự phòng khi hết lượt hoặc lỗi. Có sẵn các nút gợi ý nhanh theo mảng của team (ảnh nền 9:16 CapCut, chân dung aesthetic, prompt video AI, dịch ý tưởng Việt → Prompt Anh). Khi bot trả về prompt hoàn chỉnh sẽ tách riêng khung prompt có nút **Sao chép** và **Tạo ảnh ngay**; lưu lịch sử hội thoại theo từng thành viên.
+- **Tab 2 — Tạo ảnh AI (0đ mặc định + công tắc nâng cấp):**
+  - Mặc định dùng **Cloudflare Workers AI (`FLUX.1 [schnell]`)** miễn phí ~100–150 ảnh/ngày cho cả team; hỗ trợ chọn tỉ lệ **9:16** (mặc định chuẩn CapCut), **1:1**, **16:9**.
+  - Có công tắc **Nâng cấp Gemini Image** trong `/admin/settings` để bật khi team cần tạo ảnh có chữ tiếng Việt chuẩn hoặc đính kèm ảnh mẫu tham chiếu.
+  - Hạn mức tạo ảnh mỗi thành viên / ngày (mặc định `5` ảnh/ngày, admin chỉnh được trong Cài đặt hoặc đặt `0` để mở không giới hạn; riêng admin không bị giới hạn).
+  - Ảnh AI lưu trên ổ đĩa VPS (không lưu vào Neon DB) và tự dọn ảnh cũ quá hạn (mặc định `14` ngày, chỉnh được `7/14/30` ngày). Thành viên lưu ảnh trực tiếp vào album điện thoại qua `useSaveFile`.
+- **Cài đặt (`/admin/settings`):** admin nhập/xóa API key (chỉ lưu ở server, không hiển thị lại, không ghi vào audit log), chọn công cụ tạo ảnh và chỉnh hạn mức.

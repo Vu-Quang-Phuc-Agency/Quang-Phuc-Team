@@ -662,3 +662,66 @@ export const savedMaterials = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.materialId] }), index("saved_materials_material_idx").on(t.materialId)],
 );
+
+/* ---------- AI Studio: prompt chat & image generation (M12, 2026-12-30) ---------- */
+
+export const aiMessageRole = pgEnum("ai_message_role", ["user", "assistant"]);
+export const aiAspectRatio = pgEnum("ai_aspect_ratio", ["9:16", "1:1", "16:9"]);
+export const aiGenerationStatus = pgEnum("ai_generation_status", ["ok", "failed"]);
+
+export const aiConversations = pgTable(
+  "ai_conversations",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text().notNull().default(""),
+    ...timestamps,
+  },
+  (t) => [index("ai_conversations_user_updated_idx").on(t.userId, t.updatedAt)],
+);
+
+export const aiMessages = pgTable(
+  "ai_messages",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    conversationId: uuid()
+      .notNull()
+      .references(() => aiConversations.id, { onDelete: "cascade" }),
+    role: aiMessageRole().notNull(),
+    content: text().notNull(),
+    suggestedPrompt: text(),
+    provider: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ai_messages_conv_created_idx").on(t.conversationId, t.createdAt)],
+);
+
+export const aiGenerations = pgTable(
+  "ai_generations",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    conversationId: uuid().references(() => aiConversations.id, { onDelete: "set null" }),
+    prompt: text().notNull(),
+    aspectRatio: aiAspectRatio().notNull().default("9:16"),
+    provider: text().notNull(),
+    /** Stored on VPS disk (`ai-images/...`), never in Neon `file_blobs`. Null once expired/cleaned or failed. */
+    storageKey: text(),
+    mime: text(),
+    status: aiGenerationStatus().notNull(),
+    error: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("ai_generations_user_created_idx").on(t.userId, t.createdAt),
+    index("ai_generations_created_idx").on(t.createdAt),
+  ],
+);
+
+export type AiMessageRole = (typeof aiMessageRole.enumValues)[number];
+export type AiAspectRatio = (typeof aiAspectRatio.enumValues)[number];
+export type AiGenerationStatus = (typeof aiGenerationStatus.enumValues)[number];

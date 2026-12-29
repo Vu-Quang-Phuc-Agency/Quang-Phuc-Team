@@ -7,6 +7,7 @@ import {
   Images,
   LayoutDashboard,
   LayoutTemplate,
+  Sparkles,
   TrendingUp,
   type LucideIcon,
   UserRound,
@@ -34,6 +35,7 @@ export const MAIN_NAV: NavItem[] = [
 /** The desktop sidebar lists /guides and /trends under the library group instead. */
 export const SIDEBAR_MAIN_NAV: NavItem[] = [
   ...MAIN_NAV.filter((item) => item.href !== "/trends" && item.href !== "/guides"),
+  { href: "/ai", label: "Trợ lý AI", icon: Sparkles },
   { href: "/templates", label: "Mẫu CapCut", icon: LayoutTemplate },
 ];
 

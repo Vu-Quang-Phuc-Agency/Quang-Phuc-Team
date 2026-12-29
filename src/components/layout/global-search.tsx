@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Search,
   Settings,
+  Sparkles,
   TrendingUp,
   UserRound,
   Users,
@@ -41,6 +42,7 @@ const MEMBER_QUICK_LINKS: QuickLink[] = [
     hint: "Video, Reel, ảnh bài đăng và bài nhiều ảnh",
     icon: Download,
   },
+  { href: "/ai", label: "Trợ lý AI", hint: "Chat viết prompt và tạo ảnh AI", icon: Sparkles },
   { href: "/profile", label: "Hồ sơ của tôi", hint: "Thông tin cá nhân và tài khoản", icon: UserRound },
 ];
 

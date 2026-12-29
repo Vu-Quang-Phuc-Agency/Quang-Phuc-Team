@@ -232,6 +232,13 @@
       "when": 1798564743852,
       "tag": "0032_premium_captain_midlands",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798572041959,
+      "tag": "0033_ai_studio",
+      "breakpoints": true
     }
   ]
 }

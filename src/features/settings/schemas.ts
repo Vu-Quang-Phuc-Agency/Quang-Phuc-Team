@@ -61,6 +61,32 @@ export const instagramSettingsSchema = z.object({
   clearSession: z.boolean().optional(),
 });
 
+const optionalSecretKey = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((v) => !/[\r\n\u0000-\u001f]/.test(v), "API key không hợp lệ.")
+  .optional();
+
+export const aiSettingsSchema = z.object({
+  groqApiKey: optionalSecretKey,
+  clearGroqKey: z.boolean().optional(),
+  geminiApiKey: optionalSecretKey,
+  clearGeminiKey: z.boolean().optional(),
+  openrouterApiKey: optionalSecretKey,
+  clearOpenrouterKey: z.boolean().optional(),
+  cfAccountId: z
+    .string()
+    .trim()
+    .max(128)
+    .refine((v) => v === "" || /^[a-z0-9_-]{8,128}$/i.test(v), "Account ID Cloudflare không hợp lệ."),
+  cfApiToken: optionalSecretKey,
+  clearCfToken: z.boolean().optional(),
+  imageProvider: z.enum(["cloudflare", "gemini"]),
+  dailyImageLimit: z.coerce.number().int().min(0, "Hạn mức phải từ 0 trở lên.").max(500, "Tối đa 500 lượt/ngày."),
+  retentionDays: z.union([z.literal(7), z.literal(14), z.literal(30)]),
+});
+
 export function normalizeHttpUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed || trimmed.startsWith("//")) return "";

@@ -7,6 +7,7 @@ import { extractInstagramSessionId } from "@/lib/instagram-link";
 import { clearInstagramCache } from "@/lib/instagram-provider";
 import { sendMail } from "@/lib/mail";
 import {
+  getAiSettings,
   getInstagramSessionId,
   getMailSettings,
   getOwnerSettings,
@@ -15,6 +16,7 @@ import {
   SETTING_KEYS,
 } from "@/lib/settings";
 import {
+  aiSettingsSchema,
   extractGoogleVerification,
   instagramSettingsSchema,
   mailSettingsSchema,
@@ -307,6 +309,64 @@ export const setInstagramSettingsAction = action({
 
     return {
       sessionSet: nextSession !== undefined ? nextSession.length > 0 : current.length > 0,
+    };
+  },
+});
+
+export const setAiSettingsAction = action({
+  schema: aiSettingsSchema,
+  permission: "system:settings",
+  handler: async (input, { user }) => {
+    const current = await getAiSettings();
+    const resolveSecret = (next: string | undefined, clear: boolean | undefined) => {
+      if (clear) return "";
+      if (next && next.trim() !== "") return next.trim();
+      return undefined;
+    };
+
+    const nextGroq = resolveSecret(input.groqApiKey, input.clearGroqKey);
+    const nextGemini = resolveSecret(input.geminiApiKey, input.clearGeminiKey);
+    const nextOpenrouter = resolveSecret(input.openrouterApiKey, input.clearOpenrouterKey);
+    const nextCfToken = resolveSecret(input.cfApiToken, input.clearCfToken);
+
+    const writes: Array<Promise<void>> = [
+      setStringSetting(SETTING_KEYS.aiCfAccountId, input.cfAccountId),
+      setStringSetting(SETTING_KEYS.aiImageProvider, input.imageProvider),
+      setStringSetting(SETTING_KEYS.aiDailyImageLimit, String(input.dailyImageLimit)),
+      setStringSetting(SETTING_KEYS.aiImageRetentionDays, String(input.retentionDays)),
+    ];
+    if (nextGroq !== undefined) writes.push(setStringSetting(SETTING_KEYS.aiGroqApiKey, nextGroq));
+    if (nextGemini !== undefined) writes.push(setStringSetting(SETTING_KEYS.aiGeminiApiKey, nextGemini));
+    if (nextOpenrouter !== undefined) writes.push(setStringSetting(SETTING_KEYS.aiOpenrouterApiKey, nextOpenrouter));
+    if (nextCfToken !== undefined) writes.push(setStringSetting(SETTING_KEYS.aiCfApiToken, nextCfToken));
+
+    await Promise.all(writes);
+    await writeAudit({
+      actorId: user.id,
+      action: "settings.ai",
+      targetType: "setting",
+      targetId: "ai",
+      meta: {
+        imageProvider: input.imageProvider,
+        dailyImageLimit: input.dailyImageLimit,
+        retentionDays: input.retentionDays,
+        cfAccountIdSet: input.cfAccountId.length > 0,
+        groqChanged: nextGroq !== undefined,
+        geminiChanged: nextGemini !== undefined,
+        openrouterChanged: nextOpenrouter !== undefined,
+        cfTokenChanged: nextCfToken !== undefined,
+      },
+    });
+
+    return {
+      groqKeySet: nextGroq !== undefined ? nextGroq.length > 0 : current.groqApiKey.length > 0,
+      geminiKeySet: nextGemini !== undefined ? nextGemini.length > 0 : current.geminiApiKey.length > 0,
+      openrouterKeySet: nextOpenrouter !== undefined ? nextOpenrouter.length > 0 : current.openrouterApiKey.length > 0,
+      cfAccountId: input.cfAccountId,
+      cfTokenSet: nextCfToken !== undefined ? nextCfToken.length > 0 : current.cfApiToken.length > 0,
+      imageProvider: input.imageProvider,
+      dailyImageLimit: input.dailyImageLimit,
+      retentionDays: input.retentionDays,
     };
   },
 });
