@@ -435,7 +435,6 @@ export const materials = pgTable(
     processedHeight: integer().notNull().default(1920),
     status: contentStatus().notNull().default("draft"),
     isPinned: boolean().notNull().default(false),
-    sourceKey: text(),
     uploadedBy: uuid().references(() => users.id, { onDelete: "set null" }),
     publishedAt: timestamp({ withTimezone: true }),
     deletedAt: timestamp({ withTimezone: true }),
@@ -449,7 +448,6 @@ export const materials = pgTable(
     index("materials_original_file_idx").on(t.originalFileId),
     index("materials_processed_file_idx").on(t.processedFileId),
     index("materials_deleted_idx").on(t.deletedAt),
-    uniqueIndex("materials_source_key_uq").on(t.sourceKey),
   ],
 );
 

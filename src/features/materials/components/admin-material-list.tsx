@@ -28,7 +28,6 @@ import { cn } from "@/lib/utils";
 import { deleteMaterialAction, listAdminMaterialsAction, setMaterialsCategoryAction } from "../actions";
 import { MATERIAL_STATUS_LABEL } from "../schemas";
 import { useMaterialCategories } from "./category-picker";
-import { PinterestImportSheet } from "./pinterest-import-sheet";
 
 type StatusFilter = "all" | "published" | "draft" | "hidden";
 
@@ -40,10 +39,8 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 ];
 
 export function AdminMaterialList({
-  pinterestSources = [],
   categoryManager,
 }: {
-  pinterestSources?: string[];
   /** "Danh mục" button from features/categories, passed in by the page. */
   categoryManager?: ReactNode;
 }) {
@@ -133,12 +130,11 @@ export function AdminMaterialList({
         description={
           rows.length > 0
             ? `${rows.length} ảnh · ${counts.published} đã đăng · ${counts.draft} nháp`
-            : "Tải ảnh lên hoặc đồng bộ từ Pinterest."
+            : "Tải ảnh lên để thành viên dùng khi edit."
         }
         action={
           <div className="flex flex-wrap gap-2">
             {categoryManager}
-            <PinterestImportSheet sources={pinterestSources} />
             <Button
               variant="secondary"
               onClick={downloadAll}

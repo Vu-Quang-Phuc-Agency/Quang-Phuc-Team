@@ -1,6 +1,6 @@
 "use client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Images, Mail, Plus, RefreshCw, Search, Send, ShieldCheck, Trash2, UsersRound } from "lucide-react";
+import { Camera, Mail, RefreshCw, Search, Send, ShieldCheck, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,6 @@ import { Card } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
-import { setPinterestSourcesAction } from "@/features/materials/actions";
 import { unwrap } from "@/lib/result";
 import {
   getOwnerSettingsAction,
@@ -185,103 +184,6 @@ function TeamInfoCard({
         <Button type="submit" loading={pending} className="self-start">
           Lưu thông tin team
         </Button>
-      </form>
-    </Card>
-  );
-}
-
-function PinterestSourcesCard({ initialValues }: { initialValues: string[] }) {
-  const queryClient = useQueryClient();
-  const [values, setValues] = useState(initialValues.length > 0 ? initialValues : [""]);
-  const [pending, setPending] = useState(false);
-
-  function update(index: number, value: string) {
-    setValues((current) => current.map((item, itemIndex) => (itemIndex === index ? value : item)));
-  }
-
-  function remove(index: number) {
-    setValues((current) => {
-      const next = current.filter((_, itemIndex) => itemIndex !== index);
-      return next.length > 0 ? next : [""];
-    });
-  }
-
-  return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint-strong text-ink">
-          <Images className="size-4" aria-hidden />
-        </span>
-        <div>
-          <p className="text-sm font-semibold text-ink">Nguồn Pinterest tự động</p>
-          <p className="mt-1 text-caption text-body">
-            Thêm nhiều board hoặc trang cá nhân Pinterest. Hệ thống gộp ảnh từ tất cả nguồn, bỏ qua ảnh trùng, lưu ảnh
-            và nguồn vào CSDL khi admin bấm “Đồng bộ Pinterest”.
-          </p>
-        </div>
-      </div>
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setPending(true);
-          const result = await setPinterestSourcesAction({ values });
-          setPending(false);
-          if (result.ok) {
-            setValues(result.data.values.length > 0 ? result.data.values : [""]);
-            toast.success(
-              result.data.values.length > 0
-                ? `Đã lưu ${result.data.values.length} nguồn Pinterest.`
-                : "Đã tắt đồng bộ Pinterest.",
-            );
-            await queryClient.invalidateQueries({ queryKey: ["owner-settings"] });
-          } else toast.error(result.error.message);
-        }}
-      >
-        <div className="flex flex-col gap-2">
-          {values.map((value, index) => (
-            <div key={index} className="flex gap-2">
-              <div className="min-w-0 flex-1">
-                <Input
-                  type="text"
-                  inputMode="url"
-                  autoComplete="url"
-                  maxLength={500}
-                  aria-label={`Nguồn Pinterest ${index + 1}`}
-                  placeholder="https://pin.it/... hoặc https://www.pinterest.com/username/board/"
-                  value={value}
-                  disabled={pending}
-                  onChange={(event) => update(index, event.target.value)}
-                />
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Xóa nguồn Pinterest ${index + 1}`}
-                disabled={pending}
-                onClick={() => remove(index)}
-              >
-                <Trash2 className="text-danger-ink" aria-hidden />
-              </Button>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={pending || values.length >= 20}
-            onClick={() => setValues((current) => [...current, ""])}
-          >
-            <Plus aria-hidden />
-            Thêm nguồn
-          </Button>
-          <Button type="submit" loading={pending}>
-            Lưu nguồn
-          </Button>
-        </div>
       </form>
     </Card>
   );
@@ -760,7 +662,6 @@ export function OwnerSettings() {
       <SeoCard initialValue={query.data.seo} />
       <MailCard initialValue={query.data.mail} />
       <InstagramSettingsCard initialValue={query.data.instagram} />
-      <PinterestSourcesCard initialValues={query.data.pinterestSources} />
       <Card className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xs bg-brand-tint-strong text-ink">
           <RefreshCw className="size-4" aria-hidden />

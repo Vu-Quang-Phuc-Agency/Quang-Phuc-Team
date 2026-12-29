@@ -41,7 +41,6 @@ export const AUDIT_LABELS: Record<string, string> = {
   "template.removed": "Xóa mẫu CapCut",
   "settings.contact_url": "Đổi link liên hệ",
   "settings.pinterest_board": "Đổi board Pinterest",
-  "settings.pinterest_sources": "Đổi nguồn Pinterest",
   "settings.instagram": "Đổi cấu hình Instagram",
   "settings.team_info": "Đổi thông tin team",
   "settings.seo": "Đổi cài đặt SEO",

@@ -134,7 +134,7 @@
 - [x] Admin: sửa thông tin, nháp/đăng/ẩn, ghim, xóa mềm
 - [x] Member: lưới ảnh, xem chi tiết, tải ảnh trên điện thoại/máy tính
 - [x] Chỉ member đọc ảnh đã xử lý của mục đã đăng; ảnh gốc chỉ admin
-- [x] Cấu hình board Pinterest; đồng bộ hàng loạt, chuẩn hoá 9:16, bỏ qua ảnh trùng theo `source_key`
+- [x] ~~Đồng bộ ảnh từ Pinterest~~ — đã gỡ 2026-12-30 (ảnh đã nhập vẫn giữ trong kho)
 - [x] Admin tải nhanh từng ảnh và tải tất cả ảnh đang lọc dưới dạng ZIP
 
 ### Sprint 9 — Chính sách & Kiến thức, tìm kiếm, báo lỗi

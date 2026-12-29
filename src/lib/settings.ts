@@ -8,8 +8,6 @@ import { APP_NAME } from "@/lib/copy";
 /** 🔒 Known settings keys. Add a key here before reading it anywhere. */
 export const SETTING_KEYS = {
   contactUrl: "contact_url",
-  pinterestBoardUrl: "pinterest_board_url",
-  pinterestSources: "pinterest_sources",
   instagramSessionId: "instagram_session_id",
   referralCode: "referral_code",
   facebookUrl: "facebook_url",
@@ -37,7 +35,6 @@ export const SETTING_KEYS = {
 
 const STRING_DEFAULTS = {
   [SETTING_KEYS.contactUrl]: "",
-  [SETTING_KEYS.pinterestBoardUrl]: "",
   [SETTING_KEYS.instagramSessionId]: "",
   [SETTING_KEYS.referralCode]: "YDFMM3RI",
   [SETTING_KEYS.facebookUrl]: "",
@@ -120,23 +117,6 @@ const readStringSetting = unstable_cache(readStringValue, ["string-setting"], {
   revalidate: 300,
 });
 
-async function readPinterestSourceValues(): Promise<string[]> {
-  const [stored, legacy] = await Promise.all([
-    readSettingValue(SETTING_KEYS.pinterestSources),
-    readStringValue(SETTING_KEYS.pinterestBoardUrl),
-  ]);
-  const values = Array.isArray(stored)
-    ? stored.filter((value): value is string => typeof value === "string" && value.trim() !== "")
-    : [];
-  if (legacy && !values.includes(legacy)) values.push(legacy);
-  return [...new Set(values)];
-}
-
-const readPinterestSources = unstable_cache(readPinterestSourceValues, ["pinterest-sources"], {
-  tags: [SETTINGS_CACHE_TAG],
-  revalidate: 300,
-});
-
 const readSeoSettings = unstable_cache(
   async () => {
     const [siteName, siteUrl, title, description, keywords, image, googleVerification] = await Promise.all([
@@ -185,24 +165,6 @@ export async function setStringSetting(key: StringSettingKey, value: string) {
   updateTag(SETTINGS_CACHE_TAG);
 }
 
-export async function getPinterestSources(): Promise<string[]> {
-  return readPinterestSources();
-}
-
-export async function setPinterestSources(values: string[]) {
-  await db.transaction(async (tx) => {
-    await tx
-      .insert(settings)
-      .values({ key: SETTING_KEYS.pinterestSources, value: values })
-      .onConflictDoUpdate({ target: settings.key, set: { value: values, updatedAt: new Date() } });
-    await tx
-      .insert(settings)
-      .values({ key: SETTING_KEYS.pinterestBoardUrl, value: "" })
-      .onConflictDoUpdate({ target: settings.key, set: { value: "", updatedAt: new Date() } });
-  });
-  updateTag(SETTINGS_CACHE_TAG);
-}
-
 export async function setBooleanSetting(key: BooleanSettingKey, value: boolean) {
   await db
     .insert(settings)
@@ -240,9 +202,8 @@ export async function getInstagramSessionId(): Promise<string> {
 }
 
 export async function getOwnerSettings() {
-  const [contactUrl, pinterestSources, team, seo, mail, instagramSessionId] = await Promise.all([
+  const [contactUrl, team, seo, mail, instagramSessionId] = await Promise.all([
     getStringSetting(SETTING_KEYS.contactUrl),
-    getPinterestSources(),
     getTeamSettings(),
     getSeoSettings(),
     getMailSettings(),
@@ -251,7 +212,6 @@ export async function getOwnerSettings() {
 
   return {
     contactUrl,
-    pinterestSources,
     ...team,
     seo,
     mail: {

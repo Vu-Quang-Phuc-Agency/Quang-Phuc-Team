@@ -8,42 +8,26 @@ import { writeAudit } from "@/lib/audit";
 import { assertCategory } from "@/lib/categories-server";
 import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/realtime";
-import { getPinterestSources } from "@/lib/settings";
 import { readStored } from "@/lib/storage";
-import { PINTEREST_IMPORT_LIMIT, resolvePinterestFeed, type PinterestImage } from "./pinterest";
 import type { MaterialUploadItem } from "./schemas";
 
 export async function createMaterials(actor: SessionUser, items: MaterialUploadItem[], publishNow: boolean) {
-  const sourceKeys = [...new Set(items.flatMap((item) => (item.sourceKey ? [item.sourceKey] : [])))];
-  const existingKeys = new Set<string>();
-  if (sourceKeys.length > 0) {
-    const rows = await db
-      .select({ sourceKey: materials.sourceKey })
-      .from(materials)
-      .where(inArray(materials.sourceKey, sourceKeys));
-    for (const row of rows) if (row.sourceKey) existingKeys.add(row.sourceKey);
-  }
-  const newItems = items.filter((item) => !item.sourceKey || !existingKeys.has(item.sourceKey));
-  const skipped = items.length - newItems.length;
-  if (newItems.length === 0) return { ids: [], count: 0, skipped };
-
-  const fileIds = [...new Set(newItems.flatMap((item) => [item.originalFileId, item.processedFileId]))];
+  const fileIds = [...new Set(items.flatMap((item) => [item.originalFileId, item.processedFileId]))];
   const rows = await db.select({ id: files.id, kind: files.kind }).from(files).where(inArray(files.id, fileIds));
   const kinds = new Map(rows.map((row) => [row.id, row.kind]));
-  for (const item of newItems) {
+  for (const item of items) {
     if (kinds.get(item.originalFileId) !== "image" || kinds.get(item.processedFileId) !== "image") {
       throw new AppError("VALIDATION_ERROR", "Tư liệu phải là ảnh đã được xử lý.");
     }
   }
 
-  for (const categoryId of new Set(newItems.map((item) => item.categoryId)))
-    await assertCategory("material", categoryId);
+  for (const categoryId of new Set(items.map((item) => item.categoryId))) await assertCategory("material", categoryId);
 
   const now = new Date();
   const inserted = await db
     .insert(materials)
     .values(
-      newItems.map((item) => ({
+      items.map((item) => ({
         title: item.title,
         description: item.description ?? "",
         categoryId: item.categoryId,
@@ -55,7 +39,6 @@ export async function createMaterials(actor: SessionUser, items: MaterialUploadI
         originalHeight: item.originalHeight,
         processedWidth: item.processedWidth,
         processedHeight: item.processedHeight,
-        sourceKey: item.sourceKey ?? null,
         status: publishNow ? ("published" as const) : ("draft" as const),
         publishedAt: publishNow ? now : null,
         uploadedBy: actor.id,
@@ -68,10 +51,10 @@ export async function createMaterials(actor: SessionUser, items: MaterialUploadI
     action: "material.created",
     targetType: "material",
     targetId: inserted[0]?.id ?? "",
-    meta: { count: inserted.length, skipped, published: publishNow },
+    meta: { count: inserted.length, published: publishNow },
   });
   await emit("material.updated", { id: inserted[0]?.id ?? "" });
-  return { ids: inserted.map((row) => row.id), count: inserted.length, skipped };
+  return { ids: inserted.map((row) => row.id), count: inserted.length };
 }
 
 export async function updateMaterial(actor: SessionUser, id: string, title: string, description: string) {
@@ -262,61 +245,6 @@ export async function setMaterialFavorite(actor: SessionUser, id: string, favori
     await db.delete(savedMaterials).where(and(eq(savedMaterials.userId, actor.id), eq(savedMaterials.materialId, id)));
   }
   return { id, favorite };
-}
-
-export async function getPinterestImportCandidates() {
-  const sources = await getPinterestSources();
-  if (sources.length === 0) {
-    throw new AppError("VALIDATION_ERROR", "Chưa cấu hình nguồn Pinterest trong Cài đặt.");
-  }
-
-  const merged = new Map<string, PinterestImage>();
-  const failedSources: { sourceUrl: string; message: string }[] = [];
-  let truncated = false;
-
-  for (const sourceUrl of sources) {
-    try {
-      const feed = await resolvePinterestFeed(sourceUrl);
-      truncated ||= feed.truncated;
-      for (const image of feed.images) {
-        if (!merged.has(image.sourceKey)) merged.set(image.sourceKey, image);
-      }
-    } catch (error) {
-      failedSources.push({
-        sourceUrl,
-        message: error instanceof AppError ? error.message : "Không lấy được nguồn Pinterest này.",
-      });
-    }
-  }
-
-  const allImages = [...merged.values()];
-  if (allImages.length === 0 && failedSources.length === sources.length) {
-    throw new AppError(
-      "UPSTREAM_ERROR",
-      `Không lấy được nguồn Pinterest nào. ${failedSources[0]?.message ?? ""}`.trim(),
-    );
-  }
-
-  const keys = allImages.map((image) => image.sourceKey);
-  const existing = new Set<string>();
-  if (keys.length > 0) {
-    const rows = await db
-      .select({ sourceKey: materials.sourceKey })
-      .from(materials)
-      .where(inArray(materials.sourceKey, keys));
-    for (const row of rows) if (row.sourceKey) existing.add(row.sourceKey);
-  }
-  const unimported = allImages.filter((image) => !existing.has(image.sourceKey));
-  const images = unimported.slice(0, PINTEREST_IMPORT_LIMIT);
-  return {
-    sourceCount: sources.length,
-    failedSources,
-    images,
-    skipped: allImages.length - unimported.length,
-    remaining: unimported.length - images.length,
-    total: allImages.length,
-    truncated,
-  };
 }
 
 const ARCHIVE_MAX_ITEMS = 100;

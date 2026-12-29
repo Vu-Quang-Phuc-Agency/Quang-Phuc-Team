@@ -162,12 +162,12 @@ Chủ dự án bỏ hoàn toàn phần giao việc: trang Việc của tôi, m�
 **M8. Kho tư liệu**
 
 - Admin: upload không giới hạn số ảnh mỗi lượt (gửi theo lô), mỗi ảnh tối đa 30 MB; ảnh không đúng 9:16 được **tự cắt phủ đầy** thành 1080×1920 theo từng ảnh (có thanh chỉnh vị trí cắt dọc, xem trước); lưu **ảnh gốc + ảnh đã xử lý**; sửa thông tin, đăng, ẩn, xóa mềm, ghim.
-- Admin: cấu hình một board Pinterest công khai và đồng bộ hàng loạt ảnh vào kho (tối đa 200 ảnh mới mỗi lượt, tự bỏ qua ảnh đã có); tải nhanh từng ảnh 9:16 hoặc tải tất cả ảnh đang lọc dưới dạng ZIP.
+- Admin: tải nhanh từng ảnh 9:16 hoặc tải tất cả ảnh đang lọc dưới dạng ZIP.
 - Member: xem lưới ảnh đã đăng **không có tên ảnh** (tên chỉ admin thấy; không lộ qua tìm kiếm, tên file tải về hay chữ thay thế); tải ảnh 9:16 về thiết bị — điện thoại: giữ nhấn ảnh để mở menu có nút "Lưu ảnh"; máy tính: nút "Tải ảnh" dưới ảnh; **yêu thích** (tim) để lưu vào mục "Yêu thích" riêng của mình; gửi báo lỗi.
 - Ảnh gốc chỉ admin đọc được; member chỉ đọc ảnh đã xử lý của mục đã đăng.
 - **Danh mục ảnh** — cập nhật 2026-12-26: thay cho 2 loại cố định Ảnh người / Ảnh cảnh, admin tự quản lý danh mục (mục 12.1).
   - Member: hàng nút lọc theo danh mục (kèm số ảnh) ở Kho tư liệu và Ảnh yêu thích; lựa chọn lưu trên URL (`?loai=<mã danh mục>`), mặc định Tất cả.
-  - Admin: chọn danh mục cho cả lô khi upload (sửa được từng ảnh trong lô) và khi nhập Pinterest; đổi danh mục trong trang sửa ảnh; lọc danh sách theo danh mục; chọn nhiều ảnh để chuyển danh mục hàng loạt. Mỗi lần đổi ghi nhật ký.
+  - Admin: chọn danh mục cho cả lô khi upload (sửa được từng ảnh trong lô); đổi danh mục trong trang sửa ảnh; lọc danh sách theo danh mục; chọn nhiều ảnh để chuyển danh mục hàng loạt. Mỗi lần đổi ghi nhật ký.
 
 **M9. Tư liệu quý** (trước đây "Mẹo hay & xử lý lỗi", đổi tên 2026-12-29)
 

@@ -225,6 +225,13 @@
       "when": 1798459054789,
       "tag": "0031_drop_trend_gemini",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798564743852,
+      "tag": "0032_premium_captain_midlands",
+      "breakpoints": true
     }
   ]
 }
