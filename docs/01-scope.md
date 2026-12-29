@@ -258,7 +258,7 @@ Trang chủ chỉ làm một việc: giới thiệu team trong 1–2 câu rồi 
 
 - Bố cục trải rộng toàn màn hình (khung 1280px), mỗi phần là một dải ngang; điện thoại tự xếp 1 cột. Font Plus Jakarta Sans, chuyển động bằng Motion, lớp nền theo design system §11.
 - Video Bước 1 đồng bộ với 6 thẻ thao tác (thẻ đang phát sáng lên, bấm thẻ để tua).
-- Thanh trên (kính mờ): logo, menu nhảy tới Mã giới thiệu · Bước 1 · Bước 2 · Hỗ trợ (máy tính), nút **Đăng nhập** (đã đăng nhập thì **Vào ứng dụng**).
+- Thanh trên (kính mờ): logo, menu nhảy tới Mã giới thiệu · Bước 1 · Bước 2 · Hỗ trợ (máy tính), nút **Đăng nhập** (đã đăng nhập thì **Khu vực nội bộ**).
 - Phần đầu: tiêu đề + giới thiệu ngắn, nút **Liên hệ Zalo** (`settings.zalo_url`), **Tham gia nhóm Zalo** (`settings.zalo_group_url`) và **Xem cách đăng ký**; nút Zalo nào chưa có link thì ẩn. Cột phải: thẻ **mã giới thiệu** (`settings.referral_code`, nút Chép) và thẻ **Lộ trình đăng ký** 3 mốc. Dưới cùng: 3 ô điểm nổi bật.
 - **Bước 1 — Tìm đại lý trên CapCut**: video quay màn hình trong khung điện thoại (`public/landing/huong-dan-tim-dai-ly.mp4`) + 6 thẻ thao tác; từ khóa `qphucs` có nút Chép.
 - **Bước 2 — Kiểm tra form đăng ký**: hai thẻ cạnh nhau — Trường hợp A (form đã mở, 7 bước điền) và Trường hợp B (form chưa mở, thanh 3 ngày → mở form, 4 bước nhiệm vụ).

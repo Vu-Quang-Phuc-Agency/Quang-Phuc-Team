@@ -120,7 +120,7 @@ export default async function ThongTinPage() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:ml-2">
             {session ? (
               <Button asChild size="sm" className="h-10 px-4">
-                <Link href="/overview">Vào ứng dụng</Link>
+                <Link href="/overview">Khu vực nội bộ</Link>
               </Button>
             ) : (
               <Button asChild size="sm" variant="secondary" className="h-10 px-4">

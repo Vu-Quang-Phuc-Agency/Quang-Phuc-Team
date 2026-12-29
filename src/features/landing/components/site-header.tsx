@@ -112,7 +112,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
             href={signedIn ? "/overview" : "/login"}
             className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold text-ink transition-colors hover:border-brand/50 hover:bg-card-hover focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
           >
-            {signedIn ? "Vào ứng dụng" : "Đăng nhập"}
+            {signedIn ? "Khu vực nội bộ" : "Đăng nhập"}
             <LogIn className="size-4" aria-hidden />
           </Link>
         </motion.div>
