@@ -31,7 +31,7 @@
 | Web        | `pnpm dev -- -p 3001` → localhost:3001 | VPS Windows + Cloudflare (docs/06-deploy.md mục 0) |
 | Worker     | **Không dùng** — quét thủ công         | Không cron; admin bấm "Quét TikTok"/"Quét CapCut"  |
 | PostgreSQL | **Neon remote** qua `DB_URL`           | Neon (free)                                        |
-| Lưu file   | Thư mục `./storage`                    | Cloudflare R2 (10GB free) — chưa xong              |
+| Lưu file   | Thư mục `./storage` (cả ảnh)           | Cloudflare R2 (10GB free) — chưa xong              |
 
 > Quét trend TikTok chạy trong Server Action khi admin bấm **"Quét TikTok"**; không có worker nền, không cron. Ngoại lệ duy nhất: sau khi trend có `video_url` được đăng, web tải video về VPS trong `after()` của chính request đó (mục 3.1.1). "Quét CapCut" chỉ xếp lệnh cho trạm quét trên máy của team (mục 3.1.1).
 > Lưu ý: Node 24 LTS được khuyến nghị cho ổn định.

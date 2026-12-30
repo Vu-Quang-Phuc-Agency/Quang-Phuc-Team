@@ -4,16 +4,16 @@
 
 ## 0. Production hiện tại — VPS Windows (từ 2026-12-20)
 
-| Thành phần      | Ở đâu                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| Tên miền        | `vuquangphuc.com` mua ở **Tenten**, nameserver trỏ về **Cloudflare**                       |
-| DNS + HTTPS     | **Cloudflare**: bản ghi `A` → IP VPS, bật proxy (mây cam), SSL/TLS = **Flexible**          |
-| Máy chủ         | VPS **Windows** thuê ở **vpssieutoc.vn**, IP `103.74.100.70`                               |
-| Web             | Next.js `standalone` chạy bằng **Node 24 LTS** ở cổng **80**, thư mục `C:\qpteam\app`      |
-| Tự khởi động    | Scheduled Task `qpteam-web` (chạy khi bật máy, tự chạy lại khi lỗi)                        |
-| Database        | **Neon** (không nằm trên VPS)                                                              |
-| File upload     | Ảnh lưu trong database; video/tài liệu lưu ở `C:\qpteam\storage` (không bị xóa khi deploy) |
-| Biến môi trường | `C:\qpteam\.env.production` (chỉ nằm trên VPS, không commit)                               |
+| Thành phần      | Ở đâu                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| Tên miền        | `vuquangphuc.com` mua ở **Tenten**, nameserver trỏ về **Cloudflare**                                   |
+| DNS + HTTPS     | **Cloudflare**: bản ghi `A` → IP VPS, bật proxy (mây cam), SSL/TLS = **Flexible**                      |
+| Máy chủ         | VPS **Windows** thuê ở **vpssieutoc.vn**, IP `103.74.100.70`                                           |
+| Web             | Next.js `standalone` chạy bằng **Node 24 LTS** ở cổng **80**, thư mục `C:\qpteam\app`                  |
+| Tự khởi động    | Scheduled Task `qpteam-web` (chạy khi bật máy, tự chạy lại khi lỗi)                                    |
+| Database        | **Neon** (không nằm trên VPS)                                                                          |
+| File upload     | Ảnh, video, tài liệu đều lưu ở `C:\qpteam\storage` (không bị xóa khi deploy); không lưu trong database |
+| Biến môi trường | `C:\qpteam\.env.production` (chỉ nằm trên VPS, không commit)                                           |
 
 Bản Docker/Nginx cho Ubuntu (`Dockerfile`, `docker-compose.yml`, `deploy/deploy.sh`) không còn dùng cho production; giữ lại phòng khi quay về Linux.
 
