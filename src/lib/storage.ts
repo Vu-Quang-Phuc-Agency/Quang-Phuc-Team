@@ -16,7 +16,6 @@ const LIMITS: Record<UploadKind, number> = {
 };
 
 const STORAGE_ROOT = path.resolve(process.cwd(), "storage");
-/** Legacy: images used to be stored in the database (`file_blobs`). Read-only; new uploads go to disk. */
 const DB_STORAGE_PREFIX = "db/";
 
 type Detected = { kind: UploadKind; mime: string; ext: string };
@@ -60,6 +59,13 @@ export async function saveUpload(buf: Uint8Array, expectedKind?: UploadKind): Pr
   if (buf.byteLength > LIMITS[detected.kind]) {
     const mb = Math.round(LIMITS[detected.kind] / 1024 / 1024);
     throw new AppError("VALIDATION_ERROR", `Tệp quá lớn. Tối đa ${mb} MB cho loại này.`);
+  }
+
+  if (detected.kind === "image") {
+    const storageKey = `${DB_STORAGE_PREFIX}${randomUUID()}`;
+    const { putFileBlob } = await import("@/lib/blob-store");
+    await putFileBlob(storageKey, buf);
+    return { storageKey, kind: detected.kind, mime: detected.mime, sizeBytes: buf.byteLength, ext: detected.ext };
   }
 
   const now = new Date();

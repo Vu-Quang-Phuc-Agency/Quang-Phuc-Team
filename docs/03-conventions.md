@@ -210,7 +210,6 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 - Kiểm tra cả đuôi file **và** nội dung thật (magic bytes).
 - Tên file lưu: `<loai>/<yyyy>/<mm>/<uuid>.<ext>`. Không giữ tên gốc trong đường dẫn.
 - Mọi file đi qua `lib/storage` → đổi local ↔ R2 chỉ bằng biến `STORAGE_DRIVER`.
-- **Không lưu nội dung file trong database** (Neon tính tiền lưu lượng tải ra; gói Free chỉ 5 GB/tháng). Ảnh cũ trong `file_blobs` (khóa `db/...`) chỉ còn để đọc, chuyển ra ổ đĩa bằng `scripts/move-blobs.ts`.
 
 ## 10. Bảo mật
 
