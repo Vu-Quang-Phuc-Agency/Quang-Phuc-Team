@@ -78,7 +78,7 @@ export function TrendCleanupCard() {
         title={confirming === "auto" ? "Bật tự dọn trend cũ?" : "Dọn trend cũ?"}
         description={
           confirming === "auto"
-            ? `Mỗi ngày web tự xóa hẳn trend quá ${data?.keepDays ?? 30} ngày. Hiện có ${amount} sẽ bị xóa ở lần chạy tới. Không lấy lại được.`
+            ? `Mỗi ngày web tự xóa hẳn trend quá ${data?.keepDays ?? 30} ngày. ${data?.count ? `Hiện có ${amount} sẽ bị xóa ở lần chạy tới.` : "Hiện chưa có trend nào cần xóa."} Không lấy lại được.`
             : `Xóa hẳn ${amount}. Không lấy lại được.`
         }
         confirmLabel={confirming === "auto" ? "Bật tự dọn" : "Dọn ngay"}

@@ -137,11 +137,14 @@ export function MaterialUploader() {
         const result = await createMaterialsAction({ items: payload, publishNow });
         if (!result.ok) throw new Error(result.error.message);
         saved += result.data.count;
+        // Gone from the list once saved, so trying again after a dropped connection cannot save them twice.
+        for (const item of batch) remove(item.key);
       }
       toast.success(publishNow ? `Đã đăng ${saved} ảnh tư liệu.` : `Đã lưu ${saved} ảnh vào nháp.`);
       router.push("/admin/materials");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Tải ảnh thất bại. Hãy thử lại.");
+      const reason = error instanceof Error ? error.message : "Tải ảnh thất bại. Hãy thử lại.";
+      toast.error(saved > 0 ? `Đã lưu ${saved} ảnh, các ảnh còn lại chưa lưu. ${reason}` : reason);
       setBusy(null);
     }
   }

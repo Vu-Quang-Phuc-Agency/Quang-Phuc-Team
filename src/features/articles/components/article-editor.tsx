@@ -47,6 +47,8 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
   const [busy, setBusy] = useState<string | null>(null);
   /** Percent of a large upload; null when none is running. */
   const [progress, setProgress] = useState<number | null>(null);
+  /** Saving now would leave out the file that is still on its way. */
+  const uploading = busy === "attachment" || busy === "cover";
   const [deleting, setDeleting] = useState(false);
   const [status, setStatus] = useState<Status>(initial?.status ?? "draft");
   const [pinned, setPinned] = useState(Boolean(initial?.values.isPinned));
@@ -282,6 +284,7 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
                   className="sr-only"
                   onChange={async (event) => {
                     const file = event.target.files?.[0];
+                    event.target.value = ""; // the same file can be picked again after a failure
                     if (!file) return;
                     const uploaded = await run("cover", () => uploadFile(file, "image"));
                     if (uploaded) {
@@ -448,7 +451,7 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
         </label>
       </Card>
 
-      <Button type="submit" size="lg" loading={busy === "save"} className="w-full">
+      <Button type="submit" size="lg" loading={busy === "save"} disabled={uploading} className="w-full">
         {initial ? "Lưu thay đổi" : "Tạo bài viết (nháp)"}
       </Button>
     </form>

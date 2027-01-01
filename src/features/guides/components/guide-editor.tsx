@@ -32,6 +32,8 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
   const [busy, setBusy] = useState<string | null>(null);
   /** Percent of a large upload; null when none is running. */
   const [progress, setProgress] = useState<number | null>(null);
+  /** Saving now would leave out the file that is still on its way. */
+  const uploading = busy === "video" || busy === "thumbnail";
   const [deleting, setDeleting] = useState(false);
   const [status, setStatus] = useState<Status>(initial?.status ?? "draft");
   const [pinned, setPinned] = useState(Boolean(initial?.values.isPinned));
@@ -241,6 +243,7 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
                   className="sr-only"
                   onChange={async (event) => {
                     const file = event.target.files?.[0];
+                    event.target.value = ""; // the same file can be picked again after a failure
                     if (!file) return;
                     const uploaded = await run("thumbnail", () => uploadFile(file, "image"));
                     if (uploaded) {
@@ -289,13 +292,14 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
               <Button asChild variant="secondary" loading={busy === "video"}>
                 <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
                   <Upload aria-hidden />
-                  {progress === null ? "Chọn video (MP4/MOV, tối đa 200 MB)" : `Đang tải lên ${progress}%`}
+                  {progress === null ? "Chọn video" : `Đang tải lên ${progress}%`}
                   <input
                     type="file"
                     accept="video/mp4,video/quicktime"
                     className="sr-only"
                     onChange={async (event) => {
                       const file = event.target.files?.[0];
+                      event.target.value = "";
                       if (!file) return;
                       const uploaded = await run("video", () => uploadFile(file, "video", setProgress));
                       setProgress(null);
@@ -309,6 +313,7 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
               </Button>
               <span className="min-w-0 truncate text-sm text-body">{names.video ?? "Chưa có video"}</span>
             </div>
+            <p className="mt-2 text-sm text-muted">MP4 hoặc MOV, tối đa 200 MB.</p>
             <FieldError>{errors.videoFileId?.message}</FieldError>
           </div>
         ) : (
@@ -366,7 +371,7 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
         {previewDescription ? <p className="text-sm whitespace-pre-line text-body">{previewDescription}</p> : null}
       </Card>
 
-      <Button type="submit" size="lg" loading={busy === "save"} className="w-full">
+      <Button type="submit" size="lg" loading={busy === "save"} disabled={uploading} className="w-full">
         {initial ? "Lưu thay đổi" : "Tạo video (nháp)"}
       </Button>
     </form>
