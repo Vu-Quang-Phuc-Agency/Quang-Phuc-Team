@@ -43,6 +43,7 @@ Script không chạy migration. Có migration mới thì chạy `pnpm db:migrate
 
 ### 0.3 Xử lý sự cố
 
+- Deploy báo "Cai dat tren VPS that bai" mà web vẫn mở được: script đã so mã bản đang chạy với bản vừa build và thấy khác, tức web đang chạy **bản cũ**. Chạy lại lệnh deploy.
 - Cloudflare báo **522**: VPS tắt, hoặc cổng 80 bị chặn, hoặc web chưa chạy. Vào trang quản lý vpssieutoc kiểm tra trạng thái, rồi trên VPS chạy `Get-ScheduledTask qpteam-web` và `Invoke-WebRequest http://localhost/api/health`.
 - Log web: `C:\qpteam\logs\web.log`.
 - Web mất hiệu ứng/màu sai sau deploy: build đã dùng CSS cũ từ cache Turbopack. `deploy.ps1` luôn xóa `.next\cache\turbopack` trước khi build; nếu build tay thì tự xóa thư mục đó trước.

@@ -87,20 +87,28 @@ Remove-Item $Stage -Recurse -Force
 Write-Host ("    {0:N0} MB" -f ((Get-Item $Zip).Length / 1MB))
 
 Write-Step "Gui len $SshHost"
-ssh $SshHost "New-Item -ItemType Directory -Force -Path C:\qpteam\incoming | Out-Null"
+# Without these a dropped connection would hang here for ever.
+$SshOptions = @("-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=6")
+ssh @SshOptions $SshHost "New-Item -ItemType Directory -Force -Path C:\qpteam\incoming | Out-Null"
 if ($LASTEXITCODE -ne 0) { throw "Khong SSH duoc vao $SshHost." }
 # Check every copy: a half-sent package must never reach the install step.
 foreach ($copy in @(
     @($Zip, "app.zip"),
     @($EnvFile, ".env.production"),
     @((Join-Path $PSScriptRoot "server-setup.ps1"), "server-setup.ps1"))) {
-  scp $copy[0] "${SshHost}:C:/qpteam/incoming/$($copy[1])"
+  scp @SshOptions $copy[0] "${SshHost}:C:/qpteam/incoming/$($copy[1])"
   if ($LASTEXITCODE -ne 0) { throw "scp that bai: $($copy[1])" }
 }
 Remove-Item $Zip -Force
 
 Write-Step "Cai dat tren VPS"
-ssh $SshHost "powershell -ExecutionPolicy Bypass -File C:\qpteam\incoming\server-setup.ps1"
-if ($LASTEXITCODE -ne 0) { throw "Cai dat tren VPS that bai." }
+ssh @SshOptions $SshHost "powershell -ExecutionPolicy Bypass -File C:\qpteam\incoming\server-setup.ps1"
+if ($LASTEXITCODE -ne 0) {
+  # The connection may have dropped after the install finished, so ask the server which build it runs.
+  $built = (Get-Content (Join-Path $Root ".next\BUILD_ID") -Raw).Trim()
+  $running = "$(ssh @SshOptions $SshHost 'Get-Content C:\qpteam\app\.next\BUILD_ID')".Trim()
+  if ($running -ne $built) { throw "Cai dat tren VPS that bai. VPS dang chay ban: $running" }
+  Write-Host "  Ket noi bi ngat giua chung, nhung ban moi da cai xong."
+}
 
 Write-Step "Xong. Kiem tra: https://vuquangphuc.com/api/health"
