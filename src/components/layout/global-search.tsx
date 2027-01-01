@@ -5,6 +5,7 @@ import {
   Clapperboard,
   Download,
   Flag,
+  HardDrive,
   House,
   Images,
   LayoutDashboard,
@@ -60,6 +61,12 @@ const ADMIN_QUICK_LINKS: QuickLink[] = [
   { href: "/admin/trends", label: "Trend xu hướng", hint: "Hàng chờ và nguồn quét trend", icon: TrendingUp },
   { href: "/admin/reports", label: "Báo lỗi", hint: "Xử lý phản hồi của thành viên", icon: Flag },
   { href: "/admin/downloads", label: "Nhật ký tải", hint: "Lịch sử tải toàn team", icon: Download },
+  {
+    href: "/admin/system",
+    label: "Hệ thống & dữ liệu",
+    hint: "Dung lượng, nơi lưu và ngày hết hạn dịch vụ",
+    icon: HardDrive,
+  },
   {
     href: "/admin/settings",
     label: "Cài đặt",

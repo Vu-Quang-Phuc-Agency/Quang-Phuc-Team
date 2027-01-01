@@ -9,6 +9,9 @@ const envSchema = z.object({
   TIKTOK_PROVIDER: z.enum(["free", "paid"]).default("free"),
   // Bearer key for /api/trends/ingest (CapCut app scanner). Unset or empty turns the route off.
   TREND_INGEST_TOKEN: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
+  // Optional: lets /admin/system read this month's Neon network transfer.
+  NEON_API_KEY: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
+  NEON_PROJECT_ID: z.preprocess((value) => (value === "" ? undefined : value), z.string().optional()),
 });
 
 const parsed = envSchema.safeParse(process.env);

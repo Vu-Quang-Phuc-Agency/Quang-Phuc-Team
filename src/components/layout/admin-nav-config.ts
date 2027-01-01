@@ -3,6 +3,7 @@ import {
   Clapperboard,
   Download,
   Flag,
+  HardDrive,
   Images,
   LayoutDashboard,
   LayoutTemplate,
@@ -58,6 +59,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     label: "Hệ thống",
     items: [
+      { href: "/admin/system", label: "Hệ thống & dữ liệu", icon: HardDrive },
       { href: "/admin/forms", label: "Biểu mẫu /thongtin", icon: SlidersHorizontal },
       { href: "/admin/settings", label: "Cài đặt", icon: Settings },
     ],

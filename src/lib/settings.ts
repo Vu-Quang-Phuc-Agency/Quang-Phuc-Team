@@ -39,6 +39,8 @@ export const SETTING_KEYS = {
   aiImageProvider: "ai_image_provider",
   aiDailyImageLimit: "ai_daily_image_limit",
   aiImageRetentionDays: "ai_image_retention_days",
+  /** Written by the backup job, read on /admin/system. */
+  backupStatus: "backup_status",
 } as const;
 
 const STRING_DEFAULTS = {

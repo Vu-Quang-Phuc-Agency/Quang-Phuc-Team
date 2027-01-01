@@ -193,6 +193,13 @@ Không còn bảng `video_tasks`, route `/tasks`, `/admin/tasks`, quyền `task:
 - **Đọc ảnh AI (`GET /api/ai/images/[id]`):** bắt buộc đăng nhập + `ai:use` + đúng chủ ảnh (hoặc `admin`), hỗ trợ `?download=1` với tên file UTF-8.
 - **Cấu hình (`settings`):** lưu `ai_groq_api_key`, `ai_gemini_api_key`, `ai_openrouter_api_key`, `ai_cf_account_id`, `ai_cf_api_token`, `ai_image_provider`, `ai_daily_image_limit`, `ai_image_retention_days`. Các khóa bí mật không trả plaintext về client và không ghi vào audit log.
 
+### 3.9. Hệ thống & dữ liệu (`/admin/system`, 2027-01-02)
+
+- Quyền `system:settings`. Code ở `src/features/system/`, không thêm thư viện.
+- **Tên miền:** đọc RDAP công khai của Verisign. **Windows:** `GracePeriodRemaining` qua PowerShell (chỉ khi chạy trên Windows). **Ổ đĩa/RAM:** `fs.statfs` và `os`. **Database:** `pg_database_size`. **Lưu lượng Neon:** API Neon (`data_transfer_bytes`) khi có `NEON_API_KEY` và `NEON_PROJECT_ID`.
+- Kết quả từ nguồn ngoài giữ trong bộ nhớ 6 giờ (Neon 15 phút). Nguồn nào lỗi thì riêng mục đó hiện "Không lấy được", trang vẫn chạy.
+- Dịch vụ nhập tay lưu ở `service_records`. Lần sao lưu gần nhất lưu ở `settings.backup_status` (`{ at, databaseBytes, fileCount, ok, message }`).
+
 ## 4. Database (bản v1)
 
 ```
@@ -230,6 +237,7 @@ files ──< feedback_submissions
 | **downloads**                         | id, user_id, source_url, kind, title, author, status (`ok\|failed`), error, created_at                                                                                                                                                                                                                                                                                                 |
 | **notifications**                     | id, user_id, type, title, link, read_at                                                                                                                                                                                                                                                                                                                                                |
 | **audit_logs**                        | id, actor_id, action, target_type, target_id, meta jsonb, created_at                                                                                                                                                                                                                                                                                                                   |
+| **service_records**                   | id, name, purpose, expires_at (date, null = chưa nhập), renew_url, note, timestamps                                                                                                                                                                                                                                                                                                    |
 | **settings**                          | key, value jsonb (vd: `contact_url`, `download_daily_limit`)                                                                                                                                                                                                                                                                                                                           |
 | **content_categories**                | id, scope (`guide\|material\|article\|trend`), name (unique theo scope, không phân biệt hoa thường), sort_order, timestamps. `category_id` ở guides/materials/articles/trend_items trỏ về đây, xóa danh mục thì `set null` (Chưa phân loại)                                                                                                                                            |
 | **guides**                            | id, title, description, thumbnail_file_id, video_kind (`upload\|embed`), video_file_id, video_embed_url, status (`draft\|published\|hidden`), is_pinned, category_id, author_id, published_at, deleted_at, timestamps                                                                                                                                                                  |
@@ -293,6 +301,7 @@ files ──< feedback_submissions
 | Mẫu CapCut     | Tổng cả team · Kênh chờ xác nhận · Danh sách theo creator, xem/xóa mẫu, gỡ kênh · Thêm mẫu hộ thành viên · Cập nhật số liệu cả team có tiến độ                                      |
 | Nhật ký        | Audit log · Log tải (xóa dòng, dọn dòng cũ)                                                                                                                                         |
 | Cài đặt        | Giới hạn tải, lịch quét, quản lý admin                                                                                                                                              |
+| Hệ thống       | Dữ liệu lưu ở đâu · Dung lượng đã dùng/còn lại · Dịch vụ và ngày hết hạn (thêm, sửa, xóa) · Lần sao lưu gần nhất                                                                    |
 | Hồ sơ đăng ký  | Danh sách/tìm kiếm + lọc Tất cả / Chờ duyệt / Đã duyệt / Từ chối · Chi tiết hồ sơ, lịch sử xử lý · Sửa thông tin, duyệt (tạo tài khoản, hiện mật khẩu tạm), từ chối, ghi chú nội bộ |
 | Góp ý          | Danh sách/lọc/tìm kiếm · Chi tiết, tệp đính kèm · Cập nhật trạng thái + ghi chú nội bộ                                                                                              |
 | Biểu mẫu       | Chọn chế độ đang mở · Bật/tắt form · Sửa lời giới thiệu/thông báo · Danh sách nhóm/bộ phận · Trường không bắt buộc                                                                  |

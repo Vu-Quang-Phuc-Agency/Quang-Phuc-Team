@@ -636,6 +636,18 @@ export const settings = pgTable("settings", {
   ...timestamps,
 });
 
+/** Paid or expiring services an admin tracks by hand on /admin/system (docs/01-scope.md §16). */
+export const serviceRecords = pgTable("service_records", {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull(),
+  purpose: text().notNull().default(""),
+  /** Calendar day in Vietnam time. Null = not entered yet. */
+  expiresAt: date({ mode: "string" }),
+  renewUrl: text().notNull().default(""),
+  note: text().notNull().default(""),
+  ...timestamps,
+});
+
 export type UserRole = (typeof userRole.enumValues)[number];
 export type UserStatus = (typeof userStatus.enumValues)[number];
 export type CapcutTemplateStatus = (typeof capcutTemplateStatus.enumValues)[number];

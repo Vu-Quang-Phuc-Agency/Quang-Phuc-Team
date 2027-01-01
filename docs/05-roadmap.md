@@ -204,3 +204,11 @@
 - [x] Danh mục Kiến thức cơ bản · Mẹo hay & xử lý lỗi (xóa 4 danh mục cũ trống)
 - [x] Đăng bài Kiến thức cơ bản từ tài liệu Lark của agency (mẫu CapCut, cách đăng mẫu, chính sách thưởng mẫu thường và mẫu AI, thuật ngữ)
 - [ ] Đợt sau: rà toàn bộ bảng quản trị, đề xuất bộ lọc và thêm/sửa/xóa còn thiếu cho từng bảng, chủ dự án duyệt rồi mới làm
+
+### Sprint 17 — Dữ liệu an toàn và cảnh báo hết hạn (2027-01-02)
+
+- [x] Trang `/admin/system`: nơi lưu, dung lượng, dịch vụ và ngày hết hạn
+- [ ] Chuyển ảnh, tài liệu, video hướng dẫn sang Cloudflare R2
+- [ ] Kiểm tra mỗi ngày, báo trước mốc 30, 7, 1 ngày
+- [ ] Sao lưu hằng tuần về máy của chủ dự án
+- [ ] Tự xóa trend quá 30 ngày (giữ trend được lưu)

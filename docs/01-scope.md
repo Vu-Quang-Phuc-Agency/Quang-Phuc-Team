@@ -353,3 +353,13 @@ Tích hợp thẳng vào Web Quang Phúc Team (mở từ lối tắt Trang chủ
   - Hạn mức tạo ảnh mỗi thành viên / ngày (mặc định `5` ảnh/ngày, admin chỉnh được trong Cài đặt hoặc đặt `0` để mở không giới hạn; riêng admin không bị giới hạn).
   - Ảnh AI lưu trên ổ đĩa VPS (không lưu vào Neon DB) và tự dọn ảnh cũ quá hạn (mặc định `14` ngày, chỉnh được `7/14/30` ngày). Thành viên lưu ảnh trực tiếp vào album điện thoại qua `useSaveFile`.
 - **Cài đặt (`/admin/settings`):** admin nhập/xóa API key (chỉ lưu ở server, không hiển thị lại, không ghi vào audit log), chọn công cụ tạo ảnh và chỉnh hạn mức.
+
+## 16. Bổ sung 2027-01-02 — M13. Hệ thống & dữ liệu (`/admin/system`, chỉ admin)
+
+Lý do: web từng sập vì hết lưu lượng Neon mà không ai biết trước.
+
+- **Dữ liệu lưu ở đâu:** từng loại dữ liệu nằm ở nơi nào, bao nhiêu file, bao nhiêu dung lượng, đã có bản sao chưa.
+- **Dung lượng:** đã dùng và còn lại của database, lưu lượng Neon, ổ đĩa và RAM của VPS.
+- **Dịch vụ và ngày hết hạn:** tên miền và Windows của VPS lấy tự động; VPS và dịch vụ khác do admin nhập tay (thêm, sửa, xóa). Mục chưa nhập ngày hiện cảnh báo.
+- **Mức cảnh báo:** vàng khi còn dưới 30 ngày hoặc đã dùng từ 80%; đỏ khi còn dưới 7 ngày hoặc đã dùng từ 95%.
+- Số nào không lấy được thì ghi rõ "Không lấy được", không đoán.
