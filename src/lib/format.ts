@@ -1,5 +1,5 @@
 /** Display formats — docs/02-design-system.md §8. Always store UTC, display GMT+7. */
-import { differenceInCalendarDays, formatDistanceToNowStrict } from "date-fns";
+import { differenceInCalendarDays, formatDistanceStrict } from "date-fns";
 import { vi } from "date-fns/locale";
 import { formatInTimeZone, fromZonedTime, toZonedTime } from "date-fns-tz";
 import { startOfDay } from "date-fns";
@@ -18,15 +18,18 @@ export const formatDateTime = (date: Date | string) => formatInTimeZone(date, AP
 /** 2026-11-21 — value for <input type="date"> in Vietnam time. */
 export const toDateInputValue = (date: Date | string) => formatInTimeZone(date, APP_TIME_ZONE, "yyyy-MM-dd");
 
-/** "Vừa xong", "5 phút trước", "Hôm qua", or a date for anything older than a week. */
+/**
+ * "Vừa xong", "5 phút trước", "Hôm qua", or a date for anything older than a week.
+ * Changes by the minute: on a page the server draws first, its element needs `suppressHydrationWarning`.
+ */
 export function formatRelative(date: Date | string, now: Date = new Date()): string {
   const d = typeof date === "string" ? new Date(date) : date;
   const seconds = (now.getTime() - d.getTime()) / 1000;
   if (seconds < 60) return "Vừa xong";
-  const days = differenceInCalendarDays(now, d);
+  const days = differenceInCalendarDays(toZonedTime(now, APP_TIME_ZONE), toZonedTime(d, APP_TIME_ZONE));
   if (days === 1) return "Hôm qua";
   if (days > 7) return formatDate(d);
-  return `${formatDistanceToNowStrict(d, { locale: vi })} trước`;
+  return `${formatDistanceStrict(d, now, { locale: vi })} trước`;
 }
 
 const thousands = new Intl.NumberFormat("vi-VN");

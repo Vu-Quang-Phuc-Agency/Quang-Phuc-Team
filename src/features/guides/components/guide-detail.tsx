@@ -73,7 +73,9 @@ export function GuideDetail({ id }: { id: string }) {
             </Badge>
           ) : null}
         </div>
-        <p className="mt-1 text-caption text-muted">Cập nhật {formatRelative(guide.updatedAt)}</p>
+        <p suppressHydrationWarning className="mt-1 text-caption text-muted">
+          Cập nhật {formatRelative(guide.updatedAt)}
+        </p>
       </div>
 
       {guide.videoKind === "upload" && guide.videoFileId ? (

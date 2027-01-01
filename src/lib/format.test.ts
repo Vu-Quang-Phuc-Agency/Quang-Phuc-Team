@@ -28,6 +28,10 @@ describe("format", () => {
     const now = new Date("2026-11-21T10:00:00Z");
     expect(formatRelative(new Date("2026-11-21T09:59:30Z"), now)).toBe("Vừa xong");
     expect(formatRelative(new Date("2026-11-01T10:00:00Z"), now)).toBe("01/11/2026");
+    expect(formatRelative(new Date("2026-11-21T09:28:00Z"), now)).toBe("32 phút trước");
+    // 23:00 on 20/11 and 01:00 on 21/11 in Vietnam, both 20/11 in UTC.
+    expect(formatRelative(new Date("2026-11-20T16:00:00Z"), now)).toBe("Hôm qua");
+    expect(formatRelative(new Date("2026-11-20T18:00:00Z"), now)).toBe("16 giờ trước");
   });
 });
 

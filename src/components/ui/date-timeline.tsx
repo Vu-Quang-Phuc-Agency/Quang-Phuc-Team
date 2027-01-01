@@ -77,6 +77,7 @@ export function DateTimeline<T>({
         <section key={group.key} aria-labelledby={headingId(group.key)} className="flex flex-col gap-2.5">
           <h2
             id={headingId(group.key)}
+            suppressHydrationWarning // "Hôm nay" turns into "Hôm qua" at midnight
             className="sticky top-16 z-20 -mx-1 flex items-baseline gap-2 rounded-sm bg-bg px-1 py-2 text-sm font-semibold text-ink"
           >
             {group.label}

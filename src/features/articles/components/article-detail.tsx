@@ -85,7 +85,7 @@ export function ArticleDetail({ slug }: { slug: string }) {
         </div>
         <h1 className="text-h1 font-bold">{article.title}</h1>
         {article.summary ? <p className="text-base text-body">{article.summary}</p> : null}
-        <p className="text-caption text-muted">
+        <p suppressHydrationWarning className="text-caption text-muted">
           Cập nhật nội dung {formatDate(article.contentUpdatedAt)} · Đăng{" "}
           {formatRelative(article.publishedAt ?? article.createdAt)}
         </p>

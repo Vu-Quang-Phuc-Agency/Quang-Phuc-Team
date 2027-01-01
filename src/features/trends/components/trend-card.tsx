@@ -91,7 +91,9 @@ export const TrendCard = memo(function TrendCard({ trend: t, saving, busy, onDow
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end gap-2 p-2.5 text-white">
         <div className="min-w-0 flex-1 pb-0.5">
           <p className="line-clamp-2 text-sm font-semibold">{t.title || "Không có tiêu đề"}</p>
-          <p className="mt-0.5 truncate text-caption text-white/70">{meta}</p>
+          <p suppressHydrationWarning className="mt-0.5 truncate text-caption text-white/70">
+            {meta}
+          </p>
           {t.note ? <p className="mt-0.5 line-clamp-1 text-caption text-white/80">{t.note}</p> : null}
         </div>
         <div className="pointer-events-auto flex shrink-0 flex-col gap-1.5">

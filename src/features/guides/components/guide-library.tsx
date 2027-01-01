@@ -124,7 +124,9 @@ export function GuideLibrary({ initialQuery = "" }: { initialQuery?: string }) {
                     <Badge variant={row.videoKind === "embed" ? "brand" : "solid"}>
                       {row.videoKind === "embed" ? "Link ngoài" : "Video"}
                     </Badge>
-                    <span className="text-caption text-muted">Cập nhật {formatRelative(row.updatedAt)}</span>
+                    <span suppressHydrationWarning className="text-caption text-muted">
+                      Cập nhật {formatRelative(row.updatedAt)}
+                    </span>
                   </span>
                 </span>
               </Link>
