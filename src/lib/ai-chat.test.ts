@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai-chat";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -107,6 +108,27 @@ describe("generatePromptChatReply", () => {
 
     expect(res.provider).toBe("openrouter");
     expect(res.suggestedPrompt).toBe("minimalist coffee cup on wooden desk, soft daylight");
+  });
+
+  it("asks the next provider straight away when one hangs", async () => {
+    vi.useFakeTimers();
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL) => {
+        const host = new URL(String(input)).host;
+        asked.push(host);
+        if (host !== "api.groq.com") return Response.json({ choices: [{ message: { content: "Chào bạn" } }] });
+        vi.setSystemTime(Date.now() + 25_000); // the request timed out
+        throw new DOMException("timed out", "TimeoutError");
+      }),
+    );
+    const reply = await generatePromptChatReply({
+      messages: [{ role: "user", content: "xin chào" }],
+      keys: { groqApiKey: "g", geminiApiKey: "", openrouterApiKey: "o" },
+    });
+    expect(asked).toEqual(["api.groq.com", "openrouter.ai"]);
+    expect(reply.provider).toBe("openrouter");
   });
 
   it("skips a retired Groq model and hides printed reasoning", async () => {

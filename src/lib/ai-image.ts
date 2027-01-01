@@ -27,7 +27,8 @@ export type GeneratedImageResult = {
   provider: AiImageProvider;
 };
 
-const REQUEST_TIMEOUT_MS = 60_000;
+/** A picture takes two tries at most, and Cloudflare gives up on our own page after 100 s. */
+const REQUEST_TIMEOUT_MS = 45_000;
 const MAX_GENERATED_BYTES = 20 * 1024 * 1024;
 const CF_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 /** Backup: takes only a prompt and always draws a square, so its picture is cropped to the asked shape. */

@@ -22,6 +22,8 @@ export type AiChatReply = {
 };
 
 const REQUEST_TIMEOUT_MS = 25_000;
+/** After a wait this long the next provider is asked, so three stuck ones still end before Cloudflare gives up (100 s). */
+const PROVIDER_PATIENCE_MS = 20_000;
 const MAX_ANSWER_TOKENS = 1_500;
 /** Free tiers count tokens per minute, so a long conversation only sends its newest part. */
 const MAX_CONTEXT_CHARS = 9_000;
@@ -145,15 +147,16 @@ async function callOpenAiCompatible(input: {
   return text ? { ok: true, text } : { ok: false, reason: "empty" };
 }
 
-/** Tries the models in order. A wrong key fails the same way on every model, so it stops at once. */
+/** Tries the models in order. A wrong key or a provider that hangs fails the same way on every model, so it stops. */
 async function firstAnswer<T>(
   models: readonly T[],
   call: (model: T) => Promise<ProviderAttempt>,
 ): Promise<ProviderAttempt> {
   let last: ProviderAttempt = { ok: false, reason: "model" };
+  const started = Date.now();
   for (const model of models) {
     last = await call(model);
-    if (last.ok || last.reason === "key") return last;
+    if (last.ok || last.reason === "key" || Date.now() - started > PROVIDER_PATIENCE_MS) return last;
   }
   return last;
 }
