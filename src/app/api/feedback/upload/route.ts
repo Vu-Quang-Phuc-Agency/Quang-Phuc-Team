@@ -1,14 +1,25 @@
+import { and, gt, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { files } from "@/db/schema";
 import { AppError, ERROR_CODES, fail, ok, type Result } from "@/lib/errors";
 import { getThongtinFormSettings } from "@/lib/form-settings";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
-import { saveUpload } from "@/lib/storage";
+import { detectFile, saveUpload } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 10 * 1024 * 1024;
+/** For everybody without an account together: pictures go to the database, and a full one stops the whole web. */
+const MAX_ANONYMOUS_BYTES_PER_DAY = 50 * 1024 * 1024;
+
+async function anonymousBytesToday(): Promise<number> {
+  const [row] = await db
+    .select({ bytes: sql<number>`coalesce(sum(${files.sizeBytes}), 0)::float8` })
+    .from(files)
+    .where(and(isNull(files.uploadedBy), gt(files.createdAt, new Date(Date.now() - 86_400_000))));
+  return row?.bytes ?? 0;
+}
 
 function json(body: Result<unknown>, status = 200) {
   return Response.json(body, { status });
@@ -35,10 +46,16 @@ export async function POST(request: Request) {
     if (buffer.byteLength === 0) return json(fail("VALIDATION_ERROR", "Tệp đính kèm đang trống."), 400);
     if (buffer.byteLength > MAX_BYTES) return json(fail("VALIDATION_ERROR", "Tệp đính kèm tối đa 10 MB."), 400);
 
-    const saved = await saveUpload(buffer);
-    if (saved.kind === "video") {
+    if (detectFile(buffer)?.kind === "video") {
       return json(fail("VALIDATION_ERROR", "Góp ý chỉ nhận ảnh, PDF hoặc tệp ZIP."), 400);
     }
+    if ((await anonymousBytesToday()) + buffer.byteLength > MAX_ANONYMOUS_BYTES_PER_DAY) {
+      return json(
+        fail("RATE_LIMITED", "Hôm nay web đã nhận đủ tệp đính kèm. Bạn vẫn gửi được góp ý không kèm tệp."),
+        429,
+      );
+    }
+    const saved = await saveUpload(buffer);
 
     const originalName = (file.name || "tep-dinh-kem").slice(0, 200);
     const [row] = await db

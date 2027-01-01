@@ -235,7 +235,8 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 - Link mẫu CapCut: server chỉ mở `https` trên `capcut.com` (kiểm tra lại ở từng lần chuyển hướng), không đăng nhập, không gửi cookie; tối đa 3 yêu cầu cùng lúc cho cả tiến trình. Không đọc được dữ liệu thì báo lỗi, không ghi số 0.
 - `NEON_API_KEY`, `NEON_PROJECT_ID` (không bắt buộc): chỉ dùng ở server để đọc lưu lượng Neon cho `/admin/system`; không trả về client, không ghi log.
 - API nhận trend từ tool (`/api/trends/ingest`): chỉ nhận khóa `TREND_INGEST_TOKEN` (≥ 32 ký tự) qua header `Authorization: Bearer`, so sánh thời gian hằng; không có biến thì route trả 404. Khóa không ghi vào log, audit hay URL.
-- Tệp đính kèm góp ý: upload công khai có rate limit, giới hạn loại/kích thước; chỉ `feedback:manage` đọc lại qua `/api/files/[id]`.
+- Địa chỉ người gửi lấy từ `cf-connecting-ip` (Cloudflare luôn ghi đè), không có mới dùng `x-forwarded-for`.
+- Tệp đính kèm góp ý: upload công khai có rate limit, giới hạn loại/kích thước, và **cả web chỉ nhận 50 MB tệp không đăng nhập mỗi 24 giờ** để người lạ không làm đầy database; chỉ `feedback:manage` đọc lại qua `/api/files/[id]`.
 
 ## 11. Git & quy trình
 
