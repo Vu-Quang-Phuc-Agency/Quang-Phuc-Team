@@ -32,6 +32,10 @@ const nextConfig: NextConfig = {
       "./.git/**/*",
     ],
   },
+  // sharp loads these libraries by itself at run time, so the build cannot see that they are needed.
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/.pnpm/@img+sharp-*/node_modules/@img/sharp-*/lib/*"],
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 604800,

@@ -42,6 +42,14 @@ if (-not $SkipBuild) {
   }
 }
 
+Write-Step "Thu thu vien xu ly anh trong goi"
+# The package only holds what the build traced. Resize one picture with the packaged copy before shipping it.
+Push-Location ".next\standalone"
+try {
+  node -e "require('sharp')({create:{width:8,height:8,channels:3,background:'red'}}).webp().toBuffer().then(()=>process.exit(0),()=>process.exit(1))"
+  if ($LASTEXITCODE -ne 0) { throw "Goi build thieu thu vien sharp, khong gui len VPS." }
+} finally { Pop-Location }
+
 Write-Step "Dong goi"
 $Stage = Join-Path $env:TEMP "qpteam-stage"
 $Zip = Join-Path $env:TEMP "qpteam-app.zip"
