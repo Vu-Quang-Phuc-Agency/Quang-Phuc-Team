@@ -81,3 +81,10 @@ export function can(user: { role?: string | null } | null | undefined, permissio
   if (!user || !isRole(user.role)) return false;
   return ROLE_PERMISSIONS[user.role].has(permission);
 }
+
+const CONTENT_WRITE_PERMISSIONS = ["guide:write", "material:write", "article:write", "trend:approve"] as const;
+
+/** Anyone who edits some kind of content may upload files for it. */
+export function canUploadContent(user: Parameters<typeof can>[0]): boolean {
+  return CONTENT_WRITE_PERMISSIONS.some((permission) => can(user, permission));
+}

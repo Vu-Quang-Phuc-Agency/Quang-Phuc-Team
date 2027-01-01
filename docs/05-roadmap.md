@@ -209,9 +209,9 @@
 
 - [x] Trang `/admin/system`: nơi lưu, dung lượng, dịch vụ và ngày hết hạn
 - [ ] Chuyển ảnh, tài liệu, video hướng dẫn sang Cloudflare R2
-- [ ] Kiểm tra mỗi ngày, báo trước mốc 30, 7, 1 ngày
-- [ ] Sao lưu hằng tuần về máy của chủ dự án
-- [ ] Tự xóa trend quá 30 ngày (giữ trend được lưu)
+- [x] Kiểm tra mỗi ngày, báo trước mốc 30, 7, 1 ngày
+- [x] Sao lưu hằng tuần về máy của chủ dự án (đã thử khôi phục)
+- [x] Dọn trend quá 30 ngày, giữ trend đã ghim hoặc được lưu (tự dọn chờ chủ dự án bật)
 
 ### Sprint 18 — Tốc độ, giao diện điện thoại, Trợ lý AI (2027-01-02)
 

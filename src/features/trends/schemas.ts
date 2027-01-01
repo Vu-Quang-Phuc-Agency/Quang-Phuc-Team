@@ -105,3 +105,5 @@ export const agentFinishSchema = z.object({
     .transform((value) => value.slice(0, 300)),
   created: z.number().int().min(0).max(100_000).nullable().default(null),
 });
+
+export const trendAutoCleanupSchema = z.object({ enabled: z.boolean() });

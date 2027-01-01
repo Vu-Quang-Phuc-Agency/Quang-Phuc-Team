@@ -30,6 +30,8 @@ type Initial = {
 export function GuideEditor({ initial }: { initial?: Initial }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  /** Percent of a large upload; null when none is running. */
+  const [progress, setProgress] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [status, setStatus] = useState<Status>(initial?.status ?? "draft");
   const [pinned, setPinned] = useState(Boolean(initial?.values.isPinned));
@@ -287,7 +289,7 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
               <Button asChild variant="secondary" loading={busy === "video"}>
                 <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
                   <Upload aria-hidden />
-                  Chọn video (MP4/MOV, tối đa 200 MB)
+                  {progress === null ? "Chọn video (MP4/MOV, tối đa 200 MB)" : `Đang tải lên ${progress}%`}
                   <input
                     type="file"
                     accept="video/mp4,video/quicktime"
@@ -295,7 +297,8 @@ export function GuideEditor({ initial }: { initial?: Initial }) {
                     onChange={async (event) => {
                       const file = event.target.files?.[0];
                       if (!file) return;
-                      const uploaded = await run("video", () => uploadFile(file, "video"));
+                      const uploaded = await run("video", () => uploadFile(file, "video", setProgress));
+                      setProgress(null);
                       if (uploaded) {
                         setValue("videoFileId", uploaded.id);
                         setNames((n) => ({ ...n, video: uploaded.originalName }));

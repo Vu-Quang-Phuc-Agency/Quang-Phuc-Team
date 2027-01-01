@@ -45,6 +45,8 @@ type Initial = {
 export function ArticleEditor({ initial }: { initial?: Initial }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  /** Percent of a large upload; null when none is running. */
+  const [progress, setProgress] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [status, setStatus] = useState<Status>(initial?.status ?? "draft");
   const [pinned, setPinned] = useState(Boolean(initial?.values.isPinned));
@@ -337,7 +339,7 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
           <Button asChild variant="secondary" size="sm" loading={busy === "attachment"}>
             <label className="cursor-pointer focus-within:ring-4 focus-within:ring-brand/30">
               <FilePlus2 aria-hidden />
-              Thêm tệp
+              {progress === null ? "Thêm tệp" : `Đang tải lên ${progress}%`}
               <input
                 type="file"
                 className="sr-only"
@@ -349,7 +351,8 @@ export function ArticleEditor({ initial }: { initial?: Initial }) {
                     : file.type.startsWith("video/")
                       ? "video"
                       : "document";
-                  const uploaded = await run("attachment", () => uploadFile(file, purpose));
+                  const uploaded = await run("attachment", () => uploadFile(file, purpose, setProgress));
+                  setProgress(null);
                   if (uploaded) {
                     attachments.append({ fileId: uploaded.id, name: uploaded.originalName });
                     setAttachmentMeta((meta) => ({

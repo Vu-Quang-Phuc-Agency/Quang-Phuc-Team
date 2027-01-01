@@ -68,6 +68,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   "material.unpinned": "Bỏ ghim tư liệu",
   "material.category_changed": "Đổi danh mục tư liệu",
   "trend.updated": "Sửa trend",
+  "trend.purged": "Dọn trend cũ",
+  "trend.auto_cleanup": "Bật hoặc tắt tự dọn trend",
   "announcement.sent": "Gửi thông báo cho team",
   "template.added_by_admin": "Thêm mẫu CapCut hộ thành viên",
   "download.deleted": "Xóa nhật ký tải",

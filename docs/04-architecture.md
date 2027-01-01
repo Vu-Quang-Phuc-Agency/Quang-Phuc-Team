@@ -160,7 +160,7 @@ Nguyên tắc:
 - **Báo lỗi** (`content_reports`): member gửi từ trang chi tiết (`target_type`, `target_id`, `target_href` snapshot); admin đánh dấu `resolved` kèm ghi chú. Không gửi thông báo đẩy trong MVP.
 - **Tìm kiếm**: một Server Action tìm song song 2 bảng nội dung (`guides`, `articles`) và trả nhóm kết quả cho ô tìm kiếm toàn cục.
 - **Quyền tệp** (`/api/files/[id]`): mở rộng cho thumbnail/video guide đã đăng, ảnh processed của material đã đăng, cover/attachment của article đã đăng; `?download=1` trả `Content-Disposition: attachment` với tên gốc.
-- **Upload**: route `/api/upload` cho phép người có một trong các quyền `guide:write`, `material:write`, `article:write`; purpose vẫn là `image | video | document` (avatar giữ riêng).
+- **Upload**: route `/api/upload` cho phép người có một trong các quyền `guide:write`, `material:write`, `article:write`; purpose vẫn là `image | video | document` (avatar giữ riêng). Tệp trên 25 MB gửi từng phần qua `/api/upload/part`, cùng quyền.
 
 ### 3.6 Cổng thông tin công khai `/thongtin`
 
@@ -200,6 +200,9 @@ Không còn bảng `video_tasks`, route `/tasks`, `/admin/tasks`, quyền `task:
 - Quyền `system:settings`. Code ở `src/features/system/`, không thêm thư viện.
 - **Tên miền:** đọc RDAP công khai của Verisign. **Windows:** `GracePeriodRemaining` qua PowerShell (chỉ khi chạy trên Windows). **Ổ đĩa/RAM:** `fs.statfs` và `os`. **Database:** `pg_database_size`. **Lưu lượng Neon:** API Neon (`data_transfer_bytes`) khi có `NEON_API_KEY` và `NEON_PROJECT_ID`.
 - Kết quả từ nguồn ngoài giữ trong bộ nhớ 6 giờ (Neon 15 phút). Nguồn nào lỗi thì riêng mục đó hiện "Không lấy được", trang vẫn chạy.
+- **Việc chạy mỗi ngày:** `src/instrumentation.ts` hẹn giờ 8:00 (giờ Việt Nam), gọi `POST /api/cron/daily` trên chính máy chủ bằng mã ngẫu nhiên tạo lúc khởi động (`src/lib/daily-timer.ts`); người ngoài gọi nhận 404. Mỗi ngày chỉ chạy một lần (`settings.system_daily_day`), kể cả khi web khởi động lại. Cảnh báo đã gửi lưu ở `settings.system_alerts_sent`.
+- **Dọn trend:** `src/features/trends/cleanup.ts`, chạy theo `settings.trend_auto_cleanup`. Nguồn TikTok chỉ lấy video trong 7 ngày nên trend đã xóa không bị thêm lại.
+- **Sao lưu:** `scripts/backup/weekly.ts` chạy trên máy chủ dự án. Không tải lại ảnh đã có, vì mỗi lần tải cả database tốn khoảng 0,8 GB trong 5 GB lưu lượng Neon mỗi tháng.
 - Dịch vụ nhập tay lưu ở `service_records`. Lần sao lưu gần nhất lưu ở `settings.backup_status` (`{ at, databaseBytes, fileCount, ok, message }`).
 
 ## 4. Database (bản v1)

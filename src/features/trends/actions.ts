@@ -4,6 +4,7 @@ import { z } from "zod";
 import { action } from "@/lib/action";
 import { listCategories } from "@/lib/categories-server";
 import { getCapcutScanState, requestCapcutScan } from "./capcut-agent";
+import { getTrendCleanup, purgeOldTrends, setTrendAutoCleanup } from "./cleanup";
 import {
   addManualTrend,
   deleteTrend,
@@ -24,6 +25,7 @@ import {
   savedTrendSchema,
   trendPinSchema,
   emptySchema,
+  trendAutoCleanupSchema,
   trendStatusSchema,
   trendUpdateSchema,
 } from "./schemas";
@@ -72,6 +74,24 @@ export const deleteTrendAction = action({
   schema: deleteTrendSchema,
   permission: "trend:approve",
   handler: (input, { user }) => deleteTrend(user, input.id),
+});
+
+export const getTrendCleanupAction = action({
+  schema: emptySchema,
+  permission: "trend:approve",
+  handler: () => getTrendCleanup(),
+});
+
+export const purgeOldTrendsAction = action({
+  schema: emptySchema,
+  permission: "trend:approve",
+  handler: (_input, { user }) => purgeOldTrends(user),
+});
+
+export const setTrendAutoCleanupAction = action({
+  schema: trendAutoCleanupSchema,
+  permission: "trend:approve",
+  handler: ({ enabled }, { user }) => setTrendAutoCleanup(user, enabled),
 });
 
 export const listTrendFeedAction = action({

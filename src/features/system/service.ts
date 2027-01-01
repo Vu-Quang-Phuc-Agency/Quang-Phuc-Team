@@ -4,7 +4,7 @@ import { readdir, stat, statfs } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, like, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { files, serviceRecords, settings } from "@/db/schema";
@@ -115,28 +115,12 @@ async function folderUsage(folder: string): Promise<{ count: number; bytes: numb
   return { count: sizes.length, bytes: sizes.reduce((sum, size) => sum + size, 0) };
 }
 
-async function readUploads() {
-  // A literal, not a bound parameter: GROUP BY must see the very same expression.
-  const inDatabase = sql<boolean>`${files.storageKey} like 'db/%'`;
-  const rows = await db
-    .select({
-      kind: files.kind,
-      inDatabase,
-      count: sql<number>`count(*)::int`,
-      bytes: sql<number>`coalesce(sum(${files.sizeBytes}), 0)::float8`,
-    })
+async function readDatabaseImages(): Promise<{ count: number; bytes: number }> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int`, bytes: sql<number>`coalesce(sum(${files.sizeBytes}), 0)::float8` })
     .from(files)
-    .groupBy(files.kind, inDatabase);
-  const pick = (kind: (typeof rows)[number]["kind"], stored: boolean) => {
-    const row = rows.find((item) => item.kind === kind && item.inDatabase === stored);
-    return { count: row?.count ?? 0, bytes: row?.bytes ?? 0 };
-  };
-  return {
-    imagesInDb: pick("image", true),
-    imagesOnDisk: pick("image", false),
-    video: pick("video", false),
-    document: pick("document", false),
-  };
+    .where(like(files.storageKey, "db/%"));
+  return { count: row?.count ?? 0, bytes: row?.bytes ?? 0 };
 }
 
 async function readDatabaseBytes(): Promise<number> {
@@ -179,21 +163,40 @@ function expiryStatus(daysLeft: number | null, missing: string): string {
 
 export async function getSystemOverview() {
   const domain = new URL(env.BETTER_AUTH_URL).hostname;
-  const [uploads, databaseBytes, trend, aiImages, disk, transfer, registry, windows, backup, records, ai, instagram] =
-    await Promise.all([
-      readUploads(),
-      readDatabaseBytes(),
-      folderUsage("trend"),
-      folderUsage("ai-images"),
-      statfs(STORAGE_ROOT).catch(() => null),
-      readNeonTransfer(),
-      domain.endsWith(".com") ? readDomain(domain) : Promise.resolve(null),
-      readWindowsExpiry(),
-      readBackup(),
-      db.select().from(serviceRecords).orderBy(asc(serviceRecords.expiresAt), asc(serviceRecords.name)),
-      getAiSettings(),
-      getInstagramSessionId(),
-    ]);
+  const [
+    images,
+    databaseBytes,
+    diskImages,
+    video,
+    documents,
+    trend,
+    aiImages,
+    disk,
+    transfer,
+    registry,
+    windows,
+    backup,
+    records,
+    ai,
+    instagram,
+  ] = await Promise.all([
+    readDatabaseImages(),
+    readDatabaseBytes(),
+    // Counted on the disk itself: an old record whose file is gone must not look like stored data.
+    folderUsage("image"),
+    folderUsage("video"),
+    folderUsage("document"),
+    folderUsage("trend"),
+    folderUsage("ai-images"),
+    statfs(STORAGE_ROOT).catch(() => null),
+    readNeonTransfer(),
+    domain.endsWith(".com") ? readDomain(domain) : Promise.resolve(null),
+    readWindowsExpiry(),
+    readBackup(),
+    db.select().from(serviceRecords).orderBy(asc(serviceRecords.expiresAt), asc(serviceRecords.name)),
+    getAiSettings(),
+    getInstagramSessionId(),
+  ]);
 
   const today = dayKeyInVietnam(new Date());
   const copied = backupState(backup, Date.now());
@@ -202,13 +205,13 @@ export async function getSystemOverview() {
       label: "Chữ, thành viên, cài đặt",
       place: "Neon (database)",
       count: null,
-      bytes: Math.max(0, databaseBytes - uploads.imagesInDb.bytes),
+      bytes: Math.max(0, databaseBytes - images.bytes),
       backup: copied,
     },
-    { label: "Ảnh kho tư liệu, bài viết, đại diện", place: "Neon (database)", ...uploads.imagesInDb, backup: copied },
-    { label: "Ảnh lưu ngoài database", place: "Ổ đĩa VPS", ...uploads.imagesOnDisk, backup: copied },
-    { label: "Video hướng dẫn, bài viết", place: "Ổ đĩa VPS", ...uploads.video, backup: copied },
-    { label: "Tài liệu", place: "Ổ đĩa VPS", ...uploads.document, backup: copied },
+    { label: "Ảnh kho tư liệu, bài viết, đại diện", place: "Neon (database)", ...images, backup: copied },
+    { label: "Ảnh lưu ngoài database", place: "Ổ đĩa VPS", ...diskImages, backup: copied },
+    { label: "Video hướng dẫn, bài viết", place: "Ổ đĩa VPS", ...video, backup: copied },
+    { label: "Tài liệu", place: "Ổ đĩa VPS", ...documents, backup: copied },
     { label: "Video trend", place: "Ổ đĩa VPS", ...trend, backup: "skip" },
     { label: "Ảnh AI", place: "Ổ đĩa VPS", ...aiImages, backup: "skip" },
   ];

@@ -211,6 +211,7 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 | Tài liệu | pdf, zip, ttf, otf | 50 MB                           |
 
 - Kiểm tra cả đuôi file **và** nội dung thật (magic bytes).
+- Tệp trên 25 MB tự chia phần: trình duyệt gửi từng phần 25 MB tới `/api/upload/part` (mất mạng thì gửi lại phần đó, tối đa 3 lần), rồi `/api/upload` ghép lại và kiểm tra như thường. Lý do: Cloudflare Free chặn mỗi lần gửi trên 100 MB. Phần gửi dở nằm ở `storage/tmp/upload`, quá 24 giờ thì tự xóa.
 - Tên file lưu: `<loai>/<yyyy>/<mm>/<uuid>.<ext>`. Không giữ tên gốc trong đường dẫn.
 - Mọi file đi qua `lib/storage` → đổi local ↔ R2 chỉ bằng biến `STORAGE_DRIVER`.
 - Danh sách không tải ảnh gốc: dùng `fileImageUrl(id, 160 | 480 | 1080)` trong `lib/image-url.ts` (04-architecture mục 6).

@@ -5,13 +5,14 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
 import { AppError } from "@/lib/errors";
+import { MAX_VIDEO_BYTES } from "@/lib/upload-limits";
 
 /** 🔒 Upload rules (docs/03-conventions.md §9). Checked by file content, not by file name. */
 export type UploadKind = "image" | "video" | "document";
 
 const LIMITS: Record<UploadKind, number> = {
   image: 30 * 1024 * 1024,
-  video: 200 * 1024 * 1024,
+  video: MAX_VIDEO_BYTES,
   document: 50 * 1024 * 1024,
 };
 

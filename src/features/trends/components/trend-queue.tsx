@@ -48,6 +48,7 @@ import { addTrendSchema, TREND_TYPES } from "../schemas";
 import type { z } from "zod";
 import { CAPCUT_APP_SOURCE } from "../schemas";
 import type { CapcutScanState } from "../capcut-agent";
+import { TrendCleanupCard } from "./trend-cleanup-card";
 import { TrendEditSheet, type EditableTrend } from "./trend-edit-sheet";
 import { useTrendCategories } from "./use-trend-categories";
 
@@ -407,6 +408,8 @@ export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode })
           </ul>
         )}
       </Card>
+
+      <TrendCleanupCard />
 
       <TrendEditSheet trend={editing} onClose={() => setEditing(null)} />
 

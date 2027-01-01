@@ -14,6 +14,8 @@
     "e2e": "playwright test",
     "e2e:seed": "tsx --conditions=react-server --env-file=.env scripts/e2e-seed.ts",
     "e2e:clean": "tsx --conditions=react-server --env-file=.env scripts/e2e-clean.ts",
+    "backup": "tsx --env-file=.env scripts/backup/weekly.ts",
+    "backup:restore-images": "tsx --env-file=.env scripts/backup/restore-images.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",

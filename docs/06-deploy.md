@@ -49,6 +49,25 @@ Script không chạy migration. Có migration mới thì chạy `pnpm db:migrate
 - **Không bấm "Install" (cài lại hệ điều hành)** trong trang vpssieutoc: việc này xóa sạch VPS, kể cả file upload.
 - VPS đang chạy **Windows Server 2025 Standard Evaluation** (bản dùng thử, còn 175 ngày tính từ 2026-12-20, tức khoảng **2027-06-13**). Hết hạn, Windows tự tắt máy mỗi giờ → web sập. Cần đổi sang bản có bản quyền trước ngày đó.
 
+### 0.4 Sao lưu và khôi phục
+
+Bản sao nằm trên máy của chủ dự án, ở `D:\qpteam-backup` (đổi chỗ bằng biến `BACKUP_DIR`). Có thông tin cá nhân của thành viên, không đưa lên mạng.
+
+| Thư mục            | Nội dung                                     |
+| ------------------ | -------------------------------------------- |
+| `db\neon-*.dump`   | Bản đầy đủ, cả ảnh (chụp tay)                |
+| `db\weekly-*.dump` | Chữ, thành viên, cài đặt; giữ 4 bản gần nhất |
+| `blobs\`           | Ảnh lưu trong database, mỗi ảnh một file     |
+| `files\`           | Video, tài liệu trên VPS                     |
+| `logs\`            | Nhật ký mỗi lần chạy                         |
+
+- Chạy tay: `pnpm backup`. Lịch tự chạy (Chủ nhật 10:00, tắt máy thì chạy bù khi mở lại): `powershell -ExecutionPolicy Bypass -File scripts/backup/install-schedule.ps1`.
+- Kết quả lần gần nhất hiện ở `/admin/system`.
+- Khôi phục vào một database **trống**:
+  1. `pg_restore --no-owner --no-privileges -d "<DB_URL mới>" D:\qpteam-backup\db\weekly-<ngày>.dump`
+  2. `$env:RESTORE_DB_URL="<DB_URL mới>"; pnpm backup:restore-images`
+  3. Chép `files\` vào `C:\qpteam\storage` trên VPS.
+
 ## 1. Kiến trúc khi deploy
 
 | Thành phần                         | Dịch vụ (free)                        | Ghi chú                                      |

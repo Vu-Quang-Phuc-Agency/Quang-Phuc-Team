@@ -364,3 +364,6 @@ Lý do: web từng sập vì hết lưu lượng Neon mà không ai biết trư�
 - **Dịch vụ và ngày hết hạn:** tên miền và Windows của VPS lấy tự động; VPS và dịch vụ khác do admin nhập tay (thêm, sửa, xóa). Mục chưa nhập ngày hiện cảnh báo.
 - **Mức cảnh báo:** vàng khi còn dưới 30 ngày hoặc đã dùng từ 80%; đỏ khi còn dưới 7 ngày hoặc đã dùng từ 95%.
 - Số nào không lấy được thì ghi rõ "Không lấy được", không đoán.
+- **Báo trước (mỗi ngày 8:00):** web tự kiểm tra, có mục sắp hết hạn (mốc 30, 7, 1 ngày và khi đã hết hạn), sắp đầy, tên miền bị khóa hoặc bản sao quá 14 ngày thì báo vào chuông của admin và gửi email (khi đã cấu hình email). Mỗi mốc chỉ báo một lần.
+- **Sao lưu hằng tuần:** máy của chủ dự án tự chép về `D:\qpteam-backup`: chữ và cài đặt (giữ 4 bản gần nhất), ảnh và file mới. Web xóa thì bản sao vẫn còn.
+- **Dọn trend cũ (`/admin/trends`, quyền `trend:approve`):** trend quá 30 ngày bị xóa cả video lẫn dữ liệu; giữ trend đã ghim hoặc có thành viên lưu. Admin xem số lượng trước, bấm dọn tay hoặc bật tự dọn mỗi ngày (mặc định **tắt**).

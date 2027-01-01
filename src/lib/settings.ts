@@ -41,6 +41,10 @@ export const SETTING_KEYS = {
   aiImageRetentionDays: "ai_image_retention_days",
   /** Written by the backup job, read on /admin/system. */
   backupStatus: "backup_status",
+  /** Vietnam day ("YYYY-MM-DD") of the last daily job, and the alerts already sent. */
+  systemDailyDay: "system_daily_day",
+  systemAlertsSent: "system_alerts_sent",
+  trendAutoCleanup: "trend_auto_cleanup",
 } as const;
 
 const STRING_DEFAULTS = {
@@ -79,6 +83,7 @@ const STRING_DEFAULTS = {
 const BOOLEAN_DEFAULTS = {
   [SETTING_KEYS.mailEnabled]: false,
   [SETTING_KEYS.mailSecure]: false,
+  [SETTING_KEYS.trendAutoCleanup]: false,
 } as const;
 
 export const DEFAULT_TEAM_SETTINGS = {
@@ -173,6 +178,11 @@ const readMailSettings = unstable_cache(
 
 export async function getStringSetting(key: StringSettingKey): Promise<string> {
   return readStringSetting(key);
+}
+
+/** Uncached: decides whether data gets deleted, so a stale answer is not acceptable. */
+export async function getTrendAutoCleanup(): Promise<boolean> {
+  return readBooleanValue(SETTING_KEYS.trendAutoCleanup);
 }
 
 export async function setStringSetting(key: StringSettingKey, value: string) {
