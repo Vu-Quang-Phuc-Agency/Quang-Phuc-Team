@@ -2,8 +2,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import type { AiAspectRatio } from "@/db/schema";
 import { AppError } from "@/lib/errors";
+import { GEMINI_INTERACTIONS_URL, geminiHeaders, interactionImage } from "@/lib/gemini-interactions";
 import type { AiImageProvider } from "@/lib/settings";
 import { detectFile, storagePath } from "@/lib/storage";
 
@@ -27,9 +29,14 @@ export type GeneratedImageResult = {
 
 const REQUEST_TIMEOUT_MS = 60_000;
 const MAX_GENERATED_BYTES = 20 * 1024 * 1024;
+const CF_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+/** Backup: takes only a prompt and always draws a square, so its picture is cropped to the asked shape. */
+const CF_BACKUP_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+/** Cloudflare accepts reference pictures strictly smaller than 512 × 512. */
+const CF_REFERENCE_MAX = 504;
 const GEMINI_IMAGE_MODELS = ["gemini-nano-banana-2.1", "gemini-3.1-flash-image"] as const;
 
-/** Multiples of 8 tuned for Cloudflare FLUX.1 [schnell] speed and crisp 9:16 CapCut backgrounds. */
+/** About one megapixel each: FLUX.2 [klein] bills by the megapixel, so this keeps ~90 free images a day. */
 export const FLUX_DIMENSIONS: Record<AiAspectRatio, { width: number; height: number }> = {
   "9:16": { width: 768, height: 1344 },
   "1:1": { width: 1024, height: 1024 },
@@ -47,11 +54,87 @@ function validateImageBytes(bytes: Uint8Array): { bytes: Uint8Array; mime: strin
   return { bytes, mime: detected.mime, ext: detected.ext };
 }
 
-async function generateWithCloudflare(
-  prompt: string,
-  aspectRatio: AiAspectRatio,
+type CfFailure = { kind: "key" | "account" | "quota" | "blocked" | "other" | "network"; detail: string };
+type CfAttempt = { ok: true; bytes: Uint8Array } | ({ ok: false } & CfFailure);
+
+/** Cloudflare explains errors in the body: { errors: [{ code, message }] }. */
+async function cfFailure(response: Response): Promise<CfFailure> {
+  const body = (await response.text().catch(() => "")).slice(0, 600);
+  const detail = `HTTP ${response.status} ${body}`;
+  if (response.status === 429 || /daily free allocation|neurons/i.test(body)) return { kind: "quota", detail };
+  if (/nsfw|safety|flagged/i.test(body)) return { kind: "blocked", detail };
+  if (response.status === 401 || response.status === 403) return { kind: "key", detail };
+  if (/could not route|object identifier is invalid/i.test(body)) return { kind: "account", detail };
+  return { kind: "other", detail };
+}
+
+const CF_ERROR: Record<
+  CfFailure["kind"],
+  { code: "RATE_LIMITED" | "VALIDATION_ERROR" | "UPSTREAM_ERROR"; message: string }
+> = {
+  key: {
+    code: "UPSTREAM_ERROR",
+    message: "Cloudflare không nhận API Token. Admin hãy tạo lại token có quyền Workers AI rồi dán vào Cài đặt.",
+  },
+  account: {
+    code: "UPSTREAM_ERROR",
+    message: "Account ID Cloudflare không đúng. Admin hãy chép lại Account ID trong trang Workers AI.",
+  },
+  quota: {
+    code: "RATE_LIMITED",
+    message: "Đã hết lượt tạo ảnh miễn phí của hôm nay. Lượt mới mở lại lúc 07:00 sáng.",
+  },
+  blocked: {
+    code: "VALIDATION_ERROR",
+    message: "Mô tả ảnh bị bộ lọc nội dung chặn. Hãy đổi cách mô tả rồi thử lại.",
+  },
+  other: { code: "UPSTREAM_ERROR", message: "Cloudflare chưa tạo được ảnh này. Hãy thử lại sau ít phút." },
+  network: { code: "UPSTREAM_ERROR", message: "Không kết nối được máy chủ tạo ảnh. Hãy thử lại sau ít phút." },
+};
+
+async function runCloudflare(
+  model: string,
   accountId: string,
   apiToken: string,
+  body: { form: FormData } | { json: unknown },
+): Promise<CfAttempt> {
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`,
+      {
+        method: "POST",
+        // fetch writes the multipart boundary itself, so no Content-Type is set for forms.
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          ...("json" in body ? { "Content-Type": "application/json" } : {}),
+        },
+        body: "json" in body ? JSON.stringify(body.json) : body.form,
+        cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      },
+    );
+  } catch {
+    return { ok: false, kind: "network", detail: "no answer" };
+  }
+  if (!response.ok) return { ok: false, ...(await cfFailure(response)) };
+
+  if ((response.headers.get("content-type") ?? "").toLowerCase().startsWith("image/")) {
+    return { ok: true, bytes: new Uint8Array(await response.arrayBuffer()) };
+  }
+  const json = (await response.json().catch(() => null)) as { result?: { image?: string }; image?: string } | null;
+  const base64 = (json?.result?.image ?? json?.image ?? "").replace(/^data:[^,]*,/, "").trim();
+  return base64
+    ? { ok: true, bytes: new Uint8Array(Buffer.from(base64, "base64")) }
+    : { ok: false, kind: "other", detail: "no image in answer" };
+}
+
+async function generateWithCloudflare(
+  prompt: string,
+  size: { width: number; height: number },
+  accountId: string,
+  apiToken: string,
+  referenceImage?: ReferenceImageInput,
 ): Promise<GeneratedImageResult> {
   if (!accountId || !apiToken) {
     throw new AppError(
@@ -60,55 +143,39 @@ async function generateWithCloudflare(
     );
   }
 
-  const { width, height } = FLUX_DIMENSIONS[aspectRatio];
-  let response: Response;
-  try {
-    response = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ prompt, steps: 4, width, height }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      },
-    );
-  } catch {
-    throw new AppError("UPSTREAM_ERROR", "Không kết nối được Cloudflare Workers AI. Hãy thử lại sau.");
+  const form = new FormData();
+  form.set("prompt", prompt);
+  form.set("width", String(size.width));
+  form.set("height", String(size.height));
+  if (referenceImage) {
+    const small = await sharp(Buffer.from(referenceImage.base64, "base64"))
+      .rotate()
+      .resize({ width: CF_REFERENCE_MAX, height: CF_REFERENCE_MAX, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 90 })
+      .toBuffer()
+      .catch(() => {
+        throw new AppError("VALIDATION_ERROR", "Không đọc được ảnh mẫu. Hãy chọn ảnh JPG, PNG hoặc WebP khác.");
+      });
+    form.set("input_image_0", new Blob([new Uint8Array(small)], { type: "image/jpeg" }), "reference.jpg");
   }
 
-  if (response.status === 429) {
-    throw new AppError(
-      "RATE_LIMITED",
-      "Cloudflare AI đã hết hạn mức miễn phí hôm nay (tự reset lúc 07:00 sáng). Hãy thử lại sau.",
-    );
-  }
-  if (!response.ok) {
-    throw new AppError(
-      "UPSTREAM_ERROR",
-      "Cloudflare Workers AI trả lỗi. Admin hãy kiểm tra lại Account ID và API Token.",
-    );
-  }
+  const main = await runCloudflare(CF_MODEL, accountId, apiToken, { form });
+  if (main.ok) return { ...validateImageBytes(main.bytes), provider: "cloudflare" };
+  console.warn("[ai-image] main model failed", main.kind, main.detail.slice(0, 200));
 
-  const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
-  if (contentType.startsWith("image/")) {
-    const raw = new Uint8Array(await response.arrayBuffer());
-    return { ...validateImageBytes(raw), provider: "cloudflare" };
+  // The backup cannot use a reference picture, and would fail the same way on a key or quota problem.
+  if (!referenceImage && (main.kind === "other" || main.kind === "network")) {
+    const backup = await runCloudflare(CF_BACKUP_MODEL, accountId, apiToken, { json: { prompt, steps: 4 } });
+    if (backup.ok) {
+      const square = validateImageBytes(backup.bytes);
+      const cropped = await sharp(square.bytes)
+        .resize({ width: size.width, height: size.height, fit: "cover", withoutEnlargement: false })
+        .jpeg({ quality: 90 })
+        .toBuffer();
+      return { bytes: new Uint8Array(cropped), mime: "image/jpeg", ext: "jpg", provider: "cloudflare" };
+    }
   }
-
-  const json = (await response.json().catch(() => null)) as {
-    success?: boolean;
-    result?: { image?: string };
-  } | null;
-  const base64 = json?.result?.image?.trim();
-  if (!base64) {
-    throw new AppError("UPSTREAM_ERROR", "Cloudflare Workers AI không trả về dữ liệu ảnh.");
-  }
-  const bytes = new Uint8Array(Buffer.from(base64, "base64"));
-  return { ...validateImageBytes(bytes), provider: "cloudflare" };
+  throw new AppError(CF_ERROR[main.kind].code, CF_ERROR[main.kind].message);
 }
 
 async function generateWithGemini(
@@ -137,16 +204,13 @@ async function generateWithGemini(
   for (const model of GEMINI_IMAGE_MODELS) {
     let response: Response;
     try {
-      response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      response = await fetch(GEMINI_INTERACTIONS_URL, {
         method: "POST",
-        headers: {
-          "x-goog-api-key": apiKey,
-          "Content-Type": "application/json",
-          "Api-Revision": "2026-05-20",
-        },
+        headers: geminiHeaders(apiKey),
         body: JSON.stringify({
           model,
           input: inputParts,
+          store: false,
           response_format: {
             type: "image",
             aspect_ratio: aspectRatio,
@@ -164,16 +228,16 @@ async function generateWithGemini(
       sawRateLimit = true;
       continue;
     }
-    if (!response.ok) continue;
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      if (response.status === 401 || response.status === 403 || /API_KEY_INVALID|API key not valid/i.test(body)) {
+        throw new AppError("UPSTREAM_ERROR", "Khóa Gemini không đúng. Admin hãy dán lại khóa trong Cài đặt.");
+      }
+      console.warn("[ai-image] gemini model failed", model, response.status, body.slice(0, 200));
+      continue;
+    }
 
-    const json = (await response.json().catch(() => null)) as {
-      output_image?: { data?: string };
-      outputs?: Array<{ type?: string; data?: string }>;
-    } | null;
-    const base64 =
-      json?.output_image?.data?.trim() ||
-      (json?.outputs ?? []).find((o) => o?.type === "image" && typeof o.data === "string")?.data?.trim();
-
+    const base64 = interactionImage(await response.json().catch(() => null));
     if (base64) {
       const bytes = new Uint8Array(Buffer.from(base64, "base64"));
       return { ...validateImageBytes(bytes), provider: "gemini" };
@@ -207,10 +271,29 @@ export async function generateAiImage(params: {
   }
   return generateWithCloudflare(
     params.prompt,
-    params.aspectRatio,
+    FLUX_DIMENSIONS[params.aspectRatio],
     params.config.cfAccountId.trim(),
     params.config.cfApiToken.trim(),
+    params.referenceImage,
   );
+}
+
+/** Draws one small picture for free, so a green tick means members can create images right away. */
+export async function checkCloudflareImage(config: AiImageConfig): Promise<{ ok: boolean; message: string }> {
+  if (!config.cfAccountId.trim() || !config.cfApiToken.trim()) {
+    return { ok: false, message: "Chưa đủ Account ID và API Token." };
+  }
+  try {
+    await generateWithCloudflare(
+      "a small blue paper boat on calm water, soft daylight",
+      { width: 512, height: 512 },
+      config.cfAccountId.trim(),
+      config.cfApiToken.trim(),
+    );
+    return { ok: true, message: "Chạy tốt, đã vẽ thử được 1 ảnh." };
+  } catch (error) {
+    return { ok: false, message: error instanceof AppError ? error.message : "Không kiểm tra được. Hãy thử lại." };
+  }
 }
 
 /**

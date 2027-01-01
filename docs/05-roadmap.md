@@ -212,3 +212,12 @@
 - [ ] Kiểm tra mỗi ngày, báo trước mốc 30, 7, 1 ngày
 - [ ] Sao lưu hằng tuần về máy của chủ dự án
 - [ ] Tự xóa trend quá 30 ngày (giữ trend được lưu)
+
+### Sprint 18 — Tốc độ, giao diện điện thoại, Trợ lý AI (2027-01-02)
+
+- [x] Ảnh nhỏ tự tạo cho danh sách; trang nạp sẵn dữ liệu; danh sách dài hiện dần
+- [x] Design system v8: thanh tab gắn đáy, chip lọc 1 hàng, khung chờ từng trang, bỏ hiệu ứng mờ
+- [x] Realtime trong bộ nhớ, không tốn kết nối database
+- [x] Trợ lý AI: model còn hoạt động, ảnh 9:16, nút kiểm tra khóa trong Cài đặt
+- [x] Deploy trao bản mới nhanh, tự quay lại bản cũ khi lỗi
+- [ ] Thử Trợ lý AI bằng khóa thật (chờ chủ dự án điền khóa)

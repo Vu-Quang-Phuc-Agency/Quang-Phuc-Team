@@ -4,6 +4,7 @@ import { isAccountActive } from "@/lib/account";
 import { AppError, ERROR_CODES } from "@/lib/errors";
 import { can } from "@/lib/permissions";
 import { getSession } from "@/lib/session";
+import { getTemporaryVariant } from "@/lib/image-variants";
 import { openStored } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -35,10 +36,20 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 
   try {
     const file = await getGenerationFileForUser(session.user, id);
+    const params = new URL(request.url).searchParams;
+    if (params.get("w") === "480") {
+      return new Response(await getTemporaryVariant(file.id, file.storageKey), {
+        headers: {
+          "Content-Type": "image/webp",
+          "Cache-Control": "private, max-age=604800",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
     const opened = await openStored(file.storageKey, null);
     if (opened.status === 416) return jsonError("NOT_FOUND");
 
-    const download = new URL(request.url).searchParams.get("download") === "1";
+    const download = params.get("download") === "1";
     const headers: Record<string, string> = {
       "Content-Type": file.mime,
       "Content-Length": String(opened.size),

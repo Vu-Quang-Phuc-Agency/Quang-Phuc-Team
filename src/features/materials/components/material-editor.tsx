@@ -18,6 +18,7 @@ import {
   updateMaterialAction,
 } from "../actions";
 import { categoryLabel } from "@/lib/categories";
+import { fileImageUrl } from "@/lib/image-url";
 import { MATERIAL_STATUS_LABEL, materialUpdateSchema } from "../schemas";
 import { CategoryPicker, useMaterialCategories } from "./category-picker";
 
@@ -175,7 +176,7 @@ export function MaterialEditor({
           {material.processedFileId ? (
             // eslint-disable-next-line @next/next/no-img-element -- our own file route
             <img
-              src={`/api/files/${material.processedFileId}`}
+              src={fileImageUrl(material.processedFileId, 1080)}
               alt={title || "Ảnh tư liệu"}
               className="block max-h-56 w-auto max-w-full object-contain"
             />

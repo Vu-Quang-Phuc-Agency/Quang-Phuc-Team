@@ -37,7 +37,9 @@ Từ máy Windows có code, tại thư mục dự án:
 powershell -ExecutionPolicy Bypass -File deploy/windows/deploy.ps1
 ```
 
-Script sẽ: build `standalone` → nén → gửi lên VPS qua SSH → cài Node 24 nếu chưa có → thay thư mục `C:\qpteam\app` → khởi động lại task `qpteam-web` → kiểm tra `/api/health`.
+Script sẽ: build `standalone` → nén → gửi lên VPS qua SSH → cài Node 24 nếu chưa có → **giải nén vào `C:\qpteam\app-new` trong khi web cũ vẫn chạy** → dừng web, đổi tên `app` → `app-old`, `app-new` → `app`, chạy lại (web ngắt vài giây) → kiểm tra `/api/health`. Sau 60 giây bản mới không trả lời thì script **tự quay lại bản cũ** và báo lỗi; bản lỗi nằm ở `C:\qpteam\app-failed`.
+
+Script không chạy migration. Có migration mới thì chạy `pnpm db:migrate` trước khi deploy.
 
 ### 0.3 Xử lý sự cố
 

@@ -2,10 +2,13 @@
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import { action } from "@/lib/action";
+import { checkChatProvider } from "@/lib/ai-chat";
+import { checkCloudflareImage } from "@/lib/ai-image";
 import { AppError } from "@/lib/errors";
 import { extractInstagramSessionId } from "@/lib/instagram-link";
 import { clearInstagramCache } from "@/lib/instagram-provider";
 import { sendMail } from "@/lib/mail";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import {
   getAiSettings,
   getInstagramSessionId,
@@ -16,6 +19,7 @@ import {
   SETTING_KEYS,
 } from "@/lib/settings";
 import {
+  aiCheckSchema,
   aiSettingsSchema,
   extractGoogleVerification,
   instagramSettingsSchema,
@@ -368,5 +372,26 @@ export const setAiSettingsAction = action({
       dailyImageLimit: input.dailyImageLimit,
       retentionDays: input.retentionDays,
     };
+  },
+});
+
+/** Calls one AI source for real with the saved key. The key itself never leaves the server. */
+export const testAiProviderAction = action({
+  schema: aiCheckSchema,
+  permission: "system:settings",
+  handler: async ({ target }, { user }) => {
+    if (!consumeRateLimit(`ai-check:${user.id}`, 20, 10 * 60_000).allowed) {
+      throw new AppError("RATE_LIMITED", "Bạn kiểm tra quá nhiều lần. Hãy đợi vài phút.");
+    }
+    const config = await getAiSettings();
+    const result =
+      target === "image"
+        ? await checkCloudflareImage(config)
+        : await checkChatProvider(target, {
+            groqApiKey: config.groqApiKey,
+            geminiApiKey: config.geminiApiKey,
+            openrouterApiKey: config.openrouterApiKey,
+          });
+    return { target, ...result };
   },
 });

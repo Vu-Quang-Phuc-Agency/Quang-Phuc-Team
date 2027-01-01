@@ -1,34 +1,56 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { PendingTrailing } from "@/components/ui/pending-trailing";
 import { cn } from "@/lib/utils";
-import { isActive, MAIN_NAV } from "./nav-config";
+import { isActive, MAIN_NAV, type NavItem } from "./nav-config";
 
+/** Lights up as soon as the tab is touched, before its page has arrived. */
+function Tab({ item, active }: { item: NavItem; active: boolean }) {
+  const { pending } = useLinkStatus();
+  const lit = active || pending;
+  const Icon = item.icon;
+  return (
+    <>
+      <span
+        className={cn(
+          "flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150",
+          lit ? "bg-brand-tint-strong text-brand-ink" : "text-muted",
+          pending && "animate-pulse",
+        )}
+      >
+        <Icon className="size-5" strokeWidth={lit ? 2.25 : 1.75} aria-hidden />
+      </span>
+      <span
+        className={cn(
+          "text-caption whitespace-nowrap transition-colors duration-150",
+          lit ? "font-semibold text-brand-ink" : "font-medium text-muted",
+        )}
+      >
+        {item.shortLabel ?? item.label}
+      </span>
+    </>
+  );
+}
+
+/** 🔒 Docked tab bar, exactly 5 tabs (docs/02-design-system.md §5). */
 export function BottomNav() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed inset-x-0 bottom-0 z-40 transform-gpu px-4 pb-[max(env(safe-area-inset-bottom),12px)] will-change-transform lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card-soft pb-safe lg:hidden"
     >
-      <ul className="mx-auto flex h-16 max-w-md items-center gap-1 rounded-full border border-line bg-card p-1.5 shadow-float">
-        {MAIN_NAV.map(({ href, label, shortLabel, icon: Icon }) => {
-          const active = isActive(pathname, href);
+      <ul className="mx-auto flex h-16 max-w-xl items-stretch px-1">
+        {MAIN_NAV.map((item) => {
+          const active = isActive(pathname, item.href);
           return (
-            <li key={href} className="flex-1">
+            <li key={item.href} className="min-w-0 flex-1">
               <Link
-                href={href}
+                href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex h-13 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-full text-caption font-semibold transition-colors duration-150 focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-[0.97]",
-                  active ? "bg-brand-tint text-brand-ink" : "text-muted active:bg-surface/70",
-                )}
+                className="flex h-full flex-col items-center justify-center gap-1 rounded-md focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:opacity-80"
               >
-                <PendingTrailing>
-                  <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-                </PendingTrailing>
-                {shortLabel ?? label}
+                <Tab item={item} active={active} />
               </Link>
             </li>
           );

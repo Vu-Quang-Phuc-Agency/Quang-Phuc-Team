@@ -31,7 +31,7 @@
 | Chạy script TS (seed, worker) | **tsx** + `--env-file` của Node                                                    | Không cần thư viện dotenv                                    |
 | Form                          | **React Hook Form** + Zod resolver                                                 |                                                              |
 | Lấy dữ liệu phía client       | **TanStack Query**                                                                 | Cache, tải lại, đồng bộ realtime                             |
-| Realtime                      | **Server-Sent Events** + Postgres `LISTEN/NOTIFY`                                  | Free, không cần dịch vụ ngoài                                |
+| Realtime                      | **Server-Sent Events** + event bus trong bộ nhớ (1 tiến trình)                     | Free, không cần dịch vụ ngoài                                |
 | Lịch chạy (quét trend)        | **node-cron** trong tiến trình worker riêng                                        |                                                              |
 | Lưu file                      | Ổ đĩa local (dev) → **Cloudflare R2** (khi deploy, free 10GB)                      | Qua 1 lớp `storage` chung                                    |
 | Xử lý video/ảnh               | **ffmpeg** (đổi video trend sang H.264, tạo thumbnail), **sharp** (nén ảnh)        |                                                              |
@@ -197,6 +197,9 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 
 - Client mở 1 kết nối SSE duy nhất: `GET /api/events`.
 - Server phát sự kiện dạng `{ type: "member.updated", payload: { id } }` — **chỉ gửi id, không gửi dữ liệu nhạy cảm**; client nhận rồi gọi TanStack Query tải lại phần liên quan.
+- Sự kiện đi trong bộ nhớ của tiến trình web (`src/lib/event-bus.ts`), **không** mở kết nối database. Web chạy 1 tiến trình; chạy nhiều tiến trình thì phải đổi lại cách phát.
+- Mất kết nối rồi nối lại: client tải lại dữ liệu đang hiện trên màn hình.
+- **Không tự tải lại theo chu kỳ dưới 10 phút** trên màn hình đứng yên (Neon Free tính giờ database thức, `docs/04-architecture.md` §6). Ngoại lệ: trang Thành viên (chấm online) và lúc đang quét trend.
 - Danh sách sự kiện khóa trong `src/lib/realtime-events.ts`. Thêm sự kiện = thêm vào danh sách đó. `category.updated` (payload `{ id: scope }`) báo danh mục của một mục vừa đổi.
 
 ## 9. Upload file
@@ -210,12 +213,14 @@ Wrapper `action()` tự làm: kiểm tra đăng nhập → kiểm tra quyền �
 - Kiểm tra cả đuôi file **và** nội dung thật (magic bytes).
 - Tên file lưu: `<loai>/<yyyy>/<mm>/<uuid>.<ext>`. Không giữ tên gốc trong đường dẫn.
 - Mọi file đi qua `lib/storage` → đổi local ↔ R2 chỉ bằng biến `STORAGE_DRIVER`.
+- Danh sách không tải ảnh gốc: dùng `fileImageUrl(id, 160 | 480 | 1080)` trong `lib/image-url.ts` (04-architecture mục 6).
 
 ## 10. Bảo mật
 
 - Mật khẩu: tối thiểu 8 ký tự; hash do Better Auth xử lý. Lần đầu đăng nhập bắt buộc đổi mật khẩu và hoàn thiện hồ sơ trước khi vào app.
 - Khóa đăng nhập 15 phút sau 5 lần sai.
 - Phiên đăng nhập: cookie `httpOnly`, `secure`, `sameSite=lax`, hạn 30 ngày.
+- Riêng các route phát ảnh/video nhớ phiên 30 giây trong bộ nhớ (`getMediaSession`) vì một trang gọi hàng chục ảnh. Khóa tài khoản có hiệu lực ngay với trang và thao tác, chậm nhất 30 giây với ảnh. Server Action không dùng bản nhớ này.
 - Bí mật chỉ nằm trong `.env` (không commit). `.env.example` liệt kê đủ tên biến.
 - Tài khoản `paused`/`left` hoặc bị khóa: xóa phiên ngay khi đổi trạng thái, từ chối tạo phiên mới khi đăng nhập (`databaseHooks.session.create.before`); mọi Server Action và API kiểm tra lại trạng thái, không chỉ ẩn giao diện.
 - Chưa đổi mật khẩu / chưa hoàn thiện hồ sơ: chỉ được gọi action đổi mật khẩu và hoàn thiện hồ sơ; các action khác trả `FORBIDDEN`.

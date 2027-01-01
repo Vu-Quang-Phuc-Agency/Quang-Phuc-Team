@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -100,7 +100,7 @@ export function AdminReportList() {
         </Card>
       ) : (
         <>
-          <div role="group" aria-label="Lọc báo lỗi" className="flex flex-wrap gap-2">
+          <ChipRow label="Lọc báo lỗi">
             {FILTERS.map((item) => (
               <Chip key={item.value} active={filter === item.value} onClick={() => setFilter(item.value)}>
                 {item.label}
@@ -109,7 +109,7 @@ export function AdminReportList() {
                 </span>
               </Chip>
             ))}
-          </div>
+          </ChipRow>
 
           {filtered.length === 0 ? (
             <Card>

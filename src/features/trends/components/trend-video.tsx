@@ -96,7 +96,7 @@ export function TrendVideo({ trendId, title }: { trendId: string; title: string 
       >
         <span
           className={cn(
-            "flex size-14 items-center justify-center rounded-full bg-night/45 text-white ring-1 ring-white/40 backdrop-blur-md transition-opacity duration-200",
+            "flex size-14 items-center justify-center rounded-full bg-night/60 text-white ring-1 ring-white/40 transition-opacity duration-200",
             state === "playing" ? "opacity-0" : "opacity-100",
           )}
         >

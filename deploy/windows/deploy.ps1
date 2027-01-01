@@ -51,7 +51,7 @@ if (Test-Path $Zip) { Remove-Item $Zip -Force }
 # each one as "path|target" relative to the app folder; server-setup.ps1 recreates them on the VPS.
 # Local uploads (storage) and the local .env must never be shipped.
 $Standalone = (Resolve-Path ".next\standalone").Path
-robocopy $Standalone $Stage /E /XJ /NFL /NDL /NJH /NJS /NP /XD "$Standalone\storage" /XF ".env" ".env.*" | Out-Null
+robocopy $Standalone $Stage /E /XJ /NFL /NDL /NJH /NJS /NP /XD "$Standalone\storage" "$Standalone\content" /XF ".env" ".env.*" | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy standalone loi ($LASTEXITCODE)." }
 $links = New-Object System.Collections.Generic.List[string]
 $stack = New-Object System.Collections.Stack
@@ -81,10 +81,14 @@ Write-Host ("    {0:N0} MB" -f ((Get-Item $Zip).Length / 1MB))
 Write-Step "Gui len $SshHost"
 ssh $SshHost "New-Item -ItemType Directory -Force -Path C:\qpteam\incoming | Out-Null"
 if ($LASTEXITCODE -ne 0) { throw "Khong SSH duoc vao $SshHost." }
-scp $Zip "${SshHost}:C:/qpteam/incoming/app.zip"
-scp $EnvFile "${SshHost}:C:/qpteam/incoming/.env.production"
-scp (Join-Path $PSScriptRoot "server-setup.ps1") "${SshHost}:C:/qpteam/incoming/server-setup.ps1"
-if ($LASTEXITCODE -ne 0) { throw "scp that bai." }
+# Check every copy: a half-sent package must never reach the install step.
+foreach ($copy in @(
+    @($Zip, "app.zip"),
+    @($EnvFile, ".env.production"),
+    @((Join-Path $PSScriptRoot "server-setup.ps1"), "server-setup.ps1"))) {
+  scp $copy[0] "${SshHost}:C:/qpteam/incoming/$($copy[1])"
+  if ($LASTEXITCODE -ne 0) { throw "scp that bai: $($copy[1])" }
+}
 Remove-Item $Zip -Force
 
 Write-Step "Cai dat tren VPS"

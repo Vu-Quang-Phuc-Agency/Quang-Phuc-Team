@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/input";
@@ -47,7 +47,7 @@ export function DownloadLog({ canManage }: { canManage: boolean }) {
   const query = useQuery({
     queryKey: ["download-log"],
     queryFn: async () => unwrap(await getAllDownloads({})),
-    refetchInterval: 60_000,
+    refetchInterval: 10 * 60_000,
   });
 
   const rows = useMemo(() => query.data ?? [], [query.data]);
@@ -163,7 +163,7 @@ export function DownloadLog({ canManage }: { canManage: boolean }) {
               />
             </div>
 
-            <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
+            <ChipRow label="Lọc theo trạng thái">
               {STATUS_FILTERS.map((f) => (
                 <Chip key={f.value} active={status === f.value} onClick={() => setStatus(f.value)}>
                   {f.label}
@@ -172,7 +172,7 @@ export function DownloadLog({ canManage }: { canManage: boolean }) {
                   </span>
                 </Chip>
               ))}
-            </div>
+            </ChipRow>
 
             {canManage && filtered.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">

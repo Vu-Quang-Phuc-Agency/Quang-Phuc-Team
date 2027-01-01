@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/input";
@@ -158,7 +158,7 @@ export function AdminFeedbackList() {
         </Select>
       </div>
 
-      <div role="group" aria-label="Lọc trạng thái góp ý" className="flex flex-wrap gap-2">
+      <ChipRow label="Lọc trạng thái góp ý">
         {STATUS_FILTERS.map((item) => (
           <Chip key={item.value} active={status === item.value} onClick={() => setStatus(item.value)}>
             {item.label}
@@ -167,7 +167,7 @@ export function AdminFeedbackList() {
             </span>
           </Chip>
         ))}
-      </div>
+      </ChipRow>
 
       {query.isPending ? (
         <Skeleton className="h-64 w-full rounded-lg" />

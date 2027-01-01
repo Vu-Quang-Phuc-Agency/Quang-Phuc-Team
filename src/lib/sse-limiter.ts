@@ -1,7 +1,4 @@
-/**
- * Bounds concurrent SSE streams. Each stream holds one Postgres connection,
- * so an unbounded number of tabs could exhaust the database connection limit.
- */
+/** Bounds concurrent SSE streams, so forgotten tabs cannot pile up open connections on the server. */
 export class SseLimiter {
   private readonly perUser = new Map<string, number>();
   private total = 0;

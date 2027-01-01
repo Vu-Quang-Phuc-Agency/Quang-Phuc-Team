@@ -16,11 +16,14 @@ export function DateTimeline<T>({
   items,
   getDate,
   pinned = [],
+  allItems,
   renderItems,
 }: {
   items: readonly T[];
   getDate: (item: T) => Date | string | null;
   pinned?: readonly T[];
+  /** When `items` is only the first part of a list, the whole list, so day headings show the full count. */
+  allItems?: readonly T[];
   renderItems: (items: T[]) => ReactNode;
 }) {
   const baseId = useId();
@@ -46,6 +49,17 @@ export function DateTimeline<T>({
     }));
   }, [items, getDate]);
 
+  const totals = useMemo(() => {
+    if (!allItems) return null;
+    const counts = new Map<string, number>();
+    for (const item of allItems) {
+      const date = getDate(item);
+      const key = date ? dayKeyInVietnam(date) : UNDATED;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [allItems, getDate]);
+
   const headingId = (key: string) => `${baseId}-${key}-h`.replace(/[^a-zA-Z0-9_-]/g, "");
 
   return (
@@ -63,10 +77,10 @@ export function DateTimeline<T>({
         <section key={group.key} aria-labelledby={headingId(group.key)} className="flex flex-col gap-2.5">
           <h2
             id={headingId(group.key)}
-            className="sticky top-16 z-20 -mx-1 flex items-baseline gap-2 rounded-sm bg-glass-strong px-1 py-2 text-sm font-semibold text-ink backdrop-blur-md"
+            className="sticky top-16 z-20 -mx-1 flex items-baseline gap-2 rounded-sm bg-bg px-1 py-2 text-sm font-semibold text-ink"
           >
             {group.label}
-            <span className="text-caption font-medium text-muted">{group.items.length}</span>
+            <span className="text-caption font-medium text-muted">{totals?.get(group.key) ?? group.items.length}</span>
           </h2>
           {renderItems(group.items)}
         </section>

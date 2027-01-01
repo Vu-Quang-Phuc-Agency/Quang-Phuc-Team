@@ -20,13 +20,26 @@ const nextConfig: NextConfig = {
   // Docker/VPS builds use the self-contained server; Vercel keeps its own output.
   output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   typedRoutes: true,
+  // Uploads and local working folders are never part of the server build.
+  outputFileTracingExcludes: {
+    "/*": [
+      "./storage/**/*",
+      "./content/**/*",
+      "./docs/**/*",
+      "./e2e/**/*",
+      "./tools/**/*",
+      "./deploy/**/*",
+      "./.git/**/*",
+    ],
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 604800,
   },
   experimental: {
-    inlineCss: true,
     optimizePackageImports: ["radix-ui"],
+    // Going back to a page opened moments ago shows it at once; TanStack Query refreshes the lists.
+    staleTimes: { dynamic: 30, static: 300 },
   },
   turbopack: {
     rules: {

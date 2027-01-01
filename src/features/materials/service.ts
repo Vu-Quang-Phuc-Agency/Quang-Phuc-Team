@@ -204,7 +204,15 @@ function toMemberMaterial<T extends { favoriteUserId: string | null }>(row: T) {
 
 export async function listPublishedMaterials(actor: SessionUser) {
   const rows = await db
-    .select(memberMaterialFields)
+    // The whole library is sent at once, so only the columns the grid shows.
+    .select({
+      id: materials.id,
+      categoryId: materials.categoryId,
+      processedFileId: materials.processedFileId,
+      isPinned: materials.isPinned,
+      publishedAt: materials.publishedAt,
+      favoriteUserId: savedMaterials.userId,
+    })
     .from(materials)
     .leftJoin(savedMaterials, and(eq(savedMaterials.materialId, materials.id), eq(savedMaterials.userId, actor.id)))
     .where(and(eq(materials.status, "published"), isNull(materials.deletedAt)))

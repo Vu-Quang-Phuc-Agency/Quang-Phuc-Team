@@ -207,20 +207,6 @@ function PlatformPanel({
 
   return (
     <div className={active ? "flex flex-col gap-5" : "hidden"}>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted">{copy.hint}</p>
-        <div className="grid gap-2 text-caption text-muted sm:grid-cols-3">
-          {copy.steps.map((step, index) => (
-            <div key={step} className="flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-caption font-bold text-brand-ink">
-                {index + 1}
-              </span>
-              <span className="font-medium text-body">{step}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       <Card>
         <form
           className="flex flex-col gap-2 sm:flex-row"
@@ -281,7 +267,21 @@ function PlatformPanel({
             Tải xuống
           </Button>
         </form>
+        <p className="mt-2.5 text-caption text-muted">{copy.hint}</p>
       </Card>
+
+      {!preview && !previewMutation.isPending ? (
+        <ol className="hidden gap-2 text-caption text-muted sm:grid sm:grid-cols-3">
+          {copy.steps.map((step, index) => (
+            <li key={step} className="flex items-center gap-2 rounded-md border border-line bg-card px-3 py-2">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-tint text-caption font-bold text-brand-ink">
+                {index + 1}
+              </span>
+              <span className="font-medium text-body">{step}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
 
       {previewMutation.isPending ? <Skeleton className="h-48 w-full rounded-lg" /> : null}
 

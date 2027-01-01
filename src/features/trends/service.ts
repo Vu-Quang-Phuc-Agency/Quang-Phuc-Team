@@ -5,6 +5,7 @@ import { files, savedTrends, trendItems, trendRuns, trendSnapshots, users } from
 import { writeAudit } from "@/lib/audit";
 import { assertCategory } from "@/lib/categories-server";
 import { AppError } from "@/lib/errors";
+import { fileImageUrl } from "@/lib/image-url";
 import { startOfTodayInVietnam } from "@/lib/format";
 import { notifyActiveMembers } from "@/lib/notify";
 import { emit } from "@/lib/realtime";
@@ -14,7 +15,7 @@ import { fetchOembed } from "./oembed";
 import { templateUrl } from "@/lib/capcut-links";
 import { CAPCUT_APP_SOURCE, type PushedTemplate } from "./schemas";
 import { TREND_SOURCES, type RawTrend, type TrendSource } from "./sources";
-import { deleteTrendVideo, fetchSourceVideo, resolveSourceVideo, type TrendVideo } from "./video";
+import { deleteTrendFiles, fetchSourceVideo, resolveSourceVideo, type TrendVideo } from "./video";
 import { MAX_VIDEO_ATTEMPTS } from "./video-encode";
 
 type TrendType = "capcut_edit" | "sound";
@@ -103,9 +104,10 @@ export async function setTrendPinned(actor: { id: string }, id: string, pinned: 
   return { id, pinned };
 }
 
-/** Card cover: the admin's uploaded image wins over the source thumbnail. */
-function coverOf(row: { coverFileId: string | null; coverUrl: string | null }) {
-  return row.coverFileId ? `/api/files/${row.coverFileId}` : row.coverUrl;
+/** Card cover: the admin's uploaded image wins over our copy of the source thumbnail. */
+function coverOf(row: { id: string; coverFileId: string | null; coverUrl: string | null; hasVideo: boolean }) {
+  if (row.coverFileId) return fileImageUrl(row.coverFileId, 480);
+  return row.coverUrl || row.hasVideo ? `/api/trends/${row.id}/cover` : null;
 }
 
 export async function updateTrend(
@@ -151,7 +153,7 @@ export async function deleteTrend(actor: { id: string }, id: string) {
   if (!before) throw new AppError("NOT_FOUND");
 
   await db.delete(trendItems).where(eq(trendItems.id, id));
-  await deleteTrendVideo(before.videoKey);
+  await deleteTrendFiles(id, before.videoKey);
   await writeAudit({
     actorId: actor.id,
     action: "trend.deleted",
@@ -219,12 +221,12 @@ export async function listFeed(
     .limit(take);
   return rows.map(({ coverFileId, ...row }) => ({
     ...row,
-    coverUrl: coverOf({ coverFileId, coverUrl: row.coverUrl }),
+    coverUrl: coverOf({ ...row, coverFileId }),
   }));
 }
 
 export async function listQueue(status: "pending" | "published" | "rejected") {
-  return db
+  const rows = await db
     .select({
       id: trendItems.id,
       type: trendItems.type,
@@ -233,6 +235,7 @@ export async function listQueue(status: "pending" | "published" | "rejected") {
       author: trendItems.author,
       coverUrl: trendItems.coverUrl,
       coverFileId: trendItems.coverFileId,
+      hasVideo: sql<boolean>`${trendItems.videoUrl} is not null`,
       categoryId: trendItems.categoryId,
       heatScore: trendItems.heatScore,
       isPinned: trendItems.isPinned,
@@ -246,6 +249,7 @@ export async function listQueue(status: "pending" | "published" | "rejected") {
     .where(eq(trendItems.status, status))
     .orderBy(desc(trendItems.isPinned), desc(trendItems.heatScore), desc(trendItems.firstSeenAt))
     .limit(200);
+  return rows.map((row) => ({ ...row, cover: coverOf(row) }));
 }
 
 export async function toggleSavedTrend(userId: string, trendId: string) {

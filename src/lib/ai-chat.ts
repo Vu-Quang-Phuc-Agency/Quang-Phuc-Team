@@ -1,5 +1,6 @@
 import "server-only";
 import { AppError } from "@/lib/errors";
+import { GEMINI_INTERACTIONS_URL, geminiHeaders, interactionText } from "@/lib/gemini-interactions";
 
 export type AiChatProviderName = "groq" | "gemini" | "openrouter";
 
@@ -20,10 +21,25 @@ export type AiChatReply = {
   provider: AiChatProviderName;
 };
 
-const REQUEST_TIMEOUT_MS = 30_000;
-const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"] as const;
-const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"] as const;
+const REQUEST_TIMEOUT_MS = 25_000;
+const MAX_ANSWER_TOKENS = 1_500;
+/** Free tiers count tokens per minute, so a long conversation only sends its newest part. */
+const MAX_CONTEXT_CHARS = 9_000;
+
+// Checked against each provider's documentation on 2027-01-02. First model first; the rest are fallbacks.
+const GROQ_MODELS: ReadonlyArray<{ id: string; options: Record<string, unknown> }> = [
+  { id: "openai/gpt-oss-120b", options: { reasoning_effort: "low", include_reasoning: false } },
+  { id: "openai/gpt-oss-20b", options: { reasoning_effort: "low", include_reasoning: false } },
+  { id: "qwen/qwen3.8-27b", options: { reasoning_effort: "none", reasoning_format: "hidden" } },
+];
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"] as const;
 const OPENROUTER_MODEL = "openrouter/free";
+
+export const CHAT_PROVIDER_LABEL: Record<AiChatProviderName, string> = {
+  groq: "Groq",
+  gemini: "Gemini",
+  openrouter: "OpenRouter",
+};
 
 export const PROMPT_CHAT_SYSTEM_INSTRUCTION = [
   "Bạn là Trợ lý viết Prompt chuyên biệt cho team edit CapCut (Quang Phúc Team).",
@@ -56,180 +72,190 @@ export function stripPromptBlock(markdown: string): string {
     .trim();
 }
 
-type ProviderAttempt = { ok: true; text: string } | { ok: false; retryable: boolean; reason: string };
+/** Why a provider did not answer. Only "key" is the admin's to fix; the others pass or fall through. */
+type FailReason = "key" | "quota" | "model" | "network" | "empty";
+type ProviderAttempt = { ok: true; text: string } | { ok: false; reason: FailReason };
+
+/** Gemini answers a wrong key with 400 instead of 401, so the body has to be read too. */
+async function failReasonOf(response: Response): Promise<FailReason> {
+  if (response.status === 401 || response.status === 403) return "key";
+  if (response.status === 429 || response.status === 402 || response.status === 413) return "quota";
+  if (response.status >= 500) return "network";
+  const body = await response.text().catch(() => "");
+  return /API_KEY_INVALID|API key not valid|API key expired/i.test(body) ? "key" : "model";
+}
+
+/** Some free models print their reasoning inside the answer. */
+const withoutReasoning = (text: string) => text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+
+/** Keeps the newest turns within the character budget; the first kept turn is always the member's. */
+export function trimContext(messages: AiChatTurn[], maxChars = MAX_CONTEXT_CHARS): AiChatTurn[] {
+  const kept: AiChatTurn[] = [];
+  let used = 0;
+  for (const message of messages.toReversed()) {
+    used += message.content.length;
+    if (kept.length > 0 && used > maxChars) break;
+    kept.unshift(message);
+  }
+  while (kept.length > 1 && kept[0]!.role === "assistant") kept.shift();
+  return kept;
+}
+
+async function post(url: string, headers: Record<string, string>, body: unknown): Promise<Response | null> {
+  try {
+    return await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    return null;
+  }
+}
 
 async function callOpenAiCompatible(input: {
   endpoint: string;
   apiKey: string;
   model: string;
   messages: AiChatTurn[];
-  extraHeaders?: Record<string, string>;
+  options: Record<string, unknown>;
 }): Promise<ProviderAttempt> {
-  let response: Response;
-  try {
-    response = await fetch(input.endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${input.apiKey}`,
-        "Content-Type": "application/json",
-        ...input.extraHeaders,
-      },
-      body: JSON.stringify({
-        model: input.model,
-        temperature: 0.7,
-        max_tokens: 900,
-        messages: [
-          { role: "system", content: PROMPT_CHAT_SYSTEM_INSTRUCTION },
-          ...input.messages.map((m) => ({ role: m.role, content: m.content })),
-        ],
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch {
-    return { ok: false, retryable: true, reason: "network" };
-  }
-
-  if (!response.ok) {
-    const retryable = response.status === 429 || response.status === 402 || response.status >= 500;
-    return { ok: false, retryable, reason: `HTTP ${response.status}` };
-  }
+  const response = await post(
+    input.endpoint,
+    { Authorization: `Bearer ${input.apiKey}`, "Content-Type": "application/json" },
+    {
+      model: input.model,
+      temperature: 0.7,
+      ...input.options,
+      messages: [
+        { role: "system", content: PROMPT_CHAT_SYSTEM_INSTRUCTION },
+        ...input.messages.map((m) => ({ role: m.role, content: m.content })),
+      ],
+    },
+  );
+  if (!response) return { ok: false, reason: "network" };
+  if (!response.ok) return { ok: false, reason: await failReasonOf(response) };
 
   const json = (await response.json().catch(() => null)) as {
     choices?: Array<{ message?: { content?: string | null } }>;
   } | null;
-  const text = json?.choices?.[0]?.message?.content?.trim() ?? "";
-  if (!text) return { ok: false, retryable: true, reason: "empty" };
-  return { ok: true, text };
+  const text = withoutReasoning(json?.choices?.[0]?.message?.content ?? "");
+  return text ? { ok: true, text } : { ok: false, reason: "empty" };
 }
 
-async function callGroq(apiKey: string, messages: AiChatTurn[]): Promise<ProviderAttempt> {
-  let last: ProviderAttempt = { ok: false, retryable: true, reason: "no-model" };
-  for (const model of GROQ_MODELS) {
-    const result = await callOpenAiCompatible({
+/** Tries the models in order. A wrong key fails the same way on every model, so it stops at once. */
+async function firstAnswer<T>(
+  models: readonly T[],
+  call: (model: T) => Promise<ProviderAttempt>,
+): Promise<ProviderAttempt> {
+  let last: ProviderAttempt = { ok: false, reason: "model" };
+  for (const model of models) {
+    last = await call(model);
+    if (last.ok || last.reason === "key") return last;
+  }
+  return last;
+}
+
+const callGroq = (apiKey: string, messages: AiChatTurn[]) =>
+  firstAnswer(GROQ_MODELS, (model) =>
+    callOpenAiCompatible({
       endpoint: "https://api.groq.com/openai/v1/chat/completions",
       apiKey,
-      model,
+      model: model.id,
       messages,
+      options: { max_completion_tokens: MAX_ANSWER_TOKENS, ...model.options },
+    }),
+  );
+
+const callGemini = (apiKey: string, messages: AiChatTurn[]) =>
+  firstAnswer(GEMINI_MODELS, async (model) => {
+    const response = await post(GEMINI_INTERACTIONS_URL, geminiHeaders(apiKey), {
+      model,
+      system_instruction: PROMPT_CHAT_SYSTEM_INSTRUCTION,
+      input: messages.map((m) => ({
+        type: m.role === "assistant" ? "model_output" : "user_input",
+        content: [{ type: "text", text: m.content }],
+      })),
+      store: false,
     });
-    if (result.ok) return result;
-    last = result;
-    if (!result.retryable) return result;
-  }
-  return last;
-}
+    if (!response) return { ok: false, reason: "network" };
+    if (!response.ok) return { ok: false, reason: await failReasonOf(response) };
+    const text = interactionText(await response.json().catch(() => null));
+    return text ? { ok: true, text } : { ok: false, reason: "empty" };
+  });
 
-async function callGemini(apiKey: string, messages: AiChatTurn[]): Promise<ProviderAttempt> {
-  let last: ProviderAttempt = { ok: false, retryable: true, reason: "no-model" };
-  const input = messages.map((m) => ({
-    role: m.role === "assistant" ? "model" : "user",
-    content: m.content,
-  }));
-
-  for (const model of GEMINI_MODELS) {
-    let response: Response;
-    try {
-      response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-        method: "POST",
-        headers: {
-          "x-goog-api-key": apiKey,
-          "Content-Type": "application/json",
-          "Api-Revision": "2026-05-20",
-        },
-        body: JSON.stringify({
-          model,
-          system_instruction: PROMPT_CHAT_SYSTEM_INSTRUCTION,
-          input,
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-    } catch {
-      last = { ok: false, retryable: true, reason: "network" };
-      continue;
-    }
-
-    if (!response.ok) {
-      const retryable = response.status === 429 || response.status === 404 || response.status >= 500;
-      last = { ok: false, retryable, reason: `HTTP ${response.status}` };
-      if (!retryable) return last;
-      continue;
-    }
-
-    const json = (await response.json().catch(() => null)) as {
-      output_text?: string;
-      outputs?: Array<{ type?: string; text?: string }>;
-    } | null;
-    const outputText =
-      json?.output_text?.trim() ||
-      (json?.outputs ?? [])
-        .filter((o) => o?.type === "text" && typeof o.text === "string")
-        .map((o) => o.text!.trim())
-        .filter(Boolean)
-        .join("\n")
-        .trim();
-
-    if (outputText) return { ok: true, text: outputText };
-    last = { ok: false, retryable: true, reason: "empty" };
-  }
-  return last;
-}
-
-async function callOpenRouter(apiKey: string, messages: AiChatTurn[]): Promise<ProviderAttempt> {
-  return callOpenAiCompatible({
+const callOpenRouter = (apiKey: string, messages: AiChatTurn[]) =>
+  callOpenAiCompatible({
     endpoint: "https://openrouter.ai/api/v1/chat/completions",
     apiKey,
     model: OPENROUTER_MODEL,
     messages,
-    extraHeaders: {
-      "HTTP-Referer": "https://vuquangphuc.com",
-      "X-Title": "Quang Phuc Team AI Studio",
-    },
+    options: { max_tokens: MAX_ANSWER_TOKENS },
   });
-}
 
-/**
- * Generates a prompt-engineering reply using configured free-tier providers with automatic fallback:
- * Groq → Gemini → OpenRouter.
- */
+const CALLERS: Record<AiChatProviderName, (apiKey: string, messages: AiChatTurn[]) => Promise<ProviderAttempt>> = {
+  groq: callGroq,
+  gemini: callGemini,
+  openrouter: callOpenRouter,
+};
+
+const keyOf = (keys: AiChatKeys, name: AiChatProviderName) =>
+  ({ groq: keys.groqApiKey, gemini: keys.geminiApiKey, openrouter: keys.openrouterApiKey })[name].trim();
+
+const ORDER: readonly AiChatProviderName[] = ["groq", "gemini", "openrouter"];
+
+/** Answers with the first free provider that works: Groq → Gemini → OpenRouter. */
 export async function generatePromptChatReply(params: {
   messages: AiChatTurn[];
   keys: AiChatKeys;
 }): Promise<AiChatReply> {
-  const providers: Array<{ name: AiChatProviderName; run: () => Promise<ProviderAttempt> }> = [];
-  if (params.keys.groqApiKey.trim()) {
-    providers.push({ name: "groq", run: () => callGroq(params.keys.groqApiKey.trim(), params.messages) });
-  }
-  if (params.keys.geminiApiKey.trim()) {
-    providers.push({ name: "gemini", run: () => callGemini(params.keys.geminiApiKey.trim(), params.messages) });
-  }
-  if (params.keys.openrouterApiKey.trim()) {
-    providers.push({
-      name: "openrouter",
-      run: () => callOpenRouter(params.keys.openrouterApiKey.trim(), params.messages),
-    });
-  }
-
-  if (providers.length === 0) {
+  const configured = ORDER.filter((name) => keyOf(params.keys, name));
+  if (configured.length === 0) {
     throw new AppError(
       "VALIDATION_ERROR",
       "Chưa cấu hình API key cho Trợ lý Chat AI. Admin hãy thêm ít nhất 1 key (Groq, Gemini hoặc OpenRouter) trong Cài đặt.",
     );
   }
 
-  for (const provider of providers) {
-    const attempt = await provider.run();
+  const messages = trimContext(params.messages);
+  const failures: Array<{ name: AiChatProviderName; reason: FailReason }> = [];
+  for (const name of configured) {
+    const attempt = await CALLERS[name](keyOf(params.keys, name), messages);
     if (attempt.ok) {
-      return {
-        content: attempt.text,
-        suggestedPrompt: extractSuggestedPrompt(attempt.text),
-        provider: provider.name,
-      };
+      return { content: attempt.text, suggestedPrompt: extractSuggestedPrompt(attempt.text), provider: name };
     }
+    failures.push({ name, reason: attempt.reason });
   }
 
+  console.warn("[ai-chat] no provider answered", failures.map((f) => `${f.name}:${f.reason}`).join(" "));
+  if (failures.every((failure) => failure.reason === "key")) {
+    throw new AppError(
+      "UPSTREAM_ERROR",
+      `Khóa ${failures.map((f) => CHAT_PROVIDER_LABEL[f.name]).join(", ")} không đúng hoặc đã hết hạn. Admin hãy dán lại khóa trong Cài đặt.`,
+    );
+  }
   throw new AppError(
     "UPSTREAM_ERROR",
     "Tất cả nguồn Chat AI đang quá tải hoặc hết lượt miễn phí lúc này. Bạn hãy thử lại sau ít phút nhé.",
   );
+}
+
+const CHECK_MESSAGE: Record<FailReason, string> = {
+  key: "Khóa không đúng hoặc đã bị xóa. Hãy tạo khóa mới rồi dán lại.",
+  quota: "Khóa đúng nhưng đang hết lượt miễn phí. Chờ một lát rồi kiểm tra lại.",
+  model: "Khóa được nhận nhưng nguồn này từ chối yêu cầu. Nguồn khác vẫn dùng được, hãy báo người quản lý web.",
+  network: "Không kết nối được tới nguồn này. Hãy thử lại sau ít phút.",
+  empty: "Nguồn này không trả lời. Hãy thử lại sau ít phút.",
+};
+
+/** One tiny real question, so a green tick means members can chat right away. */
+export async function checkChatProvider(name: AiChatProviderName, keys: AiChatKeys) {
+  const key = keyOf(keys, name);
+  if (!key) return { ok: false, message: "Chưa có khóa." };
+  const attempt = await CALLERS[name](key, [{ role: "user", content: "Chào bạn, trả lời đúng một từ: Sẵn sàng" }]);
+  return attempt.ok
+    ? { ok: true, message: "Chạy tốt, thành viên chat được ngay." }
+    : { ok: false, message: CHECK_MESSAGE[attempt.reason] };
 }

@@ -40,6 +40,13 @@ export function ffmpegArgs(codec: string, input: string, output: string): string
   ];
 }
 
+/** One still frame, the most typical of the first two seconds. */
+export function frameArgs(input: string, output: string): string[] {
+  const head = ["-hide_banner", "-loglevel", "error", "-y"];
+  // `thumbnail` skips odd frames, so a fade-in does not give a black cover.
+  return [...head, "-i", input, "-vf", "thumbnail=60", "-frames:v", "1", "-q:v", "3", "-threads", "1", output];
+}
+
 /** Download tries per trend before the card stops waiting for a video. */
 export const MAX_VIDEO_ATTEMPTS = 3;
 

@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { fileImageUrl } from "@/lib/image-url";
 import { getGuideAction } from "../actions";
 
 export function GuideDetail({ id }: { id: string }) {
@@ -82,6 +83,7 @@ export function GuideDetail({ id }: { id: string }) {
           preload="metadata"
           controlsList="nodownload noplaybackrate"
           src={`/api/files/${guide.videoFileId}`}
+          poster={guide.thumbnailFileId ? fileImageUrl(guide.thumbnailFileId, 1080) : undefined}
           className="aspect-video w-full overflow-hidden rounded-lg border border-line bg-night shadow-card"
         />
       ) : guide.youtubeId ? (
@@ -111,7 +113,7 @@ export function GuideDetail({ id }: { id: string }) {
       ) : guide.thumbnailFileId ? (
         // eslint-disable-next-line @next/next/no-img-element -- our own file route
         <img
-          src={`/api/files/${guide.thumbnailFileId}`}
+          src={fileImageUrl(guide.thumbnailFileId, 1080)}
           alt=""
           className="aspect-video w-full rounded-lg border border-line object-cover shadow-card"
         />

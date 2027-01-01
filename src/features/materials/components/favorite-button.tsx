@@ -47,8 +47,7 @@ export function FavoriteButton({ materialId, favorite, className, size = "icon" 
       size={size === "icon" ? "icon" : "sm"}
       aria-pressed={isFavorite}
       aria-label={isFavorite ? "Bỏ khỏi Yêu thích" : "Thêm vào Yêu thích"}
-      loading={mutation.isPending}
-      className={cn("bg-card/90 backdrop-blur-sm", className)}
+      className={cn("bg-card", className)}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();

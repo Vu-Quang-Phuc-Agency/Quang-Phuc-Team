@@ -2,12 +2,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Heart, Images, Pin } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useIncrementalList } from "@/components/ui/incremental-list";
+import { ListLink, PendingOverlay } from "@/components/ui/list-link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fileImageUrl } from "@/lib/image-url";
 import { unwrap } from "@/lib/result";
 import { listFavoriteMaterialsAction, listMaterialsAction } from "../actions";
 import { categoryFilterOptions, matchesCategory, type CategoryFilter } from "@/lib/categories";
@@ -29,31 +31,33 @@ type Row = {
 /** Favorites group by the day they were hearted, the library by the day the image went live. */
 const publishedAtOf = (row: Row) => row.publishedAt;
 const savedAtOf = (row: Row) => row.savedAt ?? row.publishedAt;
-const GRID = "grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10";
+const GRID =
+  "grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10";
 
-function Tile({ row, onLongPress }: { row: Row; onLongPress: (target: SaveTarget) => void }) {
+const Tile = memo(function Tile({ row, onLongPress }: { row: Row; onLongPress: (target: SaveTarget) => void }) {
   const press = useLongPress(() => onLongPress({ id: row.id, fileId: row.processedFileId, favorite: row.isFavorite }));
   return (
     <li className="relative">
       <div
         {...press.handlers}
-        className="group relative block overflow-hidden rounded-lg border border-line bg-card shadow-card"
+        className="group relative block overflow-hidden rounded-md border border-line bg-card sm:rounded-lg"
       >
-        <Link
+        <ListLink
           href={`/materials/${row.id}` as Route}
           aria-label="Xem ảnh tư liệu"
-          className="flex aspect-[9/16] w-full items-center justify-center overflow-hidden bg-surface focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
+          className="relative flex aspect-[9/16] w-full items-center justify-center overflow-hidden bg-surface focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- our own file route */}
           <img
-            src={`/api/files/${row.processedFileId}`}
+            src={fileImageUrl(row.processedFileId, 480)}
             alt=""
             loading="lazy"
             decoding="async"
             draggable={false}
             className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
           />
-        </Link>
+          <PendingOverlay />
+        </ListLink>
         {row.isPinned ? (
           <span className="pointer-events-none absolute top-2 left-2 inline-flex size-7 items-center justify-center rounded-full bg-night/80 text-white">
             <Pin className="size-3.5" aria-hidden />
@@ -63,11 +67,11 @@ function Tile({ row, onLongPress }: { row: Row; onLongPress: (target: SaveTarget
       <FavoriteButton
         materialId={row.id}
         favorite={row.isFavorite}
-        className="absolute top-2 right-2 size-9 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+        className="absolute top-0.5 right-0.5 size-9 border-transparent bg-transparent text-white opacity-100 shadow-none sm:top-1.5 sm:right-1.5 sm:bg-night/45 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 [&_svg]:drop-shadow-md"
       />
     </li>
   );
-}
+});
 
 export function MaterialLibrary({
   favoritesOnly = false,
@@ -98,6 +102,18 @@ export function MaterialLibrary({
     [allRows, categories, activeCategory],
   );
 
+  const openSheet = useCallback((next: SaveTarget) => setTarget(next), []);
+  // Pinned photos come first, then newest to oldest, in steps (docs/02-design-system.md §6).
+  const unpinned = useMemo(() => (favoritesOnly ? rows : rows.filter((row) => !row.isPinned)), [favoritesOnly, rows]);
+  const ordered = useMemo(
+    () => (favoritesOnly ? rows : [...rows.filter((row) => row.isPinned), ...unpinned]),
+    [favoritesOnly, rows, unpinned],
+  );
+  const { visible, hasMore, sentinelRef } = useIncrementalList(
+    ordered,
+    `materials:${favoritesOnly ? "favorites" : "all"}:${activeCategory}`,
+  );
+
   function changeCategory(next: CategoryFilter) {
     setCategory(next);
     const url = new URL(window.location.href);
@@ -111,14 +127,12 @@ export function MaterialLibrary({
       <div>
         <h1 className="text-h1 font-bold">{favoritesOnly ? "Ảnh yêu thích" : "Kho tư liệu"}</h1>
         <p className="mt-1 text-sm text-body">
-          {favoritesOnly
-            ? "Những ảnh bạn đã thả tim."
-            : "Ảnh sưu tầm, sẵn sàng cho công việc sáng tạo. Giữ nhấn ảnh trên điện thoại để lưu."}
+          {favoritesOnly ? "Những ảnh bạn đã thả tim." : "Chạm để xem ảnh, nhấn giữ để lưu về máy."}
         </p>
       </div>
 
       {categoryOptions.length > 2 ? (
-        <div role="group" aria-label="Lọc theo danh mục" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <ChipRow label="Lọc theo danh mục">
           {categoryOptions.map((option) => (
             <Chip
               key={option.value}
@@ -131,12 +145,12 @@ export function MaterialLibrary({
               </span>
             </Chip>
           ))}
-        </div>
+        </ChipRow>
       ) : null}
 
       {query.isPending ? (
         <div className={GRID}>
-          {Array.from({ length: 10 }).map((_, index) => (
+          {Array.from({ length: 12 }).map((_, index) => (
             <Skeleton key={index} className="aspect-[9/16] w-full rounded-lg" />
           ))}
         </div>
@@ -160,18 +174,22 @@ export function MaterialLibrary({
           />
         </Card>
       ) : (
-        <DateTimeline
-          items={favoritesOnly ? rows : rows.filter((row) => !row.isPinned)}
-          pinned={favoritesOnly ? [] : rows.filter((row) => row.isPinned)}
-          getDate={favoritesOnly ? savedAtOf : publishedAtOf}
-          renderItems={(items) => (
-            <ul className={GRID}>
-              {items.map((row) => (
-                <Tile key={row.id} row={row} onLongPress={setTarget} />
-              ))}
-            </ul>
-          )}
-        />
+        <>
+          <DateTimeline
+            items={favoritesOnly ? visible : visible.filter((row) => !row.isPinned)}
+            allItems={unpinned}
+            pinned={favoritesOnly ? [] : visible.filter((row) => row.isPinned)}
+            getDate={favoritesOnly ? savedAtOf : publishedAtOf}
+            renderItems={(items) => (
+              <ul className={GRID}>
+                {items.map((row) => (
+                  <Tile key={row.id} row={row} onLongPress={openSheet} />
+                ))}
+              </ul>
+            )}
+          />
+          {hasMore ? <div ref={sentinelRef} aria-hidden className="h-px" /> : null}
+        </>
       )}
 
       <MaterialSaveSheet target={target} onClose={() => setTarget(null)} />

@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** 🔒 v4 quick filter chip: brand when active, white card when idle. */
@@ -16,5 +16,18 @@ export function Chip({ active = false, className, ...props }: ComponentProps<"bu
       )}
       {...props}
     />
+  );
+}
+
+/** One line of chips that scrolls sideways on phones and wraps on wider screens. */
+export function ChipRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+    >
+      {children}
+    </div>
   );
 }

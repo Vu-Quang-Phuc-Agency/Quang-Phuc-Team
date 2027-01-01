@@ -8,9 +8,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useIncrementalList } from "@/components/ui/incremental-list";
 import { Input, Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
@@ -23,11 +24,16 @@ import {
 } from "@/lib/categories";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { fileImageUrl } from "@/lib/image-url";
 import { useSaveFile } from "@/lib/use-save-file";
 import { cn } from "@/lib/utils";
 import { deleteMaterialAction, listAdminMaterialsAction, setMaterialsCategoryAction } from "../actions";
 import { MATERIAL_STATUS_LABEL } from "../schemas";
 import { useMaterialCategories } from "./category-picker";
+
+/** Server limits per call (schemas.ts). */
+const ARCHIVE_MAX = 100;
+const MOVE_BATCH = 500;
 
 type StatusFilter = "all" | "published" | "draft" | "hidden";
 
@@ -82,6 +88,11 @@ export function AdminMaterialList({
     });
   }, [rows, q, status, category, categories]);
 
+  const { visible, hasMore, sentinelRef } = useIncrementalList(
+    filtered,
+    `materials-admin:${status}:${category}:${q.trim()}`,
+  );
+
   function toggleSelected(id: string) {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -101,27 +112,31 @@ export function AdminMaterialList({
     const next = moveTarget || null;
     const label = categoryLabel(categories, next);
     setMoving(true);
-    const result = await setMaterialsCategoryAction({ ids: [...selected], categoryId: next });
-    setMoving(false);
-    if (!result.ok) {
-      toast.error(result.error.message);
-      return;
+    const ids = [...selected];
+    let moved = 0;
+    for (let start = 0; start < ids.length; start += MOVE_BATCH) {
+      const result = await setMaterialsCategoryAction({ ids: ids.slice(start, start + MOVE_BATCH), categoryId: next });
+      if (!result.ok) {
+        setMoving(false);
+        toast.error(moved > 0 ? `Mới chuyển được ${moved} ảnh. ${result.error.message}` : result.error.message);
+        return;
+      }
+      moved += result.data.count;
     }
-    toast.success(
-      result.data.count > 0
-        ? `Đã chuyển ${result.data.count} ảnh sang "${label}".`
-        : `Các ảnh đã chọn đều thuộc "${label}".`,
-    );
+    setMoving(false);
+    toast.success(moved > 0 ? `Đã chuyển ${moved} ảnh sang "${label}".` : `Các ảnh đã chọn đều thuộc "${label}".`);
     stopSelecting();
     await queryClient.invalidateQueries({ queryKey: ["materials-admin"] });
   }
 
-  const archiveHref = `/api/materials/archive?ids=${encodeURIComponent(filtered.map((row) => row.id).join(","))}`;
-
-  function downloadAll() {
-    if (filtered.length === 0) return;
-    void save(archiveHref, "zip", "tu-lieu.zip");
-  }
+  // While picking, the button downloads the picked images; otherwise the newest ones of the current filter.
+  const archiveIds = selecting ? [...selected] : filtered.slice(0, ARCHIVE_MAX).map((row) => row.id);
+  const archiveHref = `/api/materials/archive?ids=${archiveIds.join(",")}`;
+  const archiveLabel = selecting
+    ? `Tải ${selected.size} ảnh đã chọn`
+    : filtered.length > ARCHIVE_MAX
+      ? `Tải ${ARCHIVE_MAX} ảnh đầu`
+      : "Tải tất cả";
 
   return (
     <div className="flex flex-col gap-4">
@@ -137,12 +152,13 @@ export function AdminMaterialList({
             {categoryManager}
             <Button
               variant="secondary"
-              onClick={downloadAll}
+              onClick={() => void save(archiveHref, "zip", "tu-lieu.zip")}
+              title={`Mỗi lần tải tối đa ${ARCHIVE_MAX} ảnh`}
               loading={savingHref === archiveHref}
-              disabled={filtered.length === 0 || saving}
+              disabled={archiveIds.length === 0 || archiveIds.length > ARCHIVE_MAX || saving}
             >
               <Download aria-hidden />
-              Tải tất cả
+              {archiveLabel}
             </Button>
             <Button asChild>
               <Link href={"/admin/materials/new" as Route}>
@@ -183,7 +199,7 @@ export function AdminMaterialList({
                 className="rounded-full pl-11"
               />
             </div>
-            <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
+            <ChipRow label="Lọc theo trạng thái">
               {STATUS_FILTERS.map((filter) => (
                 <Chip key={filter.value} active={status === filter.value} onClick={() => setStatus(filter.value)}>
                   {filter.label}
@@ -192,8 +208,8 @@ export function AdminMaterialList({
                   </span>
                 </Chip>
               ))}
-            </div>
-            <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+            </ChipRow>
+            <ChipRow label="Lọc theo danh mục">
               {categoryOptions.map((filter) => (
                 <Chip key={filter.value} active={category === filter.value} onClick={() => setCategory(filter.value)}>
                   {filter.label}
@@ -202,7 +218,7 @@ export function AdminMaterialList({
                   </span>
                 </Chip>
               ))}
-            </div>
+            </ChipRow>
             {selecting ? (
               <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface/60 p-2">
                 <span className="text-sm font-semibold text-ink">Đã chọn {selected.size}</span>
@@ -246,7 +262,7 @@ export function AdminMaterialList({
             ) : (
               <Button type="button" variant="secondary" size="sm" className="w-fit" onClick={() => setSelecting(true)}>
                 <ListChecks aria-hidden />
-                Chọn nhiều để đổi danh mục
+                Chọn nhiều ảnh
               </Button>
             )}
           </div>
@@ -256,109 +272,114 @@ export function AdminMaterialList({
               <EmptyState icon={Images} text="Không có ảnh nào phù hợp." />
             </Card>
           ) : (
-            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 2xl:grid-cols-12">
-              {filtered.map((row) => (
-                <li
-                  key={row.id}
-                  className="group relative flex flex-col overflow-hidden rounded-lg border border-line bg-card shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float"
-                >
-                  <Link
-                    href={`/admin/materials/${row.id}` as Route}
-                    className="flex flex-col focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none focus-visible:ring-inset"
+            <>
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10">
+                {visible.map((row) => (
+                  <li
+                    key={row.id}
+                    className="group relative flex flex-col overflow-hidden rounded-lg border border-line bg-card shadow-card transition-colors duration-150 hover:border-brand/30"
                   >
-                    <span className="relative flex aspect-[9/16] w-full items-center justify-center overflow-hidden bg-surface">
-                      {row.processedFileId ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- our own file route
-                        <img
-                          src={`/api/files/${row.processedFileId}`}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="size-full object-cover"
-                        />
-                      ) : (
-                        <ImageIcon className="size-8 text-muted" aria-hidden />
-                      )}
-                      {row.isPinned ? (
-                        <span className="absolute top-2 left-2 inline-flex size-7 items-center justify-center rounded-full bg-night/80 text-white">
-                          <Pin className="size-3.5" aria-hidden />
-                        </span>
-                      ) : null}
-                      <span className="absolute right-2 bottom-2 rounded-full bg-night/80 px-2 py-0.5 text-caption font-semibold text-white">
-                        {categoryLabel(categories, row.categoryId)}
-                      </span>
-                    </span>
-                    <span className="line-clamp-2 px-2.5 pt-2 text-sm font-semibold text-ink transition-colors group-hover:text-brand-ink">
-                      {row.title}
-                    </span>
-                  </Link>
-                  {selecting ? (
-                    <button
-                      type="button"
-                      aria-pressed={selected.has(row.id)}
-                      aria-label={`${selected.has(row.id) ? "Bỏ chọn" : "Chọn"} ảnh ${row.title}`}
-                      onClick={() => toggleSelected(row.id)}
-                      className={cn(
-                        "absolute inset-0 z-10 flex items-start justify-end p-2 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none focus-visible:ring-inset",
-                        selected.has(row.id) ? "bg-brand/15 ring-2 ring-brand ring-inset" : "bg-transparent",
-                      )}
+                    <Link
+                      href={`/admin/materials/${row.id}` as Route}
+                      className="flex flex-col focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none focus-visible:ring-inset"
                     >
-                      <span
-                        className={cn(
-                          "inline-flex size-7 items-center justify-center rounded-full border-2",
-                          selected.has(row.id) ? "border-brand bg-brand text-night" : "border-white bg-night/60",
-                        )}
-                      >
-                        {selected.has(row.id) ? <Check className="size-4" aria-hidden /> : null}
-                      </span>
-                    </button>
-                  ) : null}
-
-                  <div className="flex flex-1 flex-col gap-1.5 px-2.5 pt-1.5 pb-2.5">
-                    <div className="flex items-center gap-1.5">
-                      {row.processedFileId ? (
-                        <button
-                          type="button"
-                          disabled={saving}
-                          onClick={() => void save(`/api/files/${row.processedFileId}?download=1`, "image", "anh.jpg")}
-                          aria-busy={savingHref === `/api/files/${row.processedFileId}?download=1` || undefined}
-                          aria-label={`Tải ảnh ${row.title}`}
-                          title="Tải ảnh"
-                          className="inline-flex size-7 items-center justify-center rounded-full border border-line bg-card text-body transition-colors hover:border-brand/40 hover:text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
-                        >
-                          <Download
-                            className={cn(
-                              "size-3.5",
-                              savingHref === `/api/files/${row.processedFileId}?download=1` && "animate-pulse",
-                            )}
-                            aria-hidden
+                      <span className="relative flex aspect-[9/16] w-full items-center justify-center overflow-hidden bg-surface">
+                        {row.processedFileId ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- our own file route
+                          <img
+                            src={fileImageUrl(row.processedFileId, 480)}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className="size-full object-cover"
                           />
-                        </button>
-                      ) : null}
+                        ) : (
+                          <ImageIcon className="size-8 text-muted" aria-hidden />
+                        )}
+                        {row.isPinned ? (
+                          <span className="absolute top-2 left-2 inline-flex size-7 items-center justify-center rounded-full bg-night/80 text-white">
+                            <Pin className="size-3.5" aria-hidden />
+                          </span>
+                        ) : null}
+                        <span className="absolute right-2 bottom-2 rounded-full bg-night/80 px-2 py-0.5 text-caption font-semibold text-white">
+                          {categoryLabel(categories, row.categoryId)}
+                        </span>
+                      </span>
+                      <span className="line-clamp-2 px-2.5 pt-2 text-sm font-semibold text-ink transition-colors group-hover:text-brand-ink">
+                        {row.title}
+                      </span>
+                    </Link>
+                    {selecting ? (
                       <button
                         type="button"
-                        aria-label={`Xóa ảnh ${row.title}`}
-                        title="Xóa ảnh"
-                        onClick={() => setPendingDelete({ id: row.id, title: row.title })}
-                        className="inline-flex size-7 items-center justify-center rounded-full border border-line bg-card text-body transition-colors hover:border-danger/40 hover:text-danger-ink focus-visible:ring-4 focus-visible:ring-danger/25 focus-visible:outline-none"
+                        aria-pressed={selected.has(row.id)}
+                        aria-label={`${selected.has(row.id) ? "Bỏ chọn" : "Chọn"} ảnh ${row.title}`}
+                        onClick={() => toggleSelected(row.id)}
+                        className={cn(
+                          "absolute inset-0 z-10 flex items-start justify-end p-2 transition-colors focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none focus-visible:ring-inset",
+                          selected.has(row.id) ? "bg-brand/15 ring-2 ring-brand ring-inset" : "bg-transparent",
+                        )}
                       >
-                        <Trash2 className="size-3.5" aria-hidden />
+                        <span
+                          className={cn(
+                            "inline-flex size-7 items-center justify-center rounded-full border-2",
+                            selected.has(row.id) ? "border-brand bg-brand text-night" : "border-white bg-night/60",
+                          )}
+                        >
+                          {selected.has(row.id) ? <Check className="size-4" aria-hidden /> : null}
+                        </span>
                       </button>
+                    ) : null}
+
+                    <div className="flex flex-1 flex-col gap-1.5 px-2.5 pt-1.5 pb-2.5">
+                      <div className="flex items-center gap-1.5">
+                        {row.processedFileId ? (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() =>
+                              void save(`/api/files/${row.processedFileId}?download=1`, "image", "anh.jpg")
+                            }
+                            aria-busy={savingHref === `/api/files/${row.processedFileId}?download=1` || undefined}
+                            aria-label={`Tải ảnh ${row.title}`}
+                            title="Tải ảnh"
+                            className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-card text-body transition-colors hover:border-brand/40 hover:text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
+                          >
+                            <Download
+                              className={cn(
+                                "size-4",
+                                savingHref === `/api/files/${row.processedFileId}?download=1` && "animate-pulse",
+                              )}
+                              aria-hidden
+                            />
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          aria-label={`Xóa ảnh ${row.title}`}
+                          title="Xóa ảnh"
+                          onClick={() => setPendingDelete({ id: row.id, title: row.title })}
+                          className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-card text-body transition-colors hover:border-danger/40 hover:text-danger-ink focus-visible:ring-4 focus-visible:ring-danger/25 focus-visible:outline-none"
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                        </button>
+                      </div>
+                      <span className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 pt-0.5">
+                        <Badge
+                          variant={
+                            row.status === "published" ? "success" : row.status === "hidden" ? "warning" : "neutral"
+                          }
+                        >
+                          {MATERIAL_STATUS_LABEL[row.status]}
+                        </Badge>
+                        <span className="text-caption text-muted">{formatRelative(row.updatedAt)}</span>
+                      </span>
                     </div>
-                    <span className="mt-auto flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 pt-0.5">
-                      <Badge
-                        variant={
-                          row.status === "published" ? "success" : row.status === "hidden" ? "warning" : "neutral"
-                        }
-                      >
-                        {MATERIAL_STATUS_LABEL[row.status]}
-                      </Badge>
-                      <span className="text-caption text-muted">{formatRelative(row.updatedAt)}</span>
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+              {hasMore ? <div ref={sentinelRef} aria-hidden className="h-px" /> : null}
+            </>
           )}
         </>
       )}

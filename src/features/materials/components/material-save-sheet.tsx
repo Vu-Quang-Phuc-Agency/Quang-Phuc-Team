@@ -7,6 +7,8 @@ import { useSaveFile } from "@/lib/use-save-file";
 import { FavoriteButton } from "./favorite-button";
 
 const LONG_PRESS_MS = 500;
+/** A resting finger still moves a little: only a real drag cancels the press. */
+const MOVE_TOLERANCE_PX = 10;
 
 /**
  * Touch long-press on a photo opens a sheet with "Lưu ảnh" and "Yêu thích".
@@ -16,6 +18,7 @@ const LONG_PRESS_MS = 500;
 export function useLongPress(onLongPress: () => void) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fired = useRef(false);
+  const start = useRef({ x: 0, y: 0 });
 
   function clear() {
     if (timer.current) clearTimeout(timer.current);
@@ -27,6 +30,7 @@ export function useLongPress(onLongPress: () => void) {
       onPointerDown(event: ReactPointerEvent) {
         if (event.pointerType !== "touch") return;
         fired.current = false;
+        start.current = { x: event.clientX, y: event.clientY };
         clear();
         timer.current = setTimeout(() => {
           fired.current = true;
@@ -36,7 +40,10 @@ export function useLongPress(onLongPress: () => void) {
       onPointerUp: clear,
       onPointerLeave: clear,
       onPointerCancel: clear,
-      onPointerMove: clear,
+      onPointerMove(event: ReactPointerEvent) {
+        const distance = Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y);
+        if (distance > MOVE_TOLERANCE_PX) clear();
+      },
       onContextMenu(event: React.MouseEvent) {
         // Android fires contextmenu on long press; ours replaces it.
         if (fired.current) event.preventDefault();

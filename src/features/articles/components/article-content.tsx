@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { parseArticleBody } from "../parse-article";
+import { fileImageUrl } from "@/lib/image-url";
 
 /** Attached files that may be shown inside the body, by file id. Anything else is not rendered. */
 export type InlineMedia = Record<string, "image" | "video">;
@@ -104,7 +105,7 @@ export function ArticleContent({ body, media = {} }: { body: string; media?: Inl
           case "media": {
             const kind = media[block.fileId];
             if (!kind) return null;
-            const src = `/api/files/${block.fileId}`;
+            const src = kind === "image" ? fileImageUrl(block.fileId, 1080) : `/api/files/${block.fileId}`;
             return (
               <figure key={index} className="my-1 flex flex-col items-center gap-1.5">
                 {kind === "video" ? (

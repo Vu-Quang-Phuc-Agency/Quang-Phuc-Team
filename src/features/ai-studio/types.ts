@@ -13,7 +13,7 @@ export const AI_PROVIDER_LABEL: Record<string, string> = {
   groq: "Groq",
   gemini: "Gemini",
   openrouter: "OpenRouter",
-  cloudflare: "Cloudflare FLUX (0đ)",
+  cloudflare: "FLUX (0đ)",
 };
 
 export const AI_PROMPT_PRESETS: ReadonlyArray<{ label: string; prompt: string }> = [
@@ -43,7 +43,6 @@ export type AiStudioStatus = {
   chatConfigured: boolean;
   imageConfigured: boolean;
   imageProvider: AiImageProviderValue;
-  supportsReferenceImage: boolean;
   dailyLimit: number;
   usedToday: number;
   remainingToday: number | null;

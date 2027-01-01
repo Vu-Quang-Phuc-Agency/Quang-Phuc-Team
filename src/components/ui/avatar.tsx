@@ -1,4 +1,5 @@
 import { Avatar as AvatarPrimitive } from "radix-ui";
+import { resizedSrc } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 
 const SIZES = {
@@ -34,7 +35,7 @@ export function Avatar({
         className,
       )}
     >
-      {src ? <AvatarPrimitive.Image src={src} alt={name} className="size-full object-cover" /> : null}
+      {src ? <AvatarPrimitive.Image src={resizedSrc(src, 160)} alt={name} className="size-full object-cover" /> : null}
       <AvatarPrimitive.Fallback className="flex size-full items-center justify-center bg-linear-to-br from-brand-tint to-brand-tint-strong font-semibold text-brand-ink">
         {initials(name)}
       </AvatarPrimitive.Fallback>

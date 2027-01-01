@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select } from "@/components/ui/input";
 import { QueryError } from "@/components/ui/query-error";
@@ -108,11 +108,7 @@ export function MembersList() {
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div
-            role="group"
-            aria-label="Lọc theo trạng thái"
-            className="-mx-4 no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-1 sm:px-0 sm:pb-0"
-          >
+          <ChipRow label="Lọc theo trạng thái">
             {FILTERS.map((f) => (
               <Chip key={f.value} active={filter === f.value} onClick={() => setFilter(f.value)}>
                 {f.label}
@@ -121,7 +117,7 @@ export function MembersList() {
                 </span>
               </Chip>
             ))}
-          </div>
+          </ChipRow>
           <Select
             value={sort}
             onChange={(e) => setSort(e.target.value as Sort)}

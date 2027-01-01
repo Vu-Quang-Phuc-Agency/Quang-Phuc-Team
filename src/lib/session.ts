@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { cache } from "react";
+import { getSessionCookie } from "better-auth/cookies";
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -44,4 +45,28 @@ export async function requirePermission(permission: Permission): Promise<Session
   const user = await requireUser();
   if (!can(user, permission)) notFound();
   return user;
+}
+
+type FullSession = NonNullable<Awaited<ReturnType<typeof getSession>>>;
+
+const MEDIA_SESSION_TTL_MS = 30_000;
+const MEDIA_SESSION_MAX = 500;
+const mediaSessions = new Map<string, { session: FullSession; expires: number }>();
+
+/**
+ * Session for image and video routes only. One page asks for dozens of files at once, so a verified
+ * session is remembered for 30 seconds instead of asking the database for every file. Pages, actions
+ * and every write keep using getSession (docs/03-conventions.md §10).
+ */
+export async function getMediaSession(): Promise<FullSession | null> {
+  const token = getSessionCookie(await headers());
+  if (!token) return null;
+  const known = mediaSessions.get(token);
+  if (known && known.expires > Date.now()) return known.session;
+  mediaSessions.delete(token);
+  const session = await getSession();
+  if (!session) return null;
+  if (mediaSessions.size >= MEDIA_SESSION_MAX) mediaSessions.clear();
+  mediaSessions.set(token, { session, expires: Date.now() + MEDIA_SESSION_TTL_MS });
+  return session;
 }

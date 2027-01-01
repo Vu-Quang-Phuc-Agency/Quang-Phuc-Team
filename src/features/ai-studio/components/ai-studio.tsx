@@ -53,38 +53,30 @@ import {
 } from "../types";
 
 const TABS = [
-  { value: "chat" as const, label: "Chat viết Prompt" },
-  { value: "image" as const, label: "Tạo ảnh AI" },
+  { value: "chat" as const, label: "Chat" },
+  { value: "image" as const, label: "Tạo ảnh" },
 ];
 
-const MAX_REF_IMAGE_BYTES = 4 * 1024 * 1024;
-const ALLOWED_REF_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const REFERENCE_MAX_EDGE = 1024;
 
-type ReferenceUpload = {
-  base64: string;
-  mimeType: "image/jpeg" | "image/png" | "image/webp";
-  previewUrl: string;
-  name: string;
-};
+type ReferenceUpload = { base64: string; mimeType: "image/jpeg"; previewUrl: string; name: string };
 
+/** Shrinks the picture on the device first: phone photos are far larger than the AI needs or the server accepts. */
 async function fileToReferenceUpload(file: File): Promise<ReferenceUpload> {
-  if (!ALLOWED_REF_MIMES.has(file.type)) {
-    throw new Error("Chỉ hỗ trợ ảnh mẫu định dạng JPG, PNG hoặc WebP.");
-  }
-  if (file.size > MAX_REF_IMAGE_BYTES) {
-    throw new Error("Ảnh mẫu tối đa 4 MB. Hãy chọn ảnh nhẹ hơn.");
-  }
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(new Error("Không đọc được ảnh mẫu."));
-    reader.readAsDataURL(file);
-  });
-  const comma = dataUrl.indexOf(",");
-  if (comma === -1) throw new Error("Không đọc được ảnh mẫu.");
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  if (!bitmap) throw new Error("Không đọc được ảnh mẫu. Hãy chọn ảnh JPG, PNG hoặc WebP.");
+  const scale = Math.min(1, REFERENCE_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Máy này không xử lý được ảnh mẫu.");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
   return {
-    base64: dataUrl.slice(comma + 1),
-    mimeType: file.type as "image/jpeg" | "image/png" | "image/webp",
+    base64: dataUrl.slice(dataUrl.indexOf(",") + 1),
+    mimeType: "image/jpeg",
     previewUrl: dataUrl,
     name: file.name,
   };
@@ -112,22 +104,14 @@ export function AiStudio({ initialTab = "chat" }: { initialTab?: AiStudioTab }) 
   function sendPromptToImageTab(prompt: string) {
     setImagePrompt(prompt);
     changeTab("image");
-    toast.info("Đã chuyển prompt sang mục Tạo ảnh AI.");
+    toast.info("Đã chuyển prompt sang mục Tạo ảnh.");
   }
 
   const status = statusQuery.data;
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        title="Trợ lý AI"
-        description="Hoàn thiện prompt ảnh/video và tạo ảnh trực tiếp cho team edit CapCut."
-        action={
-          status ? (
-            <Badge variant="brand">{status.imageProvider === "gemini" ? "Gemini Image" : "FLUX 0đ"}</Badge>
-          ) : null
-        }
-      />
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Trợ lý AI" description="Viết prompt ảnh, video và tạo ảnh cho mẫu CapCut." />
 
       <SegmentedControl
         options={TABS}
@@ -219,9 +203,9 @@ function PromptChatPanel({
       ]);
       void queryClient.invalidateQueries({ queryKey: ["ai-conversations"] });
     },
-    onError: (error) => {
+    onError: (_error, text) => {
       setOptimisticUserMsg(null);
-      toast.error(error.message);
+      setInput(text);
     },
   });
 
@@ -254,20 +238,14 @@ function PromptChatPanel({
   return (
     <>
       {!status.chatConfigured ? (
-        <Card className="flex flex-col items-start gap-3">
-          <p className="text-sm text-body">
-            Trợ lý Chat AI chưa được cấu hình API key (Groq, Gemini hoặc OpenRouter). Hãy liên hệ admin để bật tính năng
-            này.
-          </p>
-          {status.isAdmin ? (
-            <Button asChild variant="secondary" size="sm">
-              <Link href={"/admin/settings" as Route}>
-                <Settings aria-hidden />
-                Mở Cài đặt AI
-              </Link>
-            </Button>
-          ) : null}
-        </Card>
+        <NotReadyNotice
+          text={
+            status.isAdmin
+              ? "Chat chưa chạy vì chưa có khóa. Dán 1 khóa Groq miễn phí trong Cài đặt là dùng được ngay."
+              : "Chat chưa bật. Admin đang chuẩn bị, bạn quay lại sau nhé."
+          }
+          isAdmin={status.isAdmin}
+        />
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -278,7 +256,7 @@ function PromptChatPanel({
             trigger={
               <Button type="button" variant="secondary" size="sm">
                 <History aria-hidden />
-                Lịch sử ({conversationsQuery.data?.length ?? 0})
+                Lịch sử
               </Button>
             }
             title="Lịch sử trò chuyện"
@@ -331,94 +309,119 @@ function PromptChatPanel({
             Chat mới
           </Button>
         </div>
-        <p className="text-caption text-muted">Tự động chuyển dự phòng 0đ: Groq → Gemini → OpenRouter</p>
       </div>
 
-      <Card className="flex min-h-[380px] flex-col gap-4">
-        <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
-          {messagesQuery.isPending && conversationId ? (
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-14 w-3/4 rounded-lg" />
-              <Skeleton className="h-24 w-5/6 rounded-lg" />
-            </div>
-          ) : messages.length === 0 && !optimisticUserMsg ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 py-6 text-center">
-              <span className="flex size-12 items-center justify-center rounded-full bg-brand-tint text-brand-ink">
-                <Sparkles className="size-5" aria-hidden />
-              </span>
-              <div className="max-w-md">
-                <p className="text-sm font-semibold text-ink">Bạn muốn tạo prompt gì hôm nay?</p>
-                <p className="mt-1 text-caption text-muted">
-                  Nhập ý tưởng ngắn bằng tiếng Việt, trợ lý sẽ viết lại thành prompt chi tiết để tạo ảnh hoặc video AI.
-                </p>
-              </div>
-              <div className="flex max-w-xl flex-wrap justify-center gap-2">
-                {AI_PROMPT_PRESETS.map((preset) => (
-                  <Chip key={preset.label} onClick={() => submit(preset.prompt)}>
-                    {preset.label}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <>
-              {messages.map((msg) => (
-                <ChatMessageBubble key={msg.id} message={msg} onUsePrompt={onUsePrompt} />
-              ))}
-              {optimisticUserMsg ? (
-                <>
-                  <div className="ml-auto max-w-[85%] rounded-lg border border-brand/20 bg-brand-tint px-3.5 py-2.5 text-sm text-ink">
-                    <p className="whitespace-pre-wrap">{optimisticUserMsg}</p>
-                  </div>
-                  <div className="mr-auto w-3/4 max-w-md">
-                    <Skeleton className="h-16 w-full rounded-lg" />
-                  </div>
-                </>
-              ) : null}
-              <div ref={bottomRef} />
-            </>
-          )}
-        </div>
-
-        <form
-          className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:items-end"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-        >
-          <div className="min-w-0 flex-1">
-            <Label htmlFor="ai-chat-input" className="sr-only">
-              Nhập ý tưởng prompt
-            </Label>
-            <Textarea
-              id="ai-chat-input"
-              rows={2}
-              maxLength={2000}
-              placeholder="Ví dụ: Ảnh cô gái đứng dưới mưa đèn neon Sài Gòn, tỉ lệ 9:16..."
-              value={input}
-              disabled={sendMutation.isPending || !status.chatConfigured}
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  submit();
-                }
-              }}
-            />
+      <div className="flex min-h-[calc(100dvh-27.75rem-env(safe-area-inset-bottom))] flex-1 flex-col gap-3 lg:min-h-[38dvh]">
+        {messagesQuery.isPending && conversationId ? (
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-14 w-3/4 rounded-lg" />
+            <Skeleton className="h-24 w-5/6 rounded-lg" />
           </div>
-          <Button
-            type="submit"
-            loading={sendMutation.isPending}
-            disabled={!input.trim() || !status.chatConfigured}
-            className="sm:w-auto"
-          >
-            {sendMutation.isPending ? null : <Send aria-hidden />}
-            Gửi
-          </Button>
-        </form>
-      </Card>
+        ) : messages.length === 0 && !optimisticUserMsg ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-brand-tint text-brand-ink">
+              <Sparkles className="size-5" aria-hidden />
+            </span>
+            <div className="max-w-md">
+              <p className="text-sm font-semibold text-ink">Bạn muốn tạo prompt gì hôm nay?</p>
+              <p className="mt-1 text-caption text-muted">
+                Nhập ý tưởng ngắn bằng tiếng Việt, trợ lý viết lại thành prompt chi tiết.
+              </p>
+            </div>
+            <div className="flex max-w-xl flex-wrap justify-center gap-2">
+              {AI_PROMPT_PRESETS.map((preset) => (
+                <Chip key={preset.label} onClick={() => submit(preset.prompt)}>
+                  {preset.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            {messages.map((msg) => (
+              <ChatMessageBubble key={msg.id} message={msg} onUsePrompt={onUsePrompt} />
+            ))}
+            {optimisticUserMsg ? (
+              <>
+                <div className="ml-auto max-w-[85%] rounded-lg border border-brand/20 bg-brand-tint px-3.5 py-2.5 text-sm text-ink">
+                  <p className="whitespace-pre-wrap">{optimisticUserMsg}</p>
+                </div>
+                <div className="mr-auto w-3/4 max-w-md">
+                  <Skeleton className="h-16 w-full rounded-lg" />
+                </div>
+              </>
+            ) : null}
+            <div ref={bottomRef} />
+          </>
+        )}
+      </div>
+
+      {sendMutation.isError ? (
+        <p role="alert" className="rounded-sm bg-danger-tint px-3 py-2 text-sm text-danger-ink">
+          {sendMutation.error.message}
+        </p>
+      ) : null}
+
+      {/* Stays in reach above the tab bar while the conversation scrolls behind it. The margin cancels the page's own bottom space. */}
+      <form
+        className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 mb-[calc(env(safe-area-inset-bottom)-4.25rem)] flex items-end gap-2 border-t border-line bg-bg px-4 py-3 lg:bottom-0 lg:mx-0 lg:mb-0 lg:px-0"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <Label htmlFor="ai-chat-input" className="sr-only">
+            Nhập ý tưởng prompt
+          </Label>
+          <Textarea
+            id="ai-chat-input"
+            rows={1}
+            maxLength={2000}
+            placeholder="Ví dụ: cô gái dưới mưa, đèn neon"
+            value={input}
+            disabled={sendMutation.isPending || !status.chatConfigured}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              // On a phone keyboard Enter makes a new line; the send button is next to the box.
+              if (event.key === "Enter" && !event.shiftKey && window.matchMedia("(pointer: fine)").matches) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+            className="field-sizing-content max-h-36 min-h-12"
+          />
+        </div>
+        <Button
+          type="submit"
+          size="icon"
+          aria-label="Gửi"
+          title="Gửi"
+          loading={sendMutation.isPending}
+          disabled={!input.trim() || !status.chatConfigured}
+          className="size-12"
+        >
+          {sendMutation.isPending ? null : <Send aria-hidden />}
+        </Button>
+      </form>
     </>
+  );
+}
+
+/** One short line on what is missing, with the way to fix it for admins. */
+function NotReadyNotice({ text, isAdmin }: { text: string; isAdmin: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning-tint px-3.5 py-3">
+      <p className="min-w-0 flex-1 basis-56 text-sm text-ink">{text}</p>
+      {isAdmin ? (
+        <Button asChild variant="secondary" size="sm">
+          <Link href={"/admin/settings#tro-ly-ai" as Route}>
+            <Settings aria-hidden />
+            Mở Cài đặt
+          </Link>
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -529,38 +532,19 @@ function ImageGeneratorPanel({
   return (
     <>
       {!initialStatus.imageConfigured ? (
-        <Card className="flex flex-col items-start gap-3">
-          <p className="text-sm text-body">
-            {initialStatus.imageProvider === "gemini"
-              ? "Chế độ tạo ảnh Gemini Image chưa có Gemini API Key. Hãy liên hệ admin để cấu hình."
-              : "Chức năng tạo ảnh 0đ (Cloudflare Workers AI) chưa có Account ID hoặc API Token. Hãy liên hệ admin để bật."}
-          </p>
-          {initialStatus.isAdmin ? (
-            <Button asChild variant="secondary" size="sm">
-              <Link href={"/admin/settings" as Route}>
-                <Settings aria-hidden />
-                Mở Cài đặt AI
-              </Link>
-            </Button>
-          ) : null}
-        </Card>
+        <NotReadyNotice
+          text={
+            initialStatus.isAdmin
+              ? initialStatus.imageProvider === "gemini"
+                ? "Tạo ảnh chưa chạy vì chưa có khóa Gemini."
+                : "Tạo ảnh chưa chạy vì thiếu Account ID và API Token của Cloudflare (miễn phí)."
+              : "Tạo ảnh chưa bật. Admin đang chuẩn bị, bạn quay lại sau nhé."
+          }
+          isAdmin={initialStatus.isAdmin}
+        />
       ) : null}
 
       <Card className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="brand">
-              {initialStatus.imageProvider === "gemini" ? "Gemini Image (Nâng cấp)" : "Cloudflare FLUX (0đ)"}
-            </Badge>
-            <Badge variant={quotaExhausted ? "danger" : "neutral"}>
-              {initialStatus.remainingToday === null
-                ? `Hôm nay đã tạo: ${initialStatus.usedToday} (Không giới hạn)`
-                : `Còn ${initialStatus.remainingToday}/${initialStatus.dailyLimit} lượt hôm nay`}
-            </Badge>
-          </div>
-          <span className="text-caption text-muted">Lưu trên máy chủ {initialStatus.retentionDays} ngày</span>
-        </div>
-
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
@@ -569,12 +553,12 @@ function ImageGeneratorPanel({
           }}
         >
           <div>
-            <Label htmlFor="ai-image-prompt">Mô tả ảnh (ưu tiên tiếng Anh từ mục Chat viết Prompt)</Label>
+            <Label htmlFor="ai-image-prompt">Mô tả ảnh</Label>
             <Textarea
               id="ai-image-prompt"
               rows={3}
               maxLength={2000}
-              placeholder="Ví dụ: cinematic portrait at golden hour in Hanoi, warm film tones, 9:16 vertical..."
+              placeholder="Dán prompt từ mục Chat, hoặc tự viết. Tiếng Anh cho ảnh đúng ý hơn."
               value={prompt}
               disabled={generateMutation.isPending || !initialStatus.imageConfigured}
               onChange={(event) => onPromptChange(event.target.value)}
@@ -582,78 +566,72 @@ function ImageGeneratorPanel({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-caption font-semibold text-body">Tỉ lệ khung hình</span>
-            <div role="group" aria-label="Chọn tỉ lệ khung hình" className="flex flex-wrap gap-2">
+            <span className="text-sm font-semibold text-ink">Khung hình</span>
+            <div role="group" aria-label="Chọn khung hình" className="flex flex-wrap gap-2">
               {AI_ASPECT_RATIOS.map((ratio) => (
                 <Chip
                   key={ratio.value}
                   active={aspectRatio === ratio.value}
                   onClick={() => setAspectRatio(ratio.value)}
                 >
-                  {ratio.label} · {ratio.hint}
+                  {ratio.hint} {ratio.label}
                 </Chip>
               ))}
             </div>
           </div>
 
-          {initialStatus.supportsReferenceImage ? (
-            <div className="flex flex-col gap-2 rounded-md border border-line bg-surface/50 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-caption font-semibold text-ink">Ảnh mẫu tham chiếu (tùy chọn)</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={async (event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (!file) return;
-                    try {
-                      setRefImage(await fileToReferenceUpload(file));
-                    } catch (error) {
-                      toast.error(error instanceof Error ? error.message : "Không đọc được ảnh mẫu.");
-                    }
-                  }}
-                />
+          <div className="flex flex-col gap-2 rounded-md border border-line bg-surface/50 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-caption font-semibold text-ink">Ảnh mẫu (không bắt buộc)</span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                aria-label="Chọn ảnh mẫu"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (!file) return;
+                  try {
+                    setRefImage(await fileToReferenceUpload(file));
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : "Không đọc được ảnh mẫu.");
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={generateMutation.isPending}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImagePlus aria-hidden />
+                {refImage ? "Đổi ảnh mẫu" : "Chọn ảnh mẫu"}
+              </Button>
+            </div>
+            {refImage ? (
+              <div className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local file preview */}
+                <img src={refImage.previewUrl} alt="" className="size-14 rounded-sm object-cover" />
+                <p className="min-w-0 flex-1 truncate text-caption text-body">{refImage.name}</p>
                 <Button
                   type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={generateMutation.isPending}
-                  onClick={() => fileInputRef.current?.click()}
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Bỏ ảnh mẫu"
+                  onClick={() => setRefImage(null)}
                 >
-                  <ImagePlus aria-hidden />
-                  {refImage ? "Đổi ảnh mẫu" : "Chọn ảnh mẫu"}
+                  <X aria-hidden />
                 </Button>
               </div>
-              {refImage ? (
-                <div className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- local file preview */}
-                  <img src={refImage.previewUrl} alt="" className="size-14 rounded-sm object-cover" />
-                  <p className="min-w-0 flex-1 truncate text-caption text-body">{refImage.name}</p>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Bỏ ảnh mẫu"
-                    onClick={() => setRefImage(null)}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-caption text-muted">
-                  Tải ảnh mẫu (≤ 4 MB) để giữ khuôn mặt, nhân vật hoặc sản phẩm khi tạo ảnh bằng Gemini Image.
-                </p>
-              )}
-            </div>
-          ) : (
-            <p className="text-caption text-muted">
-              Mẹo: chế độ FLUX 0đ hợp nhất với prompt tiếng Anh không chữ. Khi cần ảnh mẫu hoặc chữ tiếng Việt chuẩn,
-              admin có thể bật công tắc Gemini Image trong Cài đặt.
-            </p>
-          )}
+            ) : (
+              <p className="text-caption text-muted">
+                Thêm ảnh để AI dựa theo nhân vật, sản phẩm hoặc phong cách của ảnh đó.
+              </p>
+            )}
+          </div>
 
           <Button
             type="submit"
@@ -664,16 +642,19 @@ function ImageGeneratorPanel({
             {generateMutation.isPending ? null : <Wand2 aria-hidden />}
             {generateMutation.isPending ? "Đang vẽ ảnh..." : "Tạo ảnh"}
           </Button>
+          <p className={quotaExhausted ? "text-caption text-danger-ink" : "text-caption text-muted"}>
+            {initialStatus.remainingToday === null
+              ? `Hôm nay đã tạo ${initialStatus.usedToday} ảnh. `
+              : `Hôm nay còn ${initialStatus.remainingToday}/${initialStatus.dailyLimit} ảnh. `}
+            Ảnh được giữ {initialStatus.retentionDays} ngày, hãy lưu về máy.
+          </p>
         </form>
       </Card>
 
       {generateMutation.isPending ? <Skeleton className="h-64 w-full rounded-lg" /> : null}
 
       <Card className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-h3 font-semibold text-ink">Ảnh của tôi</h2>
-          <span className="text-caption text-muted">Bấm Lưu ảnh để lưu vào album điện thoại</span>
-        </div>
+        <h2 className="text-h3 font-semibold text-ink">Ảnh của tôi</h2>
 
         {generationsQuery.isPending ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -685,7 +666,7 @@ function ImageGeneratorPanel({
             {generationsQuery.error.message}
           </p>
         ) : generationsQuery.data.length === 0 ? (
-          <EmptyState icon={Wand2} text="Bạn chưa tạo ảnh AI nào. Nhập prompt ở trên rồi bấm Tạo ảnh nhé." />
+          <EmptyState icon={Wand2} text="Chưa có ảnh nào. Mô tả ảnh ở trên rồi bấm Tạo ảnh." />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {generationsQuery.data.map((item) => {
@@ -702,13 +683,13 @@ function ImageGeneratorPanel({
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- authenticated same-origin AI image */}
                     <img
-                      src={`/api/ai/images/${item.id}`}
+                      src={`/api/ai/images/${item.id}?w=480`}
                       alt={item.prompt}
                       loading="lazy"
                       decoding="async"
                       className="size-full object-cover"
                     />
-                    <span className="absolute top-2 left-2 rounded-full bg-card/85 px-2 py-0.5 text-[11px] font-semibold text-ink backdrop-blur-xs">
+                    <span className="absolute top-2 left-2 rounded-full bg-card/85 px-2 py-0.5 text-caption font-semibold text-ink">
                       {item.aspectRatio}
                     </span>
                   </button>

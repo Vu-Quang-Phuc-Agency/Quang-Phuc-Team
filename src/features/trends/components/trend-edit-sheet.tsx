@@ -8,6 +8,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toaster";
 import { UNCATEGORIZED_LABEL } from "@/lib/categories";
 import { uploadFile } from "@/lib/upload";
+import { fileImageUrl } from "@/lib/image-url";
 import { updateTrendAction } from "../actions";
 import { useTrendCategories } from "./use-trend-categories";
 
@@ -47,7 +48,7 @@ function TrendEditForm({ trend, onDone }: { trend: EditableTrend; onDone: () => 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const preview = coverFileId ? `/api/files/${coverFileId}` : trend.coverUrl;
+  const preview = coverFileId ? fileImageUrl(coverFileId, 480) : `/api/trends/${trend.id}/cover`;
 
   async function pickCover(file: File | undefined) {
     if (!file) return;

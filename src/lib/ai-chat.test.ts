@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { extractSuggestedPrompt, generatePromptChatReply, stripPromptBlock } from "@/lib/ai-chat";
+import {
+  checkChatProvider,
+  extractSuggestedPrompt,
+  generatePromptChatReply,
+  stripPromptBlock,
+  trimContext,
+} from "@/lib/ai-chat";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -51,10 +57,17 @@ describe("generatePromptChatReply", () => {
       }
       if (url.includes("generativelanguage.googleapis.com")) {
         return Response.json({
-          outputs: [
+          status: "completed",
+          steps: [
+            { type: "thought", content: [{ type: "text", text: "không được hiện" }] },
             {
-              type: "text",
-              text: "Đây là prompt của bạn:\n```prompt\ndreamy neon Saigon street at night, rain reflections, 9:16\n```",
+              type: "model_output",
+              content: [
+                {
+                  type: "text",
+                  text: "Đây là prompt của bạn:\n```prompt\ndreamy neon Saigon street at night, rain reflections, 9:16\n```",
+                },
+              ],
             },
           ],
         });
@@ -69,6 +82,7 @@ describe("generatePromptChatReply", () => {
     });
 
     expect(res.provider).toBe("gemini");
+    expect(res.content).not.toContain("không được hiện");
     expect(res.suggestedPrompt).toBe("dreamy neon Saigon street at night, rain reflections, 9:16");
     // OpenRouter should not be called once Gemini succeeds.
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("openrouter.ai"))).toBe(false);
@@ -93,5 +107,78 @@ describe("generatePromptChatReply", () => {
 
     expect(res.provider).toBe("openrouter");
     expect(res.suggestedPrompt).toBe("minimalist coffee cup on wooden desk, soft daylight");
+  });
+
+  it("skips a retired Groq model and hides printed reasoning", async () => {
+    const models: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as { model: string; max_completion_tokens: number };
+        models.push(body.model);
+        if (models.length === 1) return Response.json({ error: { code: "model_not_found" } }, { status: 404 });
+        return Response.json({ choices: [{ message: { content: "<think>nghĩ</think>Xong rồi nhé" } }] });
+      }),
+    );
+    const res = await generatePromptChatReply({
+      messages: [{ role: "user", content: "chào" }],
+      keys: { groqApiKey: "gsk_test", geminiApiKey: "", openrouterApiKey: "" },
+    });
+    expect(models).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
+    expect(res.content).toBe("Xong rồi nhé");
+  });
+
+  it("sends a conversation to Gemini as steps and keeps nothing stored there", async () => {
+    let sent: unknown;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        sent = JSON.parse(String(init?.body));
+        return Response.json({ steps: [{ type: "model_output", content: [{ type: "text", text: "ok nhé" }] }] });
+      }),
+    );
+    await generatePromptChatReply({
+      messages: [
+        { role: "user", content: "một" },
+        { role: "assistant", content: "hai" },
+        { role: "user", content: "ba" },
+      ],
+      keys: { groqApiKey: "", geminiApiKey: "AIza_test", openrouterApiKey: "" },
+    });
+    expect(sent).toMatchObject({
+      store: false,
+      input: [
+        { type: "user_input", content: [{ type: "text", text: "một" }] },
+        { type: "model_output", content: [{ type: "text", text: "hai" }] },
+        { type: "user_input", content: [{ type: "text", text: "ba" }] },
+      ],
+    });
+  });
+
+  it("names the wrong key instead of blaming the free quota", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({ error: { code: 400, details: [{ reason: "API_KEY_INVALID" }] } }, { status: 400 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const keys = { groqApiKey: "", geminiApiKey: "sai", openrouterApiKey: "" };
+    await expect(generatePromptChatReply({ messages: [{ role: "user", content: "chào" }], keys })).rejects.toThrow(
+      /Khóa Gemini không đúng/,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expect(checkChatProvider("gemini", keys)).resolves.toMatchObject({ ok: false });
+    await expect(checkChatProvider("groq", keys)).resolves.toEqual({ ok: false, message: "Chưa có khóa." });
+  });
+});
+
+describe("trimContext", () => {
+  it("keeps the newest turns within the budget and starts with the member", () => {
+    const turns = [
+      { role: "user" as const, content: "a".repeat(60) },
+      { role: "assistant" as const, content: "b".repeat(60) },
+      { role: "user" as const, content: "c".repeat(60) },
+    ];
+    expect(trimContext(turns, 1000)).toHaveLength(3);
+    expect(trimContext(turns, 130).map((t) => t.content[0])).toEqual(["c"]);
+    expect(trimContext(turns, 10).map((t) => t.content[0])).toEqual(["c"]);
   });
 });

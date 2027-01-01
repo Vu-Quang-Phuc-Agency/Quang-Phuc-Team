@@ -18,11 +18,11 @@ export function ComingSoon({
   sprint: number;
 }) {
   return (
-    <>
+    <div className="flex flex-col gap-5">
       <PageHeader title={title} description={description} action={<Badge variant="brand">Sprint {sprint}</Badge>} />
       <Card>
         <EmptyState icon={icon} text={COPY.comingSoon} />
       </Card>
-    </>
+    </div>
   );
 }

@@ -75,7 +75,12 @@ export function useSaveFile() {
     setSavingHref(href);
     try {
       const response = await fetch(href, { credentials: "same-origin" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) {
+        // The server explains itself in Vietnamese; the general message covers everything else.
+        const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+        toast.error(body?.error?.message || FAILED);
+        return false;
+      }
       const blob = await response.blob();
       const name = fileNameFromDisposition(response.headers.get("Content-Disposition"), fallbackName);
       const file = new File([blob], name, { type: blob.type || "application/octet-stream" });

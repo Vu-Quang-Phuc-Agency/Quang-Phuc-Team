@@ -68,6 +68,9 @@ const optionalSecretKey = z
   .refine((v) => !/[\r\n\u0000-\u001f]/.test(v), "API key không hợp lệ.")
   .optional();
 
+export const AI_CHECK_TARGETS = ["groq", "gemini", "openrouter", "image"] as const;
+export const aiCheckSchema = z.object({ target: z.enum(AI_CHECK_TARGETS) });
+
 export const aiSettingsSchema = z.object({
   groqApiKey: optionalSecretKey,
   clearGroqKey: z.boolean().optional(),

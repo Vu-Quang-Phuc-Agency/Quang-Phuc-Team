@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -91,8 +91,8 @@ export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode })
   const capcut = useQuery({
     queryKey: ["capcut-scan-state"],
     queryFn: async () => unwrap(await getCapcutScanStateAction({})),
-    // Poll fast while a scan runs; otherwise just keep the station status fresh.
-    refetchInterval: (q) => (isActiveJob(q.state.data?.job?.status) ? 3_000 : 15_000),
+    // Poll only while a scan runs: idle polling would keep the database awake (docs/04-architecture.md §6).
+    refetchInterval: (q) => (isActiveJob(q.state.data?.job?.status) ? 3_000 : false),
   });
   const capcutJob = capcut.data?.job ?? null;
   const capcutBusy = requesting || isActiveJob(capcutJob?.status);
@@ -224,21 +224,21 @@ export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode })
                 className="rounded-full pl-11"
               />
             </div>
-            <div role="group" aria-label="Lọc theo loại trend" className="flex gap-2">
+            <ChipRow label="Lọc theo loại trend">
               {TYPE_FILTERS.map((f) => (
                 <Chip key={f.value} active={type === f.value} onClick={() => setType(f.value)}>
                   {f.label}
                 </Chip>
               ))}
-            </div>
-            <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+            </ChipRow>
+            <ChipRow label="Lọc theo danh mục">
               {categoryOptions.map((f) => (
                 <Chip key={f.value} active={category === f.value} onClick={() => setCategory(f.value)}>
                   {f.label}
                   <span className={category === f.value ? "ml-1.5 text-night/60" : "ml-1.5 text-muted"}>{f.count}</span>
                 </Chip>
               ))}
-            </div>
+            </ChipRow>
           </>
         ) : null}
       </div>
@@ -265,14 +265,9 @@ export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode })
             <li key={t.id}>
               <Card className="flex gap-3">
                 <div className="flex aspect-[9/16] w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-surface">
-                  {t.coverFileId || t.coverUrl ? (
+                  {t.cover ? (
                     // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail or our own file route
-                    <img
-                      src={t.coverFileId ? `/api/files/${t.coverFileId}` : (t.coverUrl ?? "")}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="size-full object-cover"
-                    />
+                    <img src={t.cover} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                   ) : (
                     <TrendingUp className="size-5 text-muted" aria-hidden />
                   )}

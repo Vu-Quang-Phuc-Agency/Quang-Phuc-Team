@@ -9,6 +9,7 @@ import type { SessionUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getAiSettings } from "@/lib/settings";
+import { temporaryVariantKey } from "@/lib/image-variants";
 import { deleteStored } from "@/lib/storage";
 import type { AiConversationItem, AiGenerationItem, AiMessageItem, AiStudioStatus } from "./types";
 
@@ -54,6 +55,7 @@ async function maybeCleanupExpiredImages(retentionDays: number): Promise<void> {
     for (const row of expired) {
       if (row.storageKey) {
         await deleteStored(row.storageKey).catch(() => undefined);
+        await deleteStored(temporaryVariantKey(row.id)).catch(() => undefined);
       }
       await db.update(aiGenerations).set({ storageKey: null }).where(eq(aiGenerations.id, row.id));
     }
@@ -80,7 +82,6 @@ export async function getAiStudioStatus(user: SessionUser): Promise<AiStudioStat
     chatConfigured,
     imageConfigured,
     imageProvider: config.imageProvider,
-    supportsReferenceImage: config.imageProvider === "gemini",
     dailyLimit: config.dailyImageLimit,
     usedToday,
     remainingToday,
@@ -261,13 +262,6 @@ export async function generateImageForUser(
     }
   }
 
-  if (input.referenceImage && config.imageProvider !== "gemini") {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "Chế độ Cloudflare FLUX (0đ) chưa hỗ trợ ảnh mẫu. Admin cần bật chế độ Gemini Image trong Cài đặt.",
-    );
-  }
-
   // Trigger background lazy cleanup without blocking this generation.
   void maybeCleanupExpiredImages(config.retentionDays);
 
@@ -376,6 +370,7 @@ export async function deleteGeneration(userId: string, id: string) {
   if (!removed) throw new AppError("NOT_FOUND", "Không tìm thấy ảnh này.");
   if (removed.storageKey) {
     await deleteStored(removed.storageKey).catch(() => undefined);
+    await deleteStored(temporaryVariantKey(removed.id)).catch(() => undefined);
   }
   return { id: removed.id };
 }

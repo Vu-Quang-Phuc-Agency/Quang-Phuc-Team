@@ -1,5 +1,5 @@
 /*
- * 🔒 Design tokens — source of truth: docs/02-design-system.md (v5, Xanh dương brand).
+ * 🔒 Design tokens — source of truth: docs/02-design-system.md (v8, Xanh dương brand).
  * Change the doc first, then this file. Never use raw hex values in components.
  */
 @import "tailwindcss";
@@ -61,8 +61,8 @@
   /* Type scale */
   --text-display: 34px;
   --text-display--line-height: 40px;
-  --text-h1: 28px;
-  --text-h1--line-height: 34px;
+  --text-h1: 24px;
+  --text-h1--line-height: 30px;
   --text-h2: 22px;
   --text-h2--line-height: 28px;
   --text-h3: 18px;
@@ -110,6 +110,22 @@
 }
 
 @layer base {
+  /* Page titles grow back to full size from tablets up (docs/02-design-system.md §2). */
+  @media (min-width: 768px) {
+    :root {
+      --text-h1: 28px;
+      --text-h1--line-height: 34px;
+    }
+  }
+  /* Taps answer at once: no double-tap-to-zoom wait on controls. */
+  a,
+  button,
+  label,
+  summary,
+  select,
+  [role="button"] {
+    touch-action: manipulation;
+  }
   html {
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
@@ -196,15 +212,13 @@
   }
 }
 
-/* Route content entrance (250ms, per docs/02-design-system.md §7). */
+/* Route content entrance (150ms, per docs/02-design-system.md §7). */
 @keyframes page-in {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    opacity: 0.4;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -231,7 +245,7 @@
 }
 
 @utility page-enter {
-  animation: page-in 250ms var(--ease-out) both;
+  animation: page-in 150ms var(--ease-out) both;
 }
 
 @utility loading-bar {

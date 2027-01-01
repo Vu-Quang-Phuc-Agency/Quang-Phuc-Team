@@ -46,7 +46,7 @@ function PriorityCard({
     <Link
       href={href}
       className={cn(
-        "group flex items-center gap-3 rounded-lg border bg-card p-4 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none active:translate-y-0",
+        "group flex min-w-0 items-center gap-3 rounded-lg border bg-card p-3.5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none active:translate-y-0 sm:p-4",
         value > 0 ? "border-line hover:border-brand/30" : "border-line",
       )}
     >
@@ -81,14 +81,14 @@ function QuickAction({ href, icon: Icon, label }: { href: Route; icon: LucideIco
   return (
     <Link
       href={href}
-      className="group flex items-center gap-2.5 rounded-lg border border-line bg-card p-3 text-sm font-semibold text-ink shadow-card transition-colors hover:border-brand/30 hover:bg-brand-tint/40 focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
+      className="group flex min-h-14 min-w-0 items-center gap-2.5 rounded-lg border border-line bg-card p-3 text-sm font-semibold text-ink shadow-card transition-colors hover:border-brand/30 hover:bg-brand-tint/40 focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
     >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-surface text-muted">
         <Icon className="size-4" aria-hidden />
       </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1">{label}</span>
       <ChevronRight
-        className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+        className="hidden size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 sm:block"
         aria-hidden
       />
     </Link>
@@ -108,7 +108,7 @@ export function DashboardView() {
   const query = useQuery({
     queryKey: ["dashboard"],
     queryFn: async () => unwrap(await getDashboardAction({})),
-    refetchInterval: 60_000,
+    refetchInterval: 10 * 60_000,
   });
 
   if (query.isPending) return <Skeleton className="h-64 w-full rounded-lg" />;
@@ -143,7 +143,7 @@ export function DashboardView() {
             </span>
           ) : null}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
           <PriorityCard
             icon={TrendingUp}
             label="Trend chờ duyệt"

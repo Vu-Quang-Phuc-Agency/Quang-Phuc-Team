@@ -2,7 +2,7 @@ import "server-only";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -13,11 +13,12 @@ import { trendItems } from "@/db/schema";
 import { fetchTemplate } from "@/lib/capcut";
 import { isCapcutVideoUrl, parseCapcutLink } from "@/lib/capcut-links";
 import { AppError } from "@/lib/errors";
+import { getTrendCoverImage, trendCoverKey } from "@/lib/image-variants";
 import { emit } from "@/lib/realtime";
 import { deleteStored, moveIntoStorage, storagePath } from "@/lib/storage";
 import { isAllowedMediaUrl, normalizeTikTokUrl } from "@/lib/tiktok-link";
 import { resolveCached } from "@/lib/tiktok-provider";
-import { ffmpegArgs, MAX_VIDEO_ATTEMPTS, trendVideoKey, videoCodecFromProbe } from "./video-encode";
+import { ffmpegArgs, frameArgs, MAX_VIDEO_ATTEMPTS, trendVideoKey, videoCodecFromProbe } from "./video-encode";
 
 /**
  * Trend videos saved on the VPS (docs/04-architecture.md §3.1.1). Source links expire and many CapCut
@@ -95,6 +96,73 @@ export async function fetchSourceVideo(video: TrendVideo): Promise<Response> {
   throw new AppError("UPSTREAM_ERROR", "Nguồn chuyển hướng quá nhiều lần.");
 }
 
+const MAX_COVER_BYTES = 8 * 1024 * 1024;
+const COVER_TIMEOUT_MS = 8_000;
+// TikTok and CapCut picture hosts: the only places a cover may be fetched from (SSRF).
+const COVER_HOST = /(^|\.)(tiktokcdn(-[a-z]+)?\.com|ibyteimg\.com|ibytedtos\.com|capcutcdn(-[a-z]+)?\.com)$/;
+
+export function isAllowedCoverUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.port === "" && COVER_HOST.test(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+async function fetchCover(coverUrl: string): Promise<Uint8Array | null> {
+  if (!isAllowedCoverUrl(coverUrl)) return null;
+  try {
+    const response = await fetch(coverUrl, { redirect: "error", signal: AbortSignal.timeout(COVER_TIMEOUT_MS) });
+    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) return null;
+    const data = new Uint8Array(await response.arrayBuffer());
+    return data.byteLength > 0 && data.byteLength <= MAX_COVER_BYTES ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One still frame of a saved trend video. */
+async function videoFrame(videoKey: string): Promise<Uint8Array | null> {
+  const tmpDir = storagePath("tmp/trend");
+  await mkdir(tmpDir, { recursive: true });
+  const output = path.join(tmpDir, `${randomUUID()}.jpg`);
+  try {
+    const result = await runFfmpeg(frameArgs(storagePath(videoKey), output));
+    return result.code === 0 ? new Uint8Array(await readFile(output)) : null;
+  } catch {
+    return null;
+  } finally {
+    await rm(output, { force: true });
+  }
+}
+
+const COVER_RETRY_MS = 10 * 60_000;
+const coverFailures = new Map<string, number>();
+
+/**
+ * Cover of a trend as a small WebP kept on the server. TikTok's picture links expire after about two
+ * days, so the picture is copied on first view; once the link is dead a frame of the saved video is used.
+ */
+export async function getTrendCover(trendId: string, canSeeUnpublished: boolean): Promise<Uint8Array<ArrayBuffer>> {
+  const [trend] = await db
+    .select({ status: trendItems.status, coverUrl: trendItems.coverUrl, videoKey: trendItems.videoKey })
+    .from(trendItems)
+    .where(eq(trendItems.id, trendId))
+    .limit(1);
+  if (!trend || (trend.status !== "published" && !canSeeUnpublished)) throw new AppError("NOT_FOUND");
+  if (Date.now() - (coverFailures.get(trendId) ?? 0) < COVER_RETRY_MS) throw new AppError("NOT_FOUND");
+  return getTrendCoverImage(trendId, async () => {
+    const picture =
+      (trend.coverUrl ? await fetchCover(trend.coverUrl) : null) ??
+      (trend.videoKey ? await videoFrame(trend.videoKey) : null);
+    if (picture) return picture;
+    if (coverFailures.size > 1_000) coverFailures.clear();
+    coverFailures.set(trendId, Date.now());
+    throw new AppError("NOT_FOUND");
+  });
+}
+
 function ffmpegPath(): string {
   return process.env.FFMPEG_PATH?.trim() || "ffmpeg";
 }
@@ -102,7 +170,11 @@ function ffmpegPath(): string {
 /** Runs ffmpeg and returns its exit code and error output. */
 function runFfmpeg(args: string[]): Promise<{ code: number | null; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(ffmpegPath(), args, { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] });
+    // ffmpeg lives outside the project; without the ignore comment the build ships the whole repo.
+    const child = spawn(/*turbopackIgnore: true*/ ffmpegPath(), args, {
+      windowsHide: true,
+      stdio: ["ignore", "ignore", "pipe"],
+    });
     let stderr = "";
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (chunk: string) => {
@@ -204,7 +276,12 @@ async function processBatch(): Promise<number> {
         .returning({ id: trendItems.id });
       // Deleted while converting: drop the orphan file.
       if (saved.length === 0) await deleteStored(key);
-      else await emit("trend.updated", { id: trend.id });
+      else {
+        await emit("trend.updated", { id: trend.id });
+        // Copy the cover while its link is still alive; the card falls back to a video frame otherwise.
+        coverFailures.delete(trend.id);
+        await getTrendCover(trend.id, true).catch(() => undefined);
+      }
     } catch (cause) {
       console.error(`[trends] video ${trend.id} not saved:`, cause instanceof Error ? cause.message : cause);
     }
@@ -249,9 +326,11 @@ export async function forgetTrendVideo(trendId: string): Promise<void> {
     .where(eq(trendItems.id, trendId));
 }
 
-export async function deleteTrendVideo(videoKey: string | null): Promise<void> {
-  if (!videoKey) return;
+/** Removes the saved video and cover of a deleted trend. */
+export async function deleteTrendFiles(trendId: string, videoKey: string | null): Promise<void> {
   try {
+    await deleteStored(trendCoverKey(trendId));
+    if (!videoKey) return;
     await deleteStored(videoKey);
   } catch (cause) {
     console.error("[trends] video file not deleted", cause);

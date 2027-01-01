@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -9,24 +10,22 @@ const FAKE_JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46
 // Minimal valid PNG magic bytes (89 50 4E 47 ...)
 const FAKE_PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+const CF = { cfAccountId: "acc123456", cfApiToken: "tok_secret", geminiApiKey: "" };
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("generateAiImage", () => {
-  it("calls Cloudflare Workers AI FLUX with 9:16 dimensions and decodes JSON base64 JPEG", async () => {
+  it("asks FLUX.2 for a 9:16 picture as a form and decodes the base64 answer", async () => {
     const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
-      expect(String(input)).toContain("/accounts/acc123456/ai/run/@cf/black-forest-labs/flux-1-schnell");
-      const body = JSON.parse(String(init?.body)) as { width: number; height: number; steps: number; prompt: string };
-      expect(body).toEqual({
-        prompt: "sunset beach 9:16",
-        steps: 4,
-        ...FLUX_DIMENSIONS["9:16"],
-      });
-      return Response.json({
-        success: true,
-        result: { image: Buffer.from(FAKE_JPEG).toString("base64") },
-      });
+      expect(String(input)).toContain("/accounts/acc123456/ai/run/@cf/black-forest-labs/flux-2-klein-4b");
+      const form = init?.body as FormData;
+      expect(form.get("prompt")).toBe("sunset beach 9:16");
+      expect(Number(form.get("width"))).toBe(FLUX_DIMENSIONS["9:16"].width);
+      expect(Number(form.get("height"))).toBe(FLUX_DIMENSIONS["9:16"].height);
+      expect(new Headers(init?.headers).has("content-type")).toBe(false);
+      return Response.json({ success: true, result: { image: Buffer.from(FAKE_JPEG).toString("base64") } });
     });
     vi.stubGlobal("fetch", fetchMock);
 
@@ -34,13 +33,60 @@ describe("generateAiImage", () => {
       prompt: "sunset beach 9:16",
       aspectRatio: "9:16",
       provider: "cloudflare",
-      config: { cfAccountId: "acc123456", cfApiToken: "tok_secret", geminiApiKey: "" },
+      config: CF,
     });
-
-    expect(res.provider).toBe("cloudflare");
-    expect(res.mime).toBe("image/jpeg");
-    expect(res.ext).toBe("jpg");
+    expect(res).toMatchObject({ provider: "cloudflare", mime: "image/jpeg", ext: "jpg" });
     expect(res.bytes.byteLength).toBe(FAKE_JPEG.byteLength);
+  });
+
+  it("shrinks the reference picture below 512 px before sending it", async () => {
+    const big = await sharp({ create: { width: 1200, height: 1600, channels: 3, background: "#38BDF8" } })
+      .jpeg()
+      .toBuffer();
+    let size: { width?: number; height?: number } = {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        const file = (init?.body as FormData).get("input_image_0") as File;
+        size = await sharp(Buffer.from(await file.arrayBuffer())).metadata();
+        return Response.json({ result: { image: Buffer.from(FAKE_JPEG).toString("base64") } });
+      }),
+    );
+    await generateAiImage({
+      prompt: "same person, studio light",
+      aspectRatio: "9:16",
+      provider: "cloudflare",
+      config: CF,
+      referenceImage: { base64: big.toString("base64"), mimeType: "image/jpeg" },
+    });
+    expect(Math.max(size.width!, size.height!)).toBeLessThan(512);
+  });
+
+  it("falls back to FLUX.1 and crops its square picture to the asked shape", async () => {
+    const square = await sharp({ create: { width: 1024, height: 1024, channels: 3, background: "#0284C7" } })
+      .jpeg()
+      .toBuffer();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        if (String(url).includes("flux-2")) return new Response("down", { status: 500 });
+        expect(JSON.parse(String(init?.body))).toEqual({ prompt: "test", steps: 4 });
+        return Response.json({ result: { image: square.toString("base64") } });
+      }),
+    );
+    const res = await generateAiImage({ prompt: "test", aspectRatio: "9:16", provider: "cloudflare", config: CF });
+    expect(await sharp(res.bytes).metadata()).toMatchObject(FLUX_DIMENSIONS["9:16"]);
+  });
+
+  it("explains a wrong token and does not try the backup", async () => {
+    const fetchMock = vi.fn(async () =>
+      Response.json({ success: false, errors: [{ code: 10000, message: "Authentication error" }] }, { status: 401 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      generateAiImage({ prompt: "test", aspectRatio: "1:1", provider: "cloudflare", config: CF }),
+    ).rejects.toThrow(/API Token/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("maps Cloudflare 429 to RATE_LIMITED", async () => {
@@ -71,7 +117,12 @@ describe("generateAiImage", () => {
       expect(body.input).toHaveLength(2);
       expect(body.input[1]).toEqual({ type: "image", data: "YWJj", mime_type: "image/jpeg" });
       return Response.json({
-        outputs: [{ type: "image", data: Buffer.from(FAKE_PNG).toString("base64") }],
+        steps: [
+          {
+            type: "model_output",
+            content: [{ type: "image", mime_type: "image/png", data: Buffer.from(FAKE_PNG).toString("base64") }],
+          },
+        ],
       });
     });
     vi.stubGlobal("fetch", fetchMock);

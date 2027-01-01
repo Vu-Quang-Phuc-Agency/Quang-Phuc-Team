@@ -23,7 +23,7 @@ export function NotificationBell({ initialCount }: { initialCount?: number }) {
     queryFn: async () => unwrap(await unreadCountAction({})),
     initialData: initialCount,
     staleTime: 60_000,
-    refetchInterval: 120_000,
+    refetchInterval: 10 * 60_000,
   });
   const list = useQuery({
     queryKey: ["notifications", "list"],

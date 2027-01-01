@@ -1,4 +1,6 @@
-# 02 — Design System — 🔒 KHÓA v7 (Xanh dương · chỉ nền tối)
+# 02 — Design System — 🔒 KHÓA v8 (Xanh dương · chỉ nền tối)
+
+> **v8 (2027-01-02): giao diện điện thoại gọn và nhẹ hơn** — thanh tab gắn liền đáy, tiêu đề trang nhỏ hơn trên điện thoại, lối tắt dạng ô biểu tượng, danh sách dài hiện dần, không làm mờ nền trên thẻ. Xem mục 5, 6, 7.
 
 > **v7 (2026-12-24): ngoại lệ cho trang chủ công khai `/`** — xem mục 11. Các trang khác giữ nguyên quy tắc v6.
 
@@ -184,16 +186,16 @@ Từ v6 các giá trị dưới đây là giá trị gốc của token trong `@t
 Độ đậm dùng: **400** (thường), **500** (vừa), **600** (đậm vừa), **700** (đậm). Không dùng độ đậm khác.
 Số liệu (lượt xem, thời gian, bảng) bật `font-variant-numeric: tabular-nums`.
 
-| Token     | Cỡ / Line-height | Đậm | Dùng cho                                                                |
-| --------- | ---------------- | --- | ----------------------------------------------------------------------- |
-| `display` | 34 / 40          | 700 | Lời chào, tiêu đề trang chủ, số lớn trên dashboard                      |
-| `h1`      | 28 / 34          | 700 | Tiêu đề trang (large title kiểu iOS)                                    |
-| `h2`      | 22 / 28          | 600 | Tiêu đề khu vực                                                         |
-| `h3`      | 18 / 24          | 600 | Tiêu đề card                                                            |
-| `base`    | 16 / 24          | 400 | Nội dung chính (**không nhỏ hơn 16 trên input** — tránh iPhone tự zoom) |
-| `sm`      | 14 / 20          | 400 | Nội dung phụ, mô tả card                                                |
-| `caption` | 12 / 16          | 500 | Ngày giờ, nhãn nhỏ, badge                                               |
-| `button`  | 15 / 20          | 600 | Chữ trên nút                                                            |
+| Token     | Cỡ / Line-height           | Đậm | Dùng cho                                                                |
+| --------- | -------------------------- | --- | ----------------------------------------------------------------------- |
+| `display` | 34 / 40                    | 700 | Lời chào, tiêu đề trang chủ, số lớn trên dashboard                      |
+| `h1`      | 24 / 30 (≥ 768px: 28 / 34) | 700 | Tiêu đề trang                                                           |
+| `h2`      | 22 / 28                    | 600 | Tiêu đề khu vực                                                         |
+| `h3`      | 18 / 24                    | 600 | Tiêu đề card                                                            |
+| `base`    | 16 / 24                    | 400 | Nội dung chính (**không nhỏ hơn 16 trên input** — tránh iPhone tự zoom) |
+| `sm`      | 14 / 20                    | 400 | Nội dung phụ, mô tả card                                                |
+| `caption` | 12 / 16                    | 500 | Ngày giờ, nhãn nhỏ, badge                                               |
+| `button`  | 15 / 20                    | 600 | Chữ trên nút                                                            |
 
 Letter-spacing: `display`/`h1` là `-0.02em`, còn lại `0`. Không viết HOA toàn bộ (trừ badge rất ngắn).
 
@@ -248,8 +250,8 @@ Letter-spacing: `display`/`h1` là `-0.02em`, còn lại `0`. Không viết HOA 
 
 | Breakpoint | Rộng     | Bố cục                                                                                 |
 | ---------- | -------- | -------------------------------------------------------------------------------------- |
-| mặc định   | < 768px  | 1 cột, **thanh tab nổi dưới** (floating glass tab bar)                                 |
-| `md`       | ≥ 768px  | 2 cột lưới card, vẫn thanh tab nổi                                                     |
+| mặc định   | < 768px  | 1 cột, **thanh tab gắn liền đáy**                                                      |
+| `md`       | ≥ 768px  | 2 cột lưới card, vẫn thanh tab dưới                                                    |
 | `lg`       | ≥ 1024px | **Sidebar trái 240px** thay thanh tab, nội dung full chiều rộng còn lại (padding 32px) |
 
 **Thanh tab dưới (member) — 5 mục, cố định:**
@@ -258,12 +260,12 @@ Letter-spacing: `display`/`h1` là `-0.02em`, còn lại `0`. Không viết HOA 
 
 **Nhóm Thư viện (bổ sung v3.1):** desktop sidebar có `Trend xu hướng` (trỏ `/trends`) cùng `Hướng dẫn` · `Tư liệu` · `Kiến thức`; thanh tab dưới giữ đúng 5 mục. Trên mobile, truy cập qua khối lối tắt trang chủ, qua tìm kiếm toàn cục và qua liên kết trong trang chi tiết liên quan.
 
-| Phần tử              | Kích thước                                                               |
-| -------------------- | ------------------------------------------------------------------------ |
-| Thanh trên (top bar) | cao 56px, kính mờ, viền dưới `glass-line`                                |
-| Thanh tab dưới       | cao 64px, cách mép 12px, bo full, kính mờ, `shadow-float` + vùng an toàn |
-| Vùng chạm tối thiểu  | **44 × 44px**                                                            |
-| Nội dung dưới tab    | chừa ≥ 96px đáy trên mobile                                              |
+| Phần tử              | Kích thước                                                                                                                                                                                                |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Thanh trên (top bar) | cao 64px, nền đặc `card-soft`, viền dưới `line`, không làm mờ nền                                                                                                                                         |
+| Thanh tab dưới       | cao 64px + vùng an toàn, rộng hết màn hình, nền đặc `card-soft`, viền trên `line`. Mục đang chọn: biểu tượng trong viên `brand-tint` 56 × 32, chữ `brand-ink`; đổi ngay khi chạm, không đợi trang mở xong |
+| Vùng chạm tối thiểu  | **44 × 44px**                                                                                                                                                                                             |
+| Nội dung dưới tab    | chừa ≥ 96px đáy trên mobile                                                                                                                                                                               |
 
 Trang ứng dụng và trang chủ công khai không dùng vệt màu nền, quầng sáng hay hiệu ứng chữ hiện dần. Chỉ trang đăng nhập có thể dùng quầng `brand` rất nhạt, mờ, cố định phía sau nội dung; không ảnh hưởng đọc chữ.
 
@@ -273,26 +275,30 @@ Trang ứng dụng và trang chủ công khai không dùng vệt màu nền, qu�
 
 Dựng trên **shadcn/ui** rồi chỉnh theo token. Chỉ dùng các biến thể dưới đây.
 
-| Component                     | Biến thể được phép                                                                                                                                      | Quy định                                                                                                                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Button**                    | `primary` (nền `brand`, chữ `night`, `shadow-soft`) · `secondary` (viền `line`, nền `card`, chữ ink) · `ghost` · `danger` (nền `danger-ink`, chữ trắng) | Bo full. Cao: `sm` 36 · `md` 44 · `lg` 52 · `icon` 44. Nhấn: `scale(.97)`. Loading: spinner thay icon, giữ chiều rộng                                                                   |
-| **Input / Textarea / Select** | 1 kiểu                                                                                                                                                  | Cao 48, nền trắng/80, viền `line`, bo `sm`, chữ 16px, nhãn luôn nằm trên ô, lỗi hiện chữ `danger-ink` bên dưới                                                                          |
-| **Card**                      | `default` · `glass` · `interactive` (bấm được: nhấc nhẹ + bóng tăng)                                                                                    | Nền trắng/90, viền `glass-line`, bo `lg`, padding 16–20, `shadow-card`                                                                                                                  |
-| **Badge / Tag**               | `neutral` · `brand` · `solid` · `success` · `warning` · `danger`                                                                                        | Nền tint + chữ ink tương ứng + viền ring nhạt, bo full, chữ `caption`. `solid` dùng nền `brand-strong` + chữ trắng                                                                      |
-| **Segmented control**         | 1 kiểu                                                                                                                                                  | Khay `surface` bo full, mục đang chọn là viên trắng nổi `shadow-soft`. Dùng cho tab phụ và bộ lọc 3–5 mục                                                                               |
-| **Chip**                      | `default` · `active`                                                                                                                                    | Bo full, cao 36. Chip active nền `ink`, chữ trắng. Dùng cho bộ lọc nhanh                                                                                                                |
-| **Icon tile**                 | xanh dương · deep · soft · ink                                                                                                                          | Ô đặc bo `md`, icon 24. `deep` nền `brand-strong` chữ trắng; `brand`/`soft` chữ `night`/`ink`. Luôn có nhãn chữ đi kèm                                                                  |
-| **Avatar**                    | 24 · 32 · 40 · 64                                                                                                                                       | Tròn, viền trắng 2px; không có ảnh → chữ cái đầu trên nền `brand-tint`                                                                                                                  |
-| **Bottom sheet**              | 1 kiểu                                                                                                                                                  | Kính mờ, bo trên `lg`, có thanh kéo, `shadow-overlay`                                                                                                                                   |
-| **Dialog**                    | 1 kiểu                                                                                                                                                  | Chỉ dùng trên desktop và để xác nhận hành động nguy hiểm                                                                                                                                |
-| **Toast**                     | `success` · `error` · `info`                                                                                                                            | Kính mờ, bo `md`, hiện giữa phía trên, tự ẩn sau 4 giây                                                                                                                                 |
-| **Tabs**                      | `segmented`                                                                                                                                             | Dùng segmented control; không dùng tab gạch chân                                                                                                                                        |
-| **Progress**                  | thanh · vòng                                                                                                                                            | Gradient brand trên nền `surface`; vòng có tâm chứa số/level                                                                                                                            |
-| **List row**                  | 1 kiểu                                                                                                                                                  | Cao ≥ 56, icon trong ô tint, tiêu đề + phụ, mũi tên `muted`; nhấn đổi nền `surface`                                                                                                     |
-| **Skeleton**                  | —                                                                                                                                                       | Nền `surface`, nhấp nháy nhẹ. Luôn dùng khi tải danh sách                                                                                                                               |
-| **Empty state**               | —                                                                                                                                                       | Icon 40px trong ô tint + 1 câu + (tuỳ chọn) 1 nút                                                                                                                                       |
-| **Video player**              | 1 kiểu                                                                                                                                                  | Tỉ lệ 9:16 hoặc 16:9, bo `md`, không tự phát tiếng                                                                                                                                      |
-| **Date timeline**             | 1 kiểu                                                                                                                                                  | Nhóm theo ngày giờ Việt Nam: "Đã ghim" trước, rồi Hôm nay · Hôm qua · Thứ Hai, 22/12. Tiêu đề ngày dính dưới top bar (nền `glass-strong`) kèm số mục. Không có thanh thời gian bên phải |
+| Component                     | Biến thể được phép                                                                                                                                      | Quy định                                                                                                                                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Button**                    | `primary` (nền `brand`, chữ `night`, `shadow-soft`) · `secondary` (viền `line`, nền `card`, chữ ink) · `ghost` · `danger` (nền `danger-ink`, chữ trắng) | Bo full. Cao: `sm` 36 · `md` 44 · `lg` 52 · `icon` 44. Nhấn: `scale(.97)`. Loading: spinner thay icon, giữ chiều rộng                                                                           |
+| **Input / Textarea / Select** | 1 kiểu                                                                                                                                                  | Cao 48, nền trắng/80, viền `line`, bo `sm`, chữ 16px, nhãn luôn nằm trên ô, lỗi hiện chữ `danger-ink` bên dưới                                                                                  |
+| **Card**                      | `default` · `glass` · `interactive` (bấm được: nhấc nhẹ + bóng tăng)                                                                                    | Nền trắng/90, viền `glass-line`, bo `lg`, padding 16–20, `shadow-card`                                                                                                                          |
+| **Badge / Tag**               | `neutral` · `brand` · `solid` · `success` · `warning` · `danger`                                                                                        | Nền tint + chữ ink tương ứng + viền ring nhạt, bo full, chữ `caption`. `solid` dùng nền `brand-strong` + chữ trắng                                                                              |
+| **Segmented control**         | 1 kiểu                                                                                                                                                  | Khay `surface` bo full, mục đang chọn là viên trắng nổi `shadow-soft`. Dùng cho tab phụ và bộ lọc 3–5 mục                                                                                       |
+| **Chip**                      | `default` · `active`                                                                                                                                    | Bo full, cao 36. Chip active nền `ink`, chữ trắng. Dùng cho bộ lọc nhanh                                                                                                                        |
+| **Icon tile**                 | xanh dương · deep · soft · ink                                                                                                                          | Ô đặc bo `md`, icon 24. `deep` nền `brand-strong` chữ trắng; `brand`/`soft` chữ `night`/`ink`. Luôn có nhãn chữ đi kèm                                                                          |
+| **Avatar**                    | 24 · 32 · 40 · 64                                                                                                                                       | Tròn, viền trắng 2px; không có ảnh → chữ cái đầu trên nền `brand-tint`                                                                                                                          |
+| **Bottom sheet**              | 1 kiểu                                                                                                                                                  | Kính mờ, bo trên `lg`, có thanh kéo, `shadow-overlay`                                                                                                                                           |
+| **Dialog**                    | 1 kiểu                                                                                                                                                  | Chỉ dùng trên desktop và để xác nhận hành động nguy hiểm                                                                                                                                        |
+| **Toast**                     | `success` · `error` · `info`                                                                                                                            | Kính mờ, bo `md`, hiện giữa phía trên, tự ẩn sau 4 giây                                                                                                                                         |
+| **Tabs**                      | `segmented`                                                                                                                                             | Dùng segmented control; không dùng tab gạch chân                                                                                                                                                |
+| **Progress**                  | thanh · vòng                                                                                                                                            | Gradient brand trên nền `surface`; vòng có tâm chứa số/level                                                                                                                                    |
+| **List row**                  | 1 kiểu                                                                                                                                                  | Cao ≥ 56, icon trong ô tint, tiêu đề + phụ, mũi tên `muted`; nhấn đổi nền `surface`                                                                                                             |
+| **Skeleton**                  | —                                                                                                                                                       | Nền `surface`, nhấp nháy nhẹ. Luôn dùng khi tải danh sách                                                                                                                                       |
+| **Empty state**               | —                                                                                                                                                       | Icon 40px trong ô tint + 1 câu + (tuỳ chọn) 1 nút                                                                                                                                               |
+| **Video player**              | 1 kiểu                                                                                                                                                  | Tỉ lệ 9:16 hoặc 16:9, bo `md`, không tự phát tiếng                                                                                                                                              |
+| **Date timeline**             | 1 kiểu                                                                                                                                                  | Nhóm theo ngày giờ Việt Nam: "Đã ghim" trước, rồi Hôm nay · Hôm qua · Thứ Hai, 22/12. Tiêu đề ngày dính dưới top bar (nền đặc `bg`) kèm tổng số mục của ngày. Không có thanh thời gian bên phải |
+| **Lối tắt trang chủ**         | 1 kiểu                                                                                                                                                  | Điện thoại: lưới 4 cột, `Icon tile` `soft` cỡ `lg` + nhãn `caption` tối đa 2 dòng, không cắt chữ. Từ 640px: thẻ có mô tả                                                                        |
+| **Hàng chip**                 | 1 kiểu                                                                                                                                                  | Điện thoại: một hàng vuốt ngang, không hiện thanh cuộn. Từ 768px: xuống dòng                                                                                                                    |
+| **Danh sách hiện dần**        | 1 kiểu                                                                                                                                                  | Danh sách ảnh/trend dài chỉ vẽ 36 mục đầu, gần tới cuối thì vẽ thêm 36. Quay lại từ trang chi tiết vẫn giữ số mục đã mở                                                                         |
+| **Khung chờ trang**           | `media` · `cards` · `list` · `form`                                                                                                                     | Hiện ngay khi chạm link, có hình dạng giống trang sắp mở                                                                                                                                        |
 
 **Tiếp cận (a11y):** mỗi ô nhập có `<Label htmlFor>`; khi lỗi phải đặt `aria-invalid` và `aria-describedby` trỏ tới `FieldError` có `id` tương ứng; nút chỉ có icon phải có `aria-label`; bottom sheet luôn có title/description (dùng `sr-only` nếu không hiện chữ); app shell có skip-link "Bỏ qua tới nội dung"; trạng thái đang tải dùng `aria-busy`; mọi phần tử bấm được (kể cả link dạng card) có `focus-visible` ring theo token brand.
 
@@ -300,7 +306,9 @@ Dựng trên **shadcn/ui** rồi chỉnh theo token. Chỉ dùng các biến th�
 
 ## 7. Chuyển động
 
-- Thời gian: **150ms** (nhấn, hover) · **200ms** (mở sheet, chuyển tab) · **250ms** (chuyển trang) · **300ms** (hero).
+- Thời gian: **150ms** (nhấn, hover, chuyển trang) · **200ms** (mở sheet, chuyển tab) · **300ms** (hero).
+- Chuyển trang chỉ hiện rõ dần, không trượt. Không dùng `backdrop-blur` trên thẻ, tiêu đề dính và thanh cố định: máy yếu cuộn bị giật.
+- Mọi lần chạm phải có phản hồi ngay: đổi trạng thái nút, khung chờ hoặc vòng xoay, rồi mới đợi máy chủ.
 - Kiểu: `ease-out`. Nhấn nút/card: `scale(.97–.99)`. ❌ Không nảy, không xoay, không hiệu ứng rườm rà.
 - Tôn trọng cài đặt "giảm chuyển động" của máy → tắt hết animation.
 
@@ -381,8 +389,8 @@ File `src/styles/tokens.css` — Tailwind v4:
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --text-display: 34px;
   --text-display--line-height: 40px;
-  --text-h1: 28px;
-  --text-h1--line-height: 34px;
+  --text-h1: 24px; /* ≥ 768px: 28px */
+  --text-h1--line-height: 30px; /* ≥ 768px: 34px */
   --text-h2: 22px;
   --text-h2--line-height: 28px;
   --text-h3: 18px;
@@ -477,6 +485,7 @@ html.dark {
 | v7.7    | 2026-12-28 | Trang Tải: nút icon **X** xóa link (thay nút dán khi ô có chữ), nút chính "Tải xuống"; mỗi dòng Tải ảnh có ảnh nhỏ 9:16 bên trái nút (01-scope M5)                                                                                                                |
 | v7.8    | 2026-12-29 | Trang Tải: `SegmentedControl` **TikTok · Instagram** đầu trang tách 2 mục, mỗi mục ô dán link + lịch sử riêng (01-scope M5)                                                                                                                                       |
 | v7.9    | 2026-12-29 | Bài Tư liệu quý: khối **ảnh/video trong bài** — rộng tối đa bằng cột chữ, cao tối đa 70% màn hình, giữa cột, `rounded-lg` + viền `line`, nền `surface`; chú thích `caption` màu `muted` căn giữa bên dưới; video có thanh điều khiển, không tự phát (01-scope M9) |
+| v8      | 2027-01-02 | Giao diện điện thoại: thanh tab gắn đáy nền đặc, `h1` 24px trên điện thoại, lối tắt dạng lưới 4 cột, hàng chip vuốt ngang, danh sách hiện dần, khung chờ theo trang, bỏ làm mờ nền trên thẻ                                                                       |
 
 ---
 

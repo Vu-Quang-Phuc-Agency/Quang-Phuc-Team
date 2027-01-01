@@ -8,13 +8,14 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryFilterOptions, categoryLabel, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { fileImageUrl } from "@/lib/image-url";
 import { listAdminArticlesAction } from "../actions";
 import { ARTICLE_STATUS_LABEL } from "../schemas";
 import { useArticleCategories } from "./use-article-categories";
@@ -111,7 +112,7 @@ export function AdminArticleList({ categoryManager }: { categoryManager?: ReactN
                 className="rounded-full pl-11"
               />
             </div>
-            <div role="group" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
+            <ChipRow label="Lọc theo trạng thái">
               {STATUS_FILTERS.map((filter) => (
                 <Chip key={filter.value} active={status === filter.value} onClick={() => setStatus(filter.value)}>
                   {filter.label}
@@ -120,8 +121,8 @@ export function AdminArticleList({ categoryManager }: { categoryManager?: ReactN
                   </span>
                 </Chip>
               ))}
-            </div>
-            <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+            </ChipRow>
+            <ChipRow label="Lọc theo danh mục">
               {categoryOptions.map((filter) => (
                 <Chip key={filter.value} active={category === filter.value} onClick={() => setCategory(filter.value)}>
                   {filter.label}
@@ -130,7 +131,7 @@ export function AdminArticleList({ categoryManager }: { categoryManager?: ReactN
                   </span>
                 </Chip>
               ))}
-            </div>
+            </ChipRow>
           </div>
 
           {filtered.length === 0 ? (
@@ -149,7 +150,7 @@ export function AdminArticleList({ categoryManager }: { categoryManager?: ReactN
                       {row.coverFileId ? (
                         // eslint-disable-next-line @next/next/no-img-element -- our own file route
                         <img
-                          src={`/api/files/${row.coverFileId}`}
+                          src={fileImageUrl(row.coverFileId, 480)}
                           alt=""
                           loading="lazy"
                           decoding="async"
@@ -160,8 +161,8 @@ export function AdminArticleList({ categoryManager }: { categoryManager?: ReactN
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-ink">
-                        {row.isPinned ? <Pin className="size-3.5 shrink-0 text-warning-ink" aria-hidden /> : null}
+                      <p className="line-clamp-2 text-sm font-semibold text-ink">
+                        {row.isPinned ? <Pin className="mr-1.5 inline size-3.5 text-warning-ink" aria-hidden /> : null}
                         {row.title}
                       </p>
                       <p className="truncate text-caption text-muted">

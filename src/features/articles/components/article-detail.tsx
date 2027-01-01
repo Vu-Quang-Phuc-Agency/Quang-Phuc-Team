@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBytes, formatDate, formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { fileImageUrl } from "@/lib/image-url";
 import { useSaveFile } from "@/lib/use-save-file";
 import { getArticleBySlugAction } from "../actions";
 import { UNCATEGORIZED_LABEL } from "@/lib/categories";
@@ -93,7 +94,7 @@ export function ArticleDetail({ slug }: { slug: string }) {
       {article.coverFileId ? (
         // eslint-disable-next-line @next/next/no-img-element -- our own file route
         <img
-          src={`/api/files/${article.coverFileId}`}
+          src={fileImageUrl(article.coverFileId, 1080)}
           alt=""
           className="max-h-72 w-full rounded-lg border border-line object-cover shadow-card"
         />

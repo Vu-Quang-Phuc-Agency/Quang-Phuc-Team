@@ -6,6 +6,7 @@ import { ContentReportButton } from "@/components/content-report-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fileImageUrl } from "@/lib/image-url";
 import { unwrap } from "@/lib/result";
 import { useSaveFile } from "@/lib/use-save-file";
 import { useState } from "react";
@@ -75,7 +76,14 @@ export function MaterialDetail({ id }: { id: string }) {
         className="mx-auto w-full overflow-hidden rounded-lg border border-line bg-surface shadow-card"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- our own file route */}
-        <img src={fileUrl} alt="" draggable={false} className="block aspect-[9/16] w-full object-cover" />
+        <img
+          src={fileImageUrl(material.processedFileId, 1080)}
+          alt=""
+          draggable={false}
+          // The grid's copy is already on the phone: show it until the sharp one arrives.
+          style={{ backgroundImage: `url(${fileImageUrl(material.processedFileId, 480)})` }}
+          className="block aspect-[9/16] w-full bg-cover bg-center object-cover"
+        />
       </div>
 
       <div className="grid grid-cols-[1fr_auto] gap-2">

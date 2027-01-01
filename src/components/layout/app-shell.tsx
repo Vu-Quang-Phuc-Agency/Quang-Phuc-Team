@@ -19,7 +19,7 @@ export type ShellUser = {
   isAdmin?: boolean;
 };
 
-/** Mobile: white top bar + floating tab bar. Desktop (≥1024px): 240px sidebar + 64px search bar. */
+/** Mobile: top bar + docked tab bar. Desktop (≥1024px): 240px sidebar + 64px search bar. */
 export function AppShell({ user, children }: { user: ShellUser; children: ReactNode }) {
   return (
     <div className="relative min-h-dvh bg-bg">
@@ -32,7 +32,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
 
       <Sidebar user={user} />
 
-      <header className="fixed inset-x-0 top-0 z-30 h-16 border-b border-line bg-card lg:left-60 lg:bg-card/95 lg:backdrop-blur-md">
+      <header className="fixed inset-x-0 top-0 z-30 h-16 border-b border-line bg-card-soft lg:left-60">
         <div className="flex h-full w-full items-center gap-2 px-4 md:px-6 lg:gap-4 lg:px-8">
           <Link
             href="/overview"
@@ -70,7 +70,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="relative z-10 pt-16 pb-32 outline-none lg:pb-12 lg:pl-60">
+      <main id="main-content" tabIndex={-1} className="relative z-10 pt-16 pb-28 outline-none lg:pb-12 lg:pl-60">
         <div className="w-full px-4 py-5 md:px-6 lg:px-8 lg:py-8">
           <RouteTransition>{children}</RouteTransition>
         </div>

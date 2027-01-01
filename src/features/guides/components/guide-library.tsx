@@ -6,13 +6,14 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryFilterOptions, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatRelative } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { fileImageUrl } from "@/lib/image-url";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { listGuidesAction } from "../actions";
 import { useGuideCategories } from "./use-guide-categories";
@@ -60,13 +61,13 @@ export function GuideLibrary({ initialQuery = "" }: { initialQuery?: string }) {
       </div>
 
       {categoryOptions.length > 2 ? (
-        <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+        <ChipRow label="Lọc theo danh mục">
           {categoryOptions.map((option) => (
             <Chip key={option.value} active={activeCategory === option.value} onClick={() => setCategory(option.value)}>
               {option.label}
             </Chip>
           ))}
-        </div>
+        </ChipRow>
       ) : null}
 
       {query.isPending ? (
@@ -99,7 +100,7 @@ export function GuideLibrary({ initialQuery = "" }: { initialQuery?: string }) {
                   {row.thumbnailFileId ? (
                     // eslint-disable-next-line @next/next/no-img-element -- our own file route
                     <img
-                      src={`/api/files/${row.thumbnailFileId}`}
+                      src={fileImageUrl(row.thumbnailFileId, 1080)}
                       alt=""
                       loading="lazy"
                       decoding="async"

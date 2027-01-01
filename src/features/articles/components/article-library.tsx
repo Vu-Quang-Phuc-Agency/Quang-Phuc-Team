@@ -6,13 +6,14 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryFilterOptions, categoryLabel, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { unwrap } from "@/lib/result";
+import { fileImageUrl } from "@/lib/image-url";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { listArticlesAction } from "../actions";
 import { useArticleCategories } from "./use-article-categories";
@@ -60,7 +61,7 @@ export function ArticleLibrary({ initialQuery = "" }: { initialQuery?: string })
           />
         </div>
         {categoryOptions.length > 2 ? (
-          <div role="group" aria-label="Lọc theo danh mục" className="flex flex-wrap gap-2">
+          <ChipRow label="Lọc theo danh mục">
             {categoryOptions.map((filter) => (
               <Chip
                 key={filter.value}
@@ -70,7 +71,7 @@ export function ArticleLibrary({ initialQuery = "" }: { initialQuery?: string })
                 {filter.label}
               </Chip>
             ))}
-          </div>
+          </ChipRow>
         ) : null}
       </div>
 
@@ -104,7 +105,7 @@ export function ArticleLibrary({ initialQuery = "" }: { initialQuery?: string })
                 {row.coverFileId ? (
                   // eslint-disable-next-line @next/next/no-img-element -- our own file route
                   <img
-                    src={`/api/files/${row.coverFileId}`}
+                    src={fileImageUrl(row.coverFileId, 480)}
                     alt=""
                     loading="lazy"
                     decoding="async"

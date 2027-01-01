@@ -12,7 +12,7 @@
  │  Trang (Server Components)   Server Actions   /api/events (SSE)        │
  │  /api/upload   /api/downloads/*   /api/files/*                         │
  └───────┬───────────────────────────┬───────────────────────┬──────────┘
-         │ Drizzle                   │ LISTEN/NOTIFY         │ lib/storage
+         │ Drizzle                   │ event-bus (bộ nhớ)    │ lib/storage
          ▼                           ▼                       ▼
    PostgreSQL  ◄──────────────  (sự kiện realtime)     Ổ đĩa local / R2
           ▲
@@ -78,6 +78,7 @@ Khác các nguồn TikTok (web tự đi lấy), nguồn này do **tool bên ngo�
   - Khi trend Edit CapCut chuyển sang `published` (admin duyệt, thêm tay có đăng ngay, hoặc ingest `capcut-app`), request đó gọi `after()` để chạy hàng đợi tải video. Hàng đợi một tiến trình, **từng video một**, mỗi lượt tối đa 20 trend chưa có video, mỗi trend thử tối đa 3 lần, cách nhau ít nhất 10 phút.
   - Tải file (tối đa 60 MB) vào `storage/tmp`, đọc codec bằng `ffmpeg -i`. H.264 → chỉ đóng gói lại (`-c copy -movflags +faststart`); codec khác → đổi sang H.264 (`libx264 -preset veryfast -crf 26 -maxrate 2000k -pix_fmt yuv420p`, AAC 128k, `+faststart`, 1 luồng để web không chậm). Kết quả ghi vào `storage/trend/{trendId}.mp4` (ghi file tạm rồi đổi tên), lưu `trend_items.video_key`.
   - `GET /api/trends/{id}/video` (cần đăng nhập, quyền `trend:read`, trend đã đăng): có `video_key` → phát file trên VPS, hỗ trợ `Range` (tua, phát dần); chưa có → chuyển hướng 302 tới link gốc như cũ (nhớ 1 giờ) và đẩy trend vào hàng đợi. `?download=1` trả `Content-Disposition: attachment` tên `<tiêu đề>.mp4`, ưu tiên file trên VPS.
+  - **Ảnh bìa (2027-01-02):** link ảnh bìa của TikTok/CapCut hết hạn sau vài ngày, nên web giữ bản riêng ở `storage/cache/trend/<id>.webp` (rộng 480 px) và phát qua `GET /api/trends/{id}/cover` (cùng điều kiện quyền như video). Lấy từ link gốc nếu host được phép, hỏng thì cắt 1 khung hình từ video đã lưu bằng ffmpeg. Xóa trend thì xóa cả video lẫn ảnh bìa.
   - Xóa trend thì xóa luôn file video. Trend bị ẩn (`rejected`) vẫn giữ file để đăng lại không phải tải lại.
   - Đường dẫn ffmpeg lấy từ biến `FFMPEG_PATH` (mặc định `ffmpeg` trong PATH). Thiếu ffmpeg → không tải được, thẻ vẫn phát link gốc.
   - Thẻ chỉ có nút phát khi video đã lưu xong (`videoReady`); chưa xong thì hiện nhãn "Đang chuẩn bị video" và mở danh sách sẽ đẩy hàng đợi chạy; thử 3 lần vẫn lỗi thì thẻ chỉ còn ảnh bìa. Lưu xong một video phát realtime `trend.updated` để thẻ tự hiện nút phát. Bản sao tải xong mà ghi DB lỗi thì lần sau nhận lại file có sẵn, không tải lại.
@@ -128,9 +129,9 @@ interface TiktokProvider {
 
 ### 3.3 Realtime
 
-`emit(type, payload)` → `pg_notify('events', json)` → route `/api/events` đang `LISTEN` đẩy qua SSE → client TanStack Query làm mới đúng dữ liệu. Worker cũng phát được sự kiện (vd: `trend.detected`) vì đi qua Postgres.
+`emit(type, payload)` → `src/lib/event-bus.ts` (trong bộ nhớ) → route `/api/events` đẩy qua SSE → client TanStack Query làm mới đúng dữ liệu.
 
-Mỗi SSE stream giữ một kết nối Postgres riêng, nên route giới hạn số stream đồng thời mỗi người và toàn tiến trình; vượt giới hạn trả 429 để không cạn connection pool.
+Đổi ngày 2027-01-02: trước đây mỗi tab giữ một kết nối Postgres để `LISTEN`. Neon tự ngủ sau 5 phút làm mất `LISTEN` mà web không hay, nên realtime ngừng chạy âm thầm. Web chỉ có 1 tiến trình nên phát thẳng trong bộ nhớ. Giới hạn 10 stream mỗi người, 500 toàn web; vượt giới hạn trả 429.
 
 ### 3.4 Đồng bộ hồ sơ công khai TikTok
 
@@ -153,7 +154,7 @@ Nguyên tắc:
 
 - **Hướng dẫn Edit** (`guides`): video upload hoặc nhúng YouTube/TikTok, thumbnail, mô tả; trạng thái `draft | published | hidden`; ghim, xóa mềm. Member chỉ thấy `published`.
 - **Kho tư liệu** (`materials`): Admin chọn ảnh → client xử lý canvas về 1080×1920 với chế độ `crop` hoặc `fit` và vị trí cắt `crop_position` (0–100). Upload **cả ảnh gốc lẫn ảnh đã xử lý**; lưu cả hai `file_id`. Member chỉ tải ảnh đã xử lý của mục `published`. Không kéo giãn ảnh. Từ v2: upload mới luôn dùng crop phủ đầy 9:16 (bỏ fit cho upload mới; ảnh cũ fit vẫn hiển thị); không giới hạn số ảnh mỗi lượt, mỗi ảnh tối đa 30 MB. Member không nhận `title`/`description`; tên tải về là `tu-lieu-9x16-<8 ký tự id>.jpg`. Yêu thích lưu bảng `saved_materials` (`user_id`, `material_id`, `created_at`, khóa `(user_id, material_id)`), mẫu như `saved_trends`.
-- **Tải nhanh admin**: mỗi thẻ có link tải ảnh processed; nút “Tải tất cả” gọi `/api/materials/archive?ids=…` để đóng ZIP (tối đa 100 ảnh, 150 MB) bằng `fflate`.
+- **Tải nhanh admin**: mỗi thẻ có link tải ảnh processed; nút tải gọi `/api/materials/archive?ids=…` để đóng ZIP các ảnh đã chọn, hoặc 100 ảnh đầu của bộ lọc (tối đa 100 ảnh, 150 MB mỗi lần) bằng `fflate`.
 - **Tư liệu quý** (`articles`, trước đây "Mẹo hay & xử lý lỗi"): bài viết dạng text có định dạng nhẹ (`##`, `###`, `-`, `1.`, `>`, `**đậm**`, `` `mã` ``), ảnh bìa, media/tài liệu đính kèm (`article_attachments`), nguồn tham khảo, `content_updated_at` do admin đặt, trạng thái như trên.
   - Ảnh/video trong bài: một dòng riêng `![chú thích](<fileId>)` trong `body`. Chỉ hiện khi `fileId` là tệp đính kèm (ảnh hoặc video) của chính bài đó, nên quyền đọc tệp (`/api/files/[id]`, cho phép tệp đính kèm của bài đã đăng) không đổi. Video phát qua Range request sẵn có. Danh sách đánh số bị ngắt bởi ảnh/video vẫn đếm tiếp theo số đã viết (`2.` hiện là 2).
 - **Báo lỗi** (`content_reports`): member gửi từ trang chi tiết (`target_type`, `target_id`, `target_href` snapshot); admin đánh dấu `resolved` kèm ghi chú. Không gửi thông báo đẩy trong MVP.
@@ -184,16 +185,17 @@ Không còn bảng `video_tasks`, route `/tasks`, `/admin/tasks`, quyền `task:
 ### 3.9 Trợ lý AI — Chat viết Prompt & Tạo ảnh AI (2026-12-30)
 
 - Không thêm thư viện ngoài: mọi nhà cung cấp AI gọi thẳng bằng `fetch` REST từ server (`src/lib/ai-chat.ts`, `src/lib/ai-image.ts`).
-- **Chat viết prompt (`src/lib/ai-chat.ts`):** nhận tối đa 14 tin nhắn gần nhất kèm system prompt chuẩn cho team CapCut, yêu cầu bot bọc prompt hoàn chỉnh trong khối ` ```prompt ... ``` ` để tách nút **Sao chép** và **Tạo ảnh ngay**. Tự chuyển dự phòng khi gặp `429`/lỗi mạng/`5xx`: **Groq** (`llama-3.3-70b-versatile` → `llama-3.1-8b-instant`) → **Gemini** (`gemini-3.5-flash-lite` → `gemini-3.5-flash` qua Interactions API) → **OpenRouter** (`openrouter/free`). Giới hạn tốc độ 20 tin/phút/người qua `lib/rate-limit.ts`.
+- **Chat viết prompt (`src/lib/ai-chat.ts`):** nhận tối đa 14 tin nhắn gần nhất (cắt bớt còn khoảng 9.000 ký tự để không vượt hạn mức mỗi phút) kèm system prompt chuẩn cho team CapCut, yêu cầu bot bọc prompt hoàn chỉnh trong khối ` ```prompt ... ``` ` để tách nút **Sao chép** và **Tạo ảnh ngay**. Thứ tự dự phòng (đối chiếu tài liệu 2027-01-02): **Groq** (`openai/gpt-oss-120b` → `openai/gpt-oss-20b` → `qwen/qwen3.8-27b`) → **Gemini** (`gemini-3.5-flash-lite` → `gemini-3.8-flash` qua Interactions API, hội thoại gửi dạng `steps`, `store: false`) → **OpenRouter** (`openrouter/free`). Model bị khai tử (`400`/`404`) thì thử model kế; khóa sai (`401`/`403`) thì bỏ qua cả nguồn. Giới hạn tốc độ 20 tin/phút/người qua `lib/rate-limit.ts`.
 - **Tạo ảnh AI (`src/lib/ai-image.ts`):**
-  - Mặc định `cloudflare`: gọi Cloudflare Workers AI `@cf/black-forest-labs/flux-1-schnell` (`768×1344` cho `9:16`, `1024×1024` cho `1:1`, `1344×768` cho `16:9`, `steps = 4`).
+  - Mặc định `cloudflare`: gọi Cloudflare Workers AI `@cf/black-forest-labs/flux-2-klein-4b` dạng `multipart/form-data` (`768×1344` cho `9:16`, `1024×1024` cho `1:1`, `1344×768` cho `16:9`; ảnh mẫu thu nhỏ dưới 512 px gửi ở `input_image_0`). Lỗi không phải do khóa hoặc hết lượt thì chuyển sang `flux-1-schnell` (chỉ nhận `prompt`, `steps`) và cắt ảnh về đúng tỉ lệ bằng `sharp`.
   - Nâng cấp `gemini`: gọi Gemini Interactions API (`gemini-nano-banana-2.1` → `gemini-3.1-flash-image`, `response_format: { type: "image", aspect_ratio, image_size: "1K" }`), hỗ trợ gửi kèm 1 ảnh tham chiếu (≤ 4 MB).
   - Mỗi thành viên chỉ chạy 1 lượt tạo ảnh tại một thời điểm (khóa in-memory) và bị kiểm tra hạn mức ngày theo giờ `Asia/Ho_Chi_Minh` (`ai_daily_image_limit`; admin không bị giới hạn).
 - **Lưu trữ ảnh AI trên ổ đĩa VPS:** ghi thẳng vào `storage/ai-images/<yyyy>/<mm>/<uuid>.<ext>` (tuyệt đối không ghi vào `file_blobs` của Neon để tránh đầy 512 MB Free tier). Tự dọn file quá `ai_image_retention_days` (mặc định 14 ngày) theo kiểu lazy tối đa 6 giờ/lần khi có lượt tạo mới.
 - **Đọc ảnh AI (`GET /api/ai/images/[id]`):** bắt buộc đăng nhập + `ai:use` + đúng chủ ảnh (hoặc `admin`), hỗ trợ `?download=1` với tên file UTF-8.
+- **Kiểm tra khóa (`testAiProviderAction`, quyền `system:settings`):** gọi thật từng nguồn bằng khóa đã lưu (chat 1 câu ngắn, ảnh 512×512) và trả về câu báo tiếng Việt; không trả khóa về client.
 - **Cấu hình (`settings`):** lưu `ai_groq_api_key`, `ai_gemini_api_key`, `ai_openrouter_api_key`, `ai_cf_account_id`, `ai_cf_api_token`, `ai_image_provider`, `ai_daily_image_limit`, `ai_image_retention_days`. Các khóa bí mật không trả plaintext về client và không ghi vào audit log.
 
-### 3.9. Hệ thống & dữ liệu (`/admin/system`, 2027-01-02)
+### 3.10 Hệ thống & dữ liệu (`/admin/system`, 2027-01-02)
 
 - Quyền `system:settings`. Code ở `src/features/system/`, không thêm thư viện.
 - **Tên miền:** đọc RDAP công khai của Verisign. **Windows:** `GracePeriodRemaining` qua PowerShell (chỉ khi chạy trên Windows). **Ổ đĩa/RAM:** `fs.statfs` và `os`. **Database:** `pg_database_size`. **Lưu lượng Neon:** API Neon (`data_transfer_bytes`) khi có `NEON_API_KEY` và `NEON_PROJECT_ID`.
@@ -313,10 +315,13 @@ files ──< feedback_submissions
 
 ## 6. Vận hành & bảo mật
 
-- `GET /api/health` trả `{ ok, checks: { database, storage } }`; `200` khi DB OK, `503` khi lỗi. Dùng cho uptime monitor.
+- `GET /api/health` trả `{ ok, checks: { database, storage } }`; `200` khi DB OK, `503` khi lỗi. Dùng cho uptime monitor. Kết quả "database OK" nhớ 1 giờ, kết quả lỗi không nhớ.
+- **Giờ chạy của Neon Free:** 100 CU-giờ/tháng, tức khoảng 400 giờ database thức (máy 0,25 CU). Mỗi câu truy vấn giữ database thức thêm 5 phút. Hết giờ thì web ngừng tới kỳ sau. Vì vậy không để việc gì gọi database đều đặn dưới 10 phút khi không có người dùng.
 - Header bảo mật đặt trong `next.config.ts`: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`; HSTS chỉ bật ở production.
 - Proxy chỉ chặn điều hướng trang; request Server Action thiếu phiên vẫn đi qua để `lib/action.ts` trả `UNAUTHENTICATED`, tránh lỗi "unexpected response" do bị redirect sang HTML `/login`.
-- File trong `/api/files/[id]` được cache `private, max-age=3600` và trả `ETag`; trình duyệt nhận `304` khi file không đổi. Member chỉ đọc được file của nội dung đã đăng (hoặc avatar); editor có quyền ghi nội dung đọc được mọi file. Tệp đính kèm góp ý chỉ đọc được khi có `feedback:manage`.
+- **Bản ảnh nhỏ (`src/lib/image-variants.ts`):** `/api/files/[id]?w=160|480|1080` trả bản WebP thu nhỏ, lưu ở `storage/cache/img/<id>-<w>.webp`. Lần đầu đọc ảnh gốc một lần rồi tạo đủ 3 cỡ, tối đa 2 ảnh cùng lúc; mất thư mục `cache` thì web tự tạo lại. Danh sách dùng 480, avatar 160, trang chi tiết 1080; nút tải luôn lấy ảnh gốc. Ảnh AI có bản `?w=480` ở `storage/cache/ai/`.
+- Quyền đọc tệp tra bằng một câu truy vấn (`src/lib/file-access.ts`), kết quả "được đọc" nhớ 60 giây. Tệp góp ý chỉ người có `feedback:manage` hoặc quyền ghi nội dung đọc được.
+- File trong `/api/files/[id]` được cache `private, max-age=604800` và trả `ETag`; trình duyệt nhận `304` khi file không đổi. Member chỉ đọc được file của nội dung đã đăng (hoặc avatar); editor có quyền ghi nội dung đọc được mọi file. Tệp đính kèm góp ý chỉ đọc được khi có `feedback:manage`.
 - Route public chỉ có `/` (trang hướng dẫn tĩnh, không có form) và `/thongtin`; form đăng ký/góp ý và upload công khai áp dụng rate limit theo IP. Hồ sơ chỉ tạo tài khoản sau khi admin duyệt.
 - Upload yêu cầu `Content-Length` hợp lệ và kiểm tra dung lượng thật trước khi ghi; route từ chối request thiếu kích thước để tránh đệm body không giới hạn.
 - Trang lỗi: `src/app/error.tsx` (có nút thử lại) và `src/app/not-found.tsx` (404).

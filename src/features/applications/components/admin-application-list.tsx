@@ -19,7 +19,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
+import { Chip, ChipRow } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
@@ -195,7 +195,7 @@ export function AdminApplicationList() {
         <p className="shrink-0 text-sm text-muted">{filtered.length} hồ sơ</p>
       </div>
 
-      <div role="group" aria-label="Lọc hồ sơ" className="flex flex-wrap gap-2">
+      <ChipRow label="Lọc hồ sơ">
         {FILTERS.map((item) => (
           <Chip key={item.value} active={filter === item.value} onClick={() => setFilter(item.value)}>
             {item.label}
@@ -204,7 +204,7 @@ export function AdminApplicationList() {
             </span>
           </Chip>
         ))}
-      </div>
+      </ChipRow>
 
       {list.isPending ? (
         <Skeleton className="h-64 w-full rounded-lg" />

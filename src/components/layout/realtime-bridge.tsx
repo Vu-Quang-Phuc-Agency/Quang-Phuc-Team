@@ -12,6 +12,12 @@ export function RealtimeBridge() {
 
   useEffect(() => {
     const source = new EventSource("/api/events");
+    let opened = false;
+    source.onopen = () => {
+      // Events sent while the connection was down (sleeping phone, web restart) are lost: refresh what is on screen.
+      if (opened) void queryClient.invalidateQueries();
+      opened = true;
+    };
     source.onmessage = (event) => {
       let type: string;
       try {

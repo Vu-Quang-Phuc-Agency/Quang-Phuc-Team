@@ -2,9 +2,9 @@ import {
   ArrowRight,
   BookMarked,
   CalendarDays,
-  ChevronRight,
   Clapperboard,
   Download,
+  Heart,
   Images,
   LayoutTemplate,
   Sparkles,
@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { CoverImage } from "@/components/ui/cover-image";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconTile } from "@/components/ui/icon-tile";
 import { listFeed } from "@/features/trends/service";
@@ -29,17 +29,18 @@ type Shortcut = {
 
 const SHORTCUTS: Shortcut[] = [
   { href: "/guides", label: "Hướng dẫn Edit", hint: "Video thực hành", icon: Clapperboard },
-  { href: "/materials", label: "Tư liệu", hint: "Ảnh sưu tầm", icon: Images },
-  { href: "/articles", label: "Tư liệu quý", hint: "Kiến thức cơ bản, mẹo hay và cách xử lý lỗi", icon: BookMarked },
+  { href: "/materials", label: "Kho tư liệu", hint: "Ảnh sưu tầm", icon: Images },
+  { href: "/articles", label: "Tư liệu quý", hint: "Mẹo hay và cách xử lý lỗi", icon: BookMarked },
   {
     href: "/trends?type=capcut_edit" as Route,
     label: "Trend CapCut",
     hint: "Mẫu đang hot",
     icon: TrendingUp,
   },
-  { href: "/download", label: "Tải TikTok & IG", hint: "Video, ảnh, nhạc", icon: Download },
+  { href: "/download", label: "Tải video", hint: "Video, ảnh, nhạc", icon: Download },
   { href: "/ai", label: "Trợ lý AI", hint: "Viết prompt & tạo ảnh", icon: Sparkles },
   { href: "/templates", label: "Mẫu CapCut", hint: "Lượt xuất và xếp hạng", icon: LayoutTemplate },
+  { href: "/materials/yeu-thich", label: "Ảnh yêu thích", hint: "Ảnh bạn đã thả tim", icon: Heart },
 ];
 
 function greeting(date = new Date()) {
@@ -53,10 +54,10 @@ function greeting(date = new Date()) {
 export default async function HomePage() {
   const user = await requireUser();
   const [capcut, sound] = await Promise.all([
-    listFeed({ type: "capcut_edit", range: "all" }, user.id, 3, "hot"),
-    listFeed({ type: "sound", range: "all" }, user.id, 3, "hot"),
+    listFeed({ type: "capcut_edit", range: "all" }, user.id, 6, "hot"),
+    listFeed({ type: "sound", range: "all" }, user.id, 6, "hot"),
   ]);
-  const hot = [...capcut, ...sound].sort((a, b) => b.heatScore - a.heatScore).slice(0, 3);
+  const hot = [...capcut, ...sound].sort((a, b) => b.heatScore - a.heatScore).slice(0, 6);
 
   const today = new Intl.DateTimeFormat("vi-VN", {
     weekday: "long",
@@ -66,107 +67,91 @@ export default async function HomePage() {
   }).format(new Date());
 
   return (
-    <div className="flex flex-col gap-5">
-      <section className="relative overflow-hidden rounded-xl border border-line bg-card p-5 shadow-card sm:p-6">
+    <div className="flex flex-col gap-6">
+      <section className="relative overflow-hidden rounded-xl border border-line bg-card p-4 sm:p-6">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-linear-to-l from-brand-tint/80 via-brand-tint/30 to-transparent"
         />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-caption font-medium text-muted">
-              <CalendarDays className="size-4" aria-hidden />
+              <CalendarDays className="size-4 shrink-0" aria-hidden />
               {today}
             </p>
-            <p className="mt-3 text-sm text-body">{greeting()},</p>
-            <h1 className="mt-0.5 text-h1 font-bold">{user.name}</h1>
-            <p className="mt-1.5 max-w-xl text-sm text-body">Xem thêm hướng dẫn edit để nâng tay nghề nhé.</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                href="/guides"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-night shadow-soft transition-colors hover:bg-brand-strong focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none"
-              >
-                Xem hướng dẫn Edit
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </div>
+            <p className="mt-2 text-sm text-body">{greeting()},</p>
+            <h1 className="truncate text-h1 font-bold">{user.name}</h1>
           </div>
+          <Link
+            href="/guides"
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-sm font-semibold text-night transition-transform hover:bg-brand-strong focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:scale-[0.97]"
+          >
+            Học edit
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
         </div>
       </section>
 
-      <nav aria-label="Lối tắt" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <nav aria-label="Lối tắt" className="grid grid-cols-4 gap-x-1 gap-y-4 sm:gap-3">
         {SHORTCUTS.map(({ href, label, hint, icon }) => (
           <Link
             key={label}
             href={href}
-            className="group flex min-h-[76px] items-center gap-3 rounded-lg border border-line bg-card p-3.5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-float focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none active:translate-y-0"
+            className="group flex flex-col items-center gap-1.5 rounded-lg text-center focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none active:scale-[0.96] sm:min-h-[76px] sm:flex-row sm:gap-3 sm:border sm:border-line sm:bg-card sm:p-3.5 sm:text-left sm:transition-colors sm:hover:border-brand/30 sm:active:scale-100"
           >
-            <IconTile icon={icon} tone="brand" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-ink">{label}</span>
-              <span className="block truncate text-caption text-muted">{hint}</span>
+            <IconTile icon={icon} tone="soft" size="lg" className="sm:size-11 sm:rounded-md sm:[&_svg]:size-5" />
+            <span className="w-full min-w-0 sm:flex-1">
+              <span className="block text-caption font-medium text-balance text-ink sm:text-sm sm:font-semibold">
+                {label}
+              </span>
+              <span className="hidden text-caption text-muted xl:block">{hint}</span>
             </span>
-            <ChevronRight
-              className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
-              aria-hidden
-            />
           </Link>
         ))}
       </nav>
 
-      <Card className="overflow-hidden p-0">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="size-4 text-muted" aria-hidden />
-            <h2 className="text-sm font-semibold">Trend nóng</h2>
-          </div>
+      <section aria-labelledby="hot-trends" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="hot-trends" className="text-h3 font-semibold">
+            Trend nóng
+          </h2>
           <Link
             href="/trends"
-            className="rounded-full text-caption font-semibold text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
+            className="-mr-2 flex h-11 items-center rounded-full px-2 text-sm font-semibold text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
           >
             Xem tất cả
           </Link>
         </div>
         {hot.length === 0 ? (
-          <EmptyState icon={TrendingUp} text="Chưa có trend nào được duyệt." />
+          <Card>
+            <EmptyState icon={TrendingUp} text="Chưa có trend nào được duyệt." />
+          </Card>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="-mx-4 no-scrollbar flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-6 md:px-0">
             {hot.map((trend) => (
-              <li key={trend.id}>
+              <li key={trend.id} className="w-32 shrink-0 snap-start md:w-auto">
                 <Link
                   href={`/trends?type=${trend.type}` as Route}
-                  className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface focus-visible:bg-surface focus-visible:outline-none"
+                  prefetch={false}
+                  className="relative block aspect-[9/16] overflow-hidden rounded-lg border border-line bg-surface focus-visible:ring-4 focus-visible:ring-brand/30 focus-visible:outline-none active:opacity-80"
                 >
-                  <span className="relative flex aspect-[9/12] w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-surface">
-                    {trend.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- remote TikTok thumbnail
-                      <img
-                        src={trend.coverUrl}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                        className="size-full object-cover"
-                      />
-                    ) : (
-                      <TrendingUp className="size-4 text-muted" aria-hidden />
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-sm font-semibold text-ink">{trend.title || "Trend mới"}</span>
-                    <span className="mt-1 block">
-                      <Badge variant={trend.type === "sound" ? "solid" : "brand"}>
-                        {trend.type === "sound" ? "Nhạc" : "CapCut"}
-                      </Badge>
+                  {trend.coverUrl ? (
+                    <CoverImage src={trend.coverUrl} />
+                  ) : (
+                    <span className="flex size-full items-center justify-center">
+                      <TrendingUp className="size-5 text-muted" aria-hidden />
                     </span>
+                  )}
+                  <span className="absolute inset-0 bg-linear-to-t from-night/90 via-night/10 to-transparent" />
+                  <span className="absolute inset-x-2.5 bottom-2.5 line-clamp-2 text-caption font-semibold text-white">
+                    {trend.title || "Trend mới"}
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}
           </ul>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

@@ -36,6 +36,31 @@ if ($needNode) {
 }
 Write-Step ("Node " + (& $nodeExe -v))
 
+# --- Prepare the new build while the old one keeps serving visitors ---
+Write-Step "Giai nen ban moi (web van chay)"
+$new = "$Base\app-new"
+$old = "$Base\app-old"
+# The app folders contain junctions (node_modules, storage -> C:\qpteam\storage). Remove-Item -Recurse
+# in Windows PowerShell can follow them and delete their targets; "rmdir /s" removes only the link.
+function Remove-AppFolder($path) { if (Test-Path $path) { cmd /c rmdir /s /q "$path" } }
+Remove-AppFolder $new
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::ExtractToDirectory("$Incoming\app.zip", $new)
+# Recreate pnpm's junctions (recorded by deploy.ps1). Their targets are absolute, so they already point
+# at the final folder name and become right the moment app-new is renamed to app.
+foreach ($line in Get-Content "$new\junctions.txt") {
+  if (-not $line) { continue }
+  $parts = $line.Split("|")
+  $linkPath = Join-Path $new $parts[0]
+  New-Item -ItemType Directory -Force -Path (Split-Path $linkPath) | Out-Null
+  cmd /c mklink /J "$linkPath" "$(Join-Path $App $parts[1])" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Khong tao duoc junction $linkPath" }
+}
+# The app stores uploads under <cwd>\storage; keep them outside the app folder so deploys never wipe them.
+cmd /c mklink /J "$new\storage" "$Storage" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Khong tao duoc junction storage" }
+Remove-AppFolder $old
+
 # --- Port 80 must be free for the app (IIS would hold it) ---
 $iis = Get-Service W3SVC -ErrorAction SilentlyContinue
 if ($iis -and $iis.Status -eq "Running") {
@@ -44,43 +69,39 @@ if ($iis -and $iis.Status -eq "Running") {
   Set-Service W3SVC -StartupType Disabled
 }
 
-# --- Stop the running app ---
-if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
-  Write-Step "Dung web dang chay"
-  Stop-ScheduledTask -TaskName $TaskName
+function Stop-Web {
+  if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $TaskName }
+  Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
+    Where-Object { $_.CommandLine -like "*$App*" -or $_.CommandLine -like "*server.js*" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
-Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
-  Where-Object { $_.CommandLine -like "*$App*" -or $_.CommandLine -like "*server.js*" } |
-  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-Start-Sleep -Seconds 2
-
-# --- Swap in the new build ---
-Write-Step "Giai nen ban moi"
-$new = "$Base\app-new"
-# The app folders contain junctions (node_modules, storage -> C:\qpteam\storage). Remove-Item -Recurse
-# in Windows PowerShell can follow them and delete their targets; "rmdir /s" removes only the link.
-function Remove-AppFolder($path) { if (Test-Path $path) { cmd /c rmdir /s /q "$path" } }
-Remove-AppFolder $new
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::ExtractToDirectory("$Incoming\app.zip", $new)
-Remove-AppFolder "$Base\app-old"
-if (Test-Path $App) { Rename-Item $App "app-old" }
-Rename-Item $new "app"
-# Recreate pnpm's junctions (recorded by deploy.ps1). Junction targets are absolute, so this runs
-# only after the folder has its final name.
-foreach ($line in Get-Content "$App\junctions.txt") {
-  if (-not $line) { continue }
-  $parts = $line.Split("|")
-  $linkPath = Join-Path $App $parts[0]
-  New-Item -ItemType Directory -Force -Path (Split-Path $linkPath) | Out-Null
-  cmd /c mklink /J "$linkPath" "$(Join-Path $App $parts[1])" | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "Khong tao duoc junction $linkPath" }
+# Windows releases a stopped process's files a moment later, so a rename may need a few tries.
+function Rename-AppFolder($path, $name) {
+  for ($try = 1; ; $try++) {
+    try { Rename-Item $path $name -ErrorAction Stop; return }
+    catch { if ($try -ge 20) { throw }; Start-Sleep -Milliseconds 500 }
+  }
 }
-# The app stores uploads under <cwd>\storage; keep them outside the app folder so deploys never wipe them.
-cmd /c mklink /J "$App\storage" "$Storage" | Out-Null
+function Test-Web($seconds) {
+  for ($i = 0; $i -lt $seconds; $i++) {
+    Start-Sleep -Seconds 1
+    try {
+      $r = Invoke-WebRequest "http://127.0.0.1/api/health" -UseBasicParsing -TimeoutSec 5
+      if ($r.StatusCode -eq 200) { return $r.Content }
+    } catch { }
+  }
+  return $null
+}
 
+# --- Swap: the site is down only from here until the new process answers ---
+Write-Step "Trao ban moi"
+$downSince = Get-Date
+Stop-Web
+if (Test-Path $App) { Rename-AppFolder $App "app-old" }
+Rename-AppFolder $new "app"
+
+if (Test-Path "$Base\.env.production") { Copy-Item "$Base\.env.production" "$Base\.env.production.old" -Force }
 Move-Item "$Incoming\.env.production" "$Base\.env.production" -Force
-Remove-Item "$Incoming\app.zip" -Force
 
 # --- Start script: restarts node if it ever exits ---
 @"
@@ -116,19 +137,26 @@ if (-not (Get-NetFirewallRule -Name "qpteam-http" -ErrorAction SilentlyContinue)
 
 Start-ScheduledTask -TaskName $TaskName
 
-# --- Health check ---
+# --- Health check; a build that does not answer is replaced by the previous one ---
 Write-Step "Kiem tra /api/health"
-$ok = $false
-for ($i = 0; $i -lt 30; $i++) {
-  Start-Sleep -Seconds 2
-  try {
-    $r = Invoke-WebRequest "http://127.0.0.1/api/health" -UseBasicParsing -TimeoutSec 5
-    if ($r.StatusCode -eq 200) { $ok = $true; break }
-  } catch { }
-}
-if (-not $ok) {
-  Write-Host "Web chua len. 30 dong log cuoi:" -ForegroundColor Yellow
+$answer = Test-Web 60
+if (-not $answer) {
+  Write-Host "Ban moi khong len. 30 dong log cuoi:" -ForegroundColor Yellow
   Get-Content "$Logs\web.log" -Tail 30
+  if (Test-Path $old) {
+    Write-Step "Quay lai ban cu"
+    Stop-Web
+    Remove-AppFolder "$Base\app-failed"
+    Rename-AppFolder $App "app-failed"
+    Rename-AppFolder $old "app"
+    if (Test-Path "$Base\.env.production.old") { Move-Item "$Base\.env.production.old" "$Base\.env.production" -Force }
+    Start-ScheduledTask -TaskName $TaskName
+    if (Test-Web 60) { Write-Host "  Da quay lai ban cu, web dang chay." -ForegroundColor Yellow }
+    else { Write-Host "  Ban cu cung khong len!" -ForegroundColor Red }
+  }
   exit 1
 }
-Write-Host "  Web dang chay: $($r.Content)" -ForegroundColor Green
+Remove-Item "$Incoming\app.zip" -Force
+Remove-Item "$Base\.env.production.old" -Force -ErrorAction SilentlyContinue
+Write-Host ("  Web ngat {0:N0} giay." -f ((Get-Date) - $downSince).TotalSeconds)
+Write-Host "  Web dang chay: $answer" -ForegroundColor Green
