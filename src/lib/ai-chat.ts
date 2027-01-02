@@ -74,6 +74,15 @@ export function extractSuggestedPrompt(markdown: string): string | null {
 }
 
 /** Removes the fenced ```prompt ... ``` block from chat prose when it is shown in a dedicated card. */
+/** The chat shows plain text, so bold marks and "*" bullets from the model are turned into plain words and "- ". */
+export function plainChatText(markdown: string): string {
+  return markdown
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/__([^_\n]+)__/g, "$1")
+    .replace(/^(\s*)[*•]\s+/gm, "$1- ")
+    .replace(/^#{1,6}\s+/gm, "");
+}
+
 export function stripPromptBlock(markdown: string): string {
   return markdown
     .replace(PROMPT_FENCE_RE, "")
@@ -247,7 +256,8 @@ export async function generatePromptChatReply(params: {
   for (const name of configured) {
     const attempt = await CALLERS[name](keyOf(params.keys, name), messages);
     if (attempt.ok) {
-      return { content: attempt.text, suggestedPrompt: extractSuggestedPrompt(attempt.text), provider: name };
+      const content = plainChatText(attempt.text);
+      return { content, suggestedPrompt: extractSuggestedPrompt(content), provider: name };
     }
     failures.push({ name, reason: attempt.reason });
   }

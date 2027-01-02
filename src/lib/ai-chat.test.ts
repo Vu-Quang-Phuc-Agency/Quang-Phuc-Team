@@ -6,6 +6,7 @@ import {
   checkChatProvider,
   extractSuggestedPrompt,
   generatePromptChatReply,
+  plainChatText,
   stripPromptBlock,
   trimContext,
 } from "@/lib/ai-chat";
@@ -248,5 +249,12 @@ describe("sample pictures", () => {
       { type: "text", text: "Viết prompt giống ảnh này" },
       { type: "image", data: image.base64, mime_type: "image/jpeg" },
     ]);
+  });
+});
+
+describe("plainChatText", () => {
+  it("drops bold marks, star bullets and headings but keeps the prompt block", () => {
+    const text = "## Ảnh mẫu\n*   **Chủ thể:** cô gái\n* **Màu:** xanh\n```prompt\na **bold** girl\n```";
+    expect(plainChatText(text)).toBe("Ảnh mẫu\n- Chủ thể: cô gái\n- Màu: xanh\n```prompt\na bold girl\n```");
   });
 });
