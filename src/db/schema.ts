@@ -705,8 +705,6 @@ export const aiMessages = pgTable(
     content: text().notNull(),
     suggestedPrompt: text(),
     provider: text(),
-    /** @deprecated Replaced by `imageKeys`; dropped once the new code is live. */
-    imageKey: text(),
     /** Sample pictures on VPS disk (`ai-images/...`), at most 6. Null when none were sent or they expired. */
     imageKeys: text().array(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
