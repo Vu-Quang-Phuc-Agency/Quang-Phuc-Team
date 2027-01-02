@@ -62,13 +62,13 @@ async function maybeCleanupExpiredImages(retentionDays: number): Promise<void> {
     }
 
     const expiredSamples = await db
-      .select({ id: aiMessages.id, imageKey: aiMessages.imageKey })
+      .select({ id: aiMessages.id, imageKeys: aiMessages.imageKeys })
       .from(aiMessages)
-      .where(and(isNotNull(aiMessages.imageKey), lt(aiMessages.createdAt, cutoff)))
+      .where(and(isNotNull(aiMessages.imageKeys), lt(aiMessages.createdAt, cutoff)))
       .limit(200);
     for (const row of expiredSamples) {
-      if (row.imageKey) await deleteStored(row.imageKey).catch(() => undefined);
-      await db.update(aiMessages).set({ imageKey: null }).where(eq(aiMessages.id, row.id));
+      await deleteSampleFiles(row.imageKeys);
+      await db.update(aiMessages).set({ imageKeys: null }).where(eq(aiMessages.id, row.id));
     }
   } catch (error) {
     console.error("[ai-studio] cleanup failed", error);
@@ -130,7 +130,7 @@ export async function getConversationMessages(userId: string, conversationId: st
         content: aiMessages.content,
         suggestedPrompt: aiMessages.suggestedPrompt,
         provider: aiMessages.provider,
-        imageKey: aiMessages.imageKey,
+        imageKeys: aiMessages.imageKeys,
         createdAt: aiMessages.createdAt,
       })
       .from(aiMessages)
@@ -157,9 +157,9 @@ export async function getConversationMessages(userId: string, conversationId: st
     list.push(toGenerationItem(picture));
     byMessage.set(picture.messageId!, list);
   }
-  return rows.map(({ imageKey, ...row }) => ({
+  return rows.map(({ imageKeys, ...row }) => ({
     ...row,
-    hasImage: Boolean(imageKey),
+    imageCount: imageKeys?.length ?? 0,
     generations: byMessage.get(row.id) ?? [],
   }));
 }
@@ -197,15 +197,19 @@ const MESSAGE_COLUMNS = {
   content: aiMessages.content,
   suggestedPrompt: aiMessages.suggestedPrompt,
   provider: aiMessages.provider,
-  imageKey: aiMessages.imageKey,
+  imageKeys: aiMessages.imageKeys,
   createdAt: aiMessages.createdAt,
 };
 
 function toMessageItem({
-  imageKey,
+  imageKeys,
   ...row
-}: Omit<AiMessageItem, "hasImage" | "generations"> & { imageKey: string | null }): AiMessageItem {
-  return { ...row, hasImage: Boolean(imageKey), generations: [] };
+}: Omit<AiMessageItem, "imageCount" | "generations"> & { imageKeys: string[] | null }): AiMessageItem {
+  return { ...row, imageCount: imageKeys?.length ?? 0, generations: [] };
+}
+
+async function deleteSampleFiles(keys: string[] | null): Promise<void> {
+  for (const key of keys ?? []) await deleteStored(key).catch(() => undefined);
 }
 
 /** Checks the picture really is one and makes it a small JPEG, so only safe files are kept and served. */
@@ -223,14 +227,14 @@ async function normalizeSample(image: { base64: string }): Promise<Buffer> {
 
 export async function deleteConversation(userId: string, conversationId: string) {
   const samples = await db
-    .select({ imageKey: aiMessages.imageKey })
+    .select({ imageKeys: aiMessages.imageKeys })
     .from(aiMessages)
     .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
     .where(
       and(
         eq(aiMessages.conversationId, conversationId),
         eq(aiConversations.userId, userId),
-        isNotNull(aiMessages.imageKey),
+        isNotNull(aiMessages.imageKeys),
       ),
     );
   const removed = await db
@@ -238,9 +242,7 @@ export async function deleteConversation(userId: string, conversationId: string)
     .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)))
     .returning({ id: aiConversations.id });
   if (removed.length === 0) throw new AppError("NOT_FOUND", "Không tìm thấy cuộc trò chuyện để xóa.");
-  for (const sample of samples) {
-    if (sample.imageKey) await deleteStored(sample.imageKey).catch(() => undefined);
-  }
+  for (const sample of samples) await deleteSampleFiles(sample.imageKeys);
   return { id: conversationId };
 }
 
@@ -254,7 +256,7 @@ function buildConversationTitle(firstMessage: string): string {
 
 export async function sendChatMessage(
   user: SessionUser,
-  input: { conversationId?: string; message: string; image?: { base64: string; mimeType: string } },
+  input: { conversationId?: string; message: string; images?: Array<{ base64: string; mimeType: string }> },
 ): Promise<{
   conversationId: string;
   title: string;
@@ -281,24 +283,24 @@ export async function sendChatMessage(
     title = existing.title;
 
     const recent = await db
-      .select({ role: aiMessages.role, content: aiMessages.content, imageKey: aiMessages.imageKey })
+      .select({ role: aiMessages.role, content: aiMessages.content, imageKeys: aiMessages.imageKeys })
       .from(aiMessages)
       .where(eq(aiMessages.conversationId, conversationId))
       .orderBy(desc(aiMessages.createdAt))
       .limit(MAX_CONTEXT_MESSAGES - 1);
     history = recent
       .reverse()
-      .map((m) => ({ role: m.role, content: m.imageKey ? `${m.content}\n${SAMPLE_NOTE}` : m.content }));
+      .map((m) => ({ role: m.role, content: m.imageKeys?.length ? `${m.content}\n${SAMPLE_NOTE}` : m.content }));
   }
 
-  const sample = input.image ? await normalizeSample(input.image) : null;
+  const samples = await Promise.all((input.images ?? []).map(normalizeSample));
   const reply = await generatePromptChatReply({
     messages: [
       ...history,
       {
         role: "user",
         content: input.message,
-        image: sample ? { base64: sample.toString("base64"), mimeType: "image/jpeg" } : undefined,
+        images: samples.map((sample) => ({ base64: sample.toString("base64"), mimeType: "image/jpeg" })),
       },
     ],
     keys: {
@@ -318,10 +320,12 @@ export async function sendChatMessage(
     await db.update(aiConversations).set({ updatedAt: new Date() }).where(eq(aiConversations.id, conversationId));
   }
 
-  const imageKey = sample ? await saveAiImageToDisk({ bytes: sample, ext: "jpg" }) : null;
+  const imageKeys = samples.length
+    ? await Promise.all(samples.map((bytes) => saveAiImageToDisk({ bytes, ext: "jpg" })))
+    : null;
   const [userMessage] = await db
     .insert(aiMessages)
-    .values({ conversationId, role: "user", content: input.message, imageKey })
+    .values({ conversationId, role: "user", content: input.message, imageKeys })
     .returning(MESSAGE_COLUMNS);
 
   const [assistantMessage] = await db
@@ -451,34 +455,37 @@ export async function listMyGenerations(userId: string, limit = 24): Promise<AiG
 /** The newest sample picture sent in this chat up to the given answer, ready to guide the drawing. */
 async function latestSampleBefore(conversationId: string, until: Date): Promise<ReferenceImageInput | undefined> {
   const [row] = await db
-    .select({ imageKey: aiMessages.imageKey })
+    .select({ imageKeys: aiMessages.imageKeys })
     .from(aiMessages)
     .where(
       and(
         eq(aiMessages.conversationId, conversationId),
-        isNotNull(aiMessages.imageKey),
+        isNotNull(aiMessages.imageKeys),
         lte(aiMessages.createdAt, until),
       ),
     )
     .orderBy(desc(aiMessages.createdAt))
     .limit(1);
-  if (!row?.imageKey) return undefined;
-  const bytes = await readStored(row.imageKey).catch(() => null);
+  // The drawing tool takes one reference picture, so the first one of that message is used.
+  const first = row?.imageKeys?.[0];
+  if (!first) return undefined;
+  const bytes = await readStored(first).catch(() => null);
   return bytes ? { base64: Buffer.from(bytes).toString("base64"), mimeType: "image/jpeg" } : undefined;
 }
 
-export async function getMessageImageForUser(user: SessionUser, messageId: string): Promise<string> {
+export async function getMessageImageForUser(user: SessionUser, messageId: string, index: number): Promise<string> {
   const [row] = await db
-    .select({ imageKey: aiMessages.imageKey, userId: aiConversations.userId })
+    .select({ imageKeys: aiMessages.imageKeys, userId: aiConversations.userId })
     .from(aiMessages)
     .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
     .where(eq(aiMessages.id, messageId))
     .limit(1);
-  if (!row || !row.imageKey) throw new AppError("NOT_FOUND", "Ảnh mẫu không còn hoặc đã hết hạn lưu trữ.");
+  const key = row?.imageKeys?.[index];
+  if (!row || !key) throw new AppError("NOT_FOUND", "Ảnh mẫu không còn hoặc đã hết hạn lưu trữ.");
   if (row.userId !== user.id && user.role !== "admin") {
     throw new AppError("FORBIDDEN", "Bạn không có quyền xem ảnh này.");
   }
-  return row.imageKey;
+  return key;
 }
 
 export async function deleteGeneration(userId: string, id: string) {

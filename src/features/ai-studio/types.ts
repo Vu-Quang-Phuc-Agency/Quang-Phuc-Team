@@ -54,8 +54,8 @@ export type AiMessageItem = {
   content: string;
   suggestedPrompt: string | null;
   provider: string | null;
-  /** A sample picture is stored; served at `/api/ai/messages/{id}/image`. */
-  hasImage: boolean;
+  /** Stored sample pictures; each is served at `/api/ai/messages/{id}/image?i=<index>`. */
+  imageCount: number;
   /** Pictures made from this answer's prompt, oldest first. */
   generations: AiGenerationItem[];
   createdAt: Date;

@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Groq reads up to 3; more pictures go to Gemini. */
+export const MAX_SAMPLE_IMAGES = 6;
+
 export const AI_ASPECT_RATIO_VALUES = ["9:16", "1:1", "16:9"] as const;
 
 const imageInputSchema = z.object({
@@ -14,8 +17,15 @@ export const sendChatSchema = z.object({
     .trim()
     .min(1, "Hãy nhập ý tưởng hoặc yêu cầu cho trợ lý AI.")
     .max(2000, "Tin nhắn quá dài (tối đa 2.000 ký tự)."),
-  /** A sample picture to copy. Kept on VPS disk and shown small in the message. */
-  image: imageInputSchema.optional(),
+  /** Sample pictures to copy. Kept on VPS disk and shown small in the message. */
+  images: z
+    .array(imageInputSchema)
+    .max(MAX_SAMPLE_IMAGES, `Mỗi tin gửi tối đa ${MAX_SAMPLE_IMAGES} ảnh mẫu.`)
+    .refine(
+      (list) => list.reduce((sum, image) => sum + image.base64.length, 0) <= 3_500_000,
+      "Các ảnh mẫu quá nặng. Hãy bớt ảnh rồi gửi lại.",
+    )
+    .optional(),
 });
 
 export const conversationIdSchema = z.object({

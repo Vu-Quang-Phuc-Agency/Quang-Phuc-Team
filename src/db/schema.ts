@@ -705,8 +705,10 @@ export const aiMessages = pgTable(
     content: text().notNull(),
     suggestedPrompt: text(),
     provider: text(),
-    /** Sample picture on VPS disk (`ai-images/...`). Null when none was sent or it expired. */
+    /** @deprecated Replaced by `imageKeys`; dropped once the new code is live. */
     imageKey: text(),
+    /** Sample pictures on VPS disk (`ai-images/...`), at most 6. Null when none were sent or they expired. */
+    imageKeys: text().array(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("ai_messages_conv_created_idx").on(t.conversationId, t.createdAt)],

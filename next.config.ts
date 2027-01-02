@@ -44,6 +44,8 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["radix-ui"],
     // Going back to a page opened moments ago shows it at once; TanStack Query refreshes the lists.
     staleTimes: { dynamic: 30, static: 300 },
+    // The AI chat sends up to 6 shrunk sample pictures in one message (about 3.5 MB at most).
+    serverActions: { bodySizeLimit: "4mb" },
   },
   turbopack: {
     rules: {

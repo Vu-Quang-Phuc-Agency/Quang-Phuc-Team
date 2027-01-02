@@ -208,7 +208,7 @@ describe("trimContext", () => {
 
 describe("sample pictures", () => {
   const image = { base64: "aGVsbG8gd29ybGQgaW1hZ2U=", mimeType: "image/jpeg" };
-  const turn = { role: "user" as const, content: "Viết prompt giống ảnh này", image };
+  const turn = { role: "user" as const, content: "Viết prompt giống ảnh này", images: [image] };
   const answer = "Ảnh mẫu: cô gái dưới mưa.\n```prompt\ngirl in the rain, neon lights, 9:16\n```";
 
   it("asks only Groq's picture-reading model and sends the picture with the text", async () => {
@@ -249,6 +249,39 @@ describe("sample pictures", () => {
       { type: "text", text: "Viết prompt giống ảnh này" },
       { type: "image", data: image.base64, mime_type: "image/jpeg" },
     ]);
+  });
+});
+
+describe("many sample pictures", () => {
+  const image = { base64: "aGVsbG8gd29ybGQgaW1hZ2U=", mimeType: "image/jpeg" };
+  const turn = { role: "user" as const, content: "So sánh 4 ảnh", images: [image, image, image, image] };
+
+  it("skips Groq above 3 pictures and sends them all to Gemini", async () => {
+    const urls: string[] = [];
+    let body: { input: Array<{ content: unknown[] }> } | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        urls.push(String(url));
+        body = JSON.parse(String(init?.body));
+        return Response.json({ outputs: [{ type: "text", text: "ok" }] });
+      }),
+    );
+    await generatePromptChatReply({
+      messages: [turn],
+      keys: { groqApiKey: "gsk_test", geminiApiKey: "AIza_test", openrouterApiKey: "" },
+    }).catch(() => undefined);
+    expect(urls.some((url) => url.includes("groq"))).toBe(false);
+    expect(body!.input.at(-1)!.content).toHaveLength(5);
+  });
+
+  it("says a Gemini key is needed when only Groq is set up", async () => {
+    await expect(
+      generatePromptChatReply({
+        messages: [turn],
+        keys: { groqApiKey: "gsk_test", geminiApiKey: "", openrouterApiKey: "" },
+      }),
+    ).rejects.toThrow("cần khóa Gemini");
   });
 });
 

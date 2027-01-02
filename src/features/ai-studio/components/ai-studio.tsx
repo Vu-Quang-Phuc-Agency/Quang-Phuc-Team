@@ -38,6 +38,7 @@ import {
   listAiGenerationsAction,
   sendAiChatAction,
 } from "../actions";
+import { MAX_SAMPLE_IMAGES } from "../schemas";
 import {
   AI_ASPECT_RATIOS,
   AI_PROMPT_PRESETS,
@@ -49,16 +50,18 @@ import {
 } from "../types";
 
 const REFERENCE_MAX_EDGE = 1024;
+// Above 3 pictures each one is made smaller so the whole message stays light.
+const REFERENCE_MAX_EDGE_MANY = 768;
 
 type ReferenceUpload = { base64: string; mimeType: "image/jpeg"; previewUrl: string; name: string };
 
 const SAMPLE_DEFAULT_ASK = "Phân tích ảnh mẫu này và viết prompt để tạo ảnh giống nó.";
 
 /** Shrinks the picture on the device first: phone photos are far larger than the AI needs or the server accepts. */
-async function fileToReferenceUpload(file: File): Promise<ReferenceUpload> {
+async function fileToReferenceUpload(file: File, maxEdge = REFERENCE_MAX_EDGE): Promise<ReferenceUpload> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
   if (!bitmap) throw new Error("Không đọc được ảnh mẫu. Hãy chọn ảnh JPG, PNG hoặc WebP.");
-  const scale = Math.min(1, REFERENCE_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -108,8 +111,8 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [viewing, setViewing] = useState<AiGenerationItem | null>(null);
   const [optimisticUserMsg, setOptimisticUserMsg] = useState<string | null>(null);
-  const [sample, setSample] = useState<ReferenceUpload | null>(null);
-  const [optimisticSample, setOptimisticSample] = useState<string | null>(null);
+  const [samples, setSamples] = useState<ReferenceUpload[]>([]);
+  const [optimisticSamples, setOptimisticSamples] = useState<string[]>([]);
   const sampleInputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -132,22 +135,24 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
   });
 
   const sendMutation = useMutation({
-    mutationFn: async ({ text, image }: { text: string; image: ReferenceUpload | null }) => {
+    mutationFn: async ({ text, images }: { text: string; images: ReferenceUpload[] }) => {
       setOptimisticUserMsg(text);
-      setOptimisticSample(image?.previewUrl ?? null);
+      setOptimisticSamples(images.map((image) => image.previewUrl));
       return unwrap(
         await sendAiChatAction({
           conversationId: conversationId ?? undefined,
           message: text,
-          image: image ? { base64: image.base64, mimeType: image.mimeType } : undefined,
+          images: images.length
+            ? images.map((image) => ({ base64: image.base64, mimeType: image.mimeType }))
+            : undefined,
         }),
       );
     },
     onSuccess: (data) => {
       setOptimisticUserMsg(null);
-      setOptimisticSample(null);
+      setOptimisticSamples([]);
       setInput("");
-      setSample(null);
+      setSamples([]);
       setConversationId(data.conversationId);
       queryClient.setQueryData<AiMessageItem[]>(["ai-messages", data.conversationId], (prev = []) => [
         ...prev,
@@ -158,7 +163,7 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
     },
     onError: (_error, { text }) => {
       setOptimisticUserMsg(null);
-      setOptimisticSample(null);
+      setOptimisticSamples([]);
       setInput(text === SAMPLE_DEFAULT_ASK ? "" : text);
     },
   });
@@ -211,13 +216,27 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
 
   function submit(text?: string) {
     const typed = (text ?? input).trim();
-    const trimmed = typed || (sample ? SAMPLE_DEFAULT_ASK : "");
+    const trimmed = typed || (samples.length ? SAMPLE_DEFAULT_ASK : "");
     if (!trimmed || sendMutation.isPending) return;
     if (!status.chatConfigured) {
       toast.error("Chưa cấu hình API key Chat AI. Admin hãy thêm key trong Cài đặt.");
       return;
     }
-    sendMutation.mutate({ text: trimmed, image: sample });
+    sendMutation.mutate({ text: trimmed, images: samples });
+  }
+
+  async function addSamples(files: File[]) {
+    const room = MAX_SAMPLE_IMAGES - samples.length;
+    if (files.length > room) toast.error(`Mỗi tin gửi tối đa ${MAX_SAMPLE_IMAGES} ảnh mẫu.`);
+    const picked = files.slice(0, Math.max(0, room));
+    if (picked.length === 0) return;
+    const edge = samples.length + picked.length > 3 ? REFERENCE_MAX_EDGE_MANY : REFERENCE_MAX_EDGE;
+    try {
+      const added = await Promise.all(picked.map((file) => fileToReferenceUpload(file, edge)));
+      setSamples((current) => [...current, ...added].slice(0, MAX_SAMPLE_IMAGES));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Không đọc được ảnh mẫu.");
+    }
   }
 
   function draw(request: DrawRequest) {
@@ -387,10 +406,7 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
             {optimisticUserMsg ? (
               <>
                 <div className="ml-auto flex max-w-[85%] flex-col gap-2 rounded-lg border border-brand/20 bg-brand-tint px-3.5 py-2.5 text-sm text-ink">
-                  {optimisticSample ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- local file preview
-                    <img src={optimisticSample} alt="Ảnh mẫu" className="max-h-40 w-auto self-end rounded-sm" />
-                  ) : null}
+                  {optimisticSamples.length ? <SampleGrid sources={optimisticSamples} /> : null}
                   <p className="whitespace-pre-wrap">{optimisticUserMsg}</p>
                 </div>
                 <div className="mr-auto w-3/4 max-w-md">
@@ -417,40 +433,42 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
           submit();
         }}
       >
-        {sample ? (
-          <div className="flex w-full items-center gap-3 rounded-md border border-line bg-surface/50 p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- local file preview */}
-            <img src={sample.previewUrl} alt="" className="size-12 rounded-sm object-cover" />
-            <p className="min-w-0 flex-1 text-caption text-body">
-              Ảnh mẫu đã chọn. Gửi ngay, hoặc dặn thêm (ví dụ: đổi thành mèo).
+        {samples.length ? (
+          <div className="flex w-full flex-col gap-2 rounded-md border border-line bg-surface/50 p-2">
+            <div className="flex flex-wrap gap-2">
+              {samples.map((item, index) => (
+                <div key={item.previewUrl} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local file preview */}
+                  <img src={item.previewUrl} alt="" className="size-14 rounded-sm object-cover" />
+                  <button
+                    type="button"
+                    aria-label={`Bỏ ảnh mẫu ${index + 1}`}
+                    disabled={sendMutation.isPending}
+                    onClick={() => setSamples((current) => current.filter((_, i) => i !== index))}
+                    className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full border border-line bg-card text-ink focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
+                  >
+                    <X className="size-3.5" aria-hidden />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <p className="text-caption text-body">
+              {samples.length}/{MAX_SAMPLE_IMAGES} ảnh mẫu. Gửi ngay, hoặc dặn thêm (ví dụ: lấy nhân vật ảnh 1, màu ảnh
+              2).
             </p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Bỏ ảnh mẫu"
-              disabled={sendMutation.isPending}
-              onClick={() => setSample(null)}
-            >
-              <X aria-hidden />
-            </Button>
           </div>
         ) : null}
         <input
           ref={sampleInputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          multiple
           className="hidden"
           aria-label="Chọn ảnh mẫu để phân tích"
-          onChange={async (event) => {
-            const file = event.target.files?.[0];
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
             event.target.value = "";
-            if (!file) return;
-            try {
-              setSample(await fileToReferenceUpload(file));
-            } catch (error) {
-              toast.error(error instanceof Error ? error.message : "Không đọc được ảnh mẫu.");
-            }
+            void addSamples(files);
           }}
         />
         <Button
@@ -459,7 +477,7 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
           size="icon"
           aria-label="Gửi ảnh mẫu"
           title="Gửi ảnh mẫu để AI viết prompt giống ảnh"
-          disabled={sendMutation.isPending || !status.chatConfigured}
+          disabled={sendMutation.isPending || !status.chatConfigured || samples.length >= MAX_SAMPLE_IMAGES}
           onClick={() => sampleInputRef.current?.click()}
           className="size-12"
         >
@@ -473,7 +491,7 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
             id="ai-chat-input"
             rows={1}
             maxLength={2000}
-            placeholder={sample ? "Dặn thêm (không bắt buộc)" : "Ví dụ: cô gái dưới mưa, đèn neon"}
+            placeholder={samples.length ? "Dặn thêm (không bắt buộc)" : "Ví dụ: cô gái dưới mưa, đèn neon"}
             value={input}
             disabled={sendMutation.isPending || !status.chatConfigured}
             onChange={(event) => setInput(event.target.value)}
@@ -493,7 +511,7 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
           aria-label="Gửi"
           title="Gửi"
           loading={sendMutation.isPending}
-          disabled={(!input.trim() && !sample) || !status.chatConfigured}
+          disabled={(!input.trim() && samples.length === 0) || !status.chatConfigured}
           className="size-12"
         >
           {sendMutation.isPending ? null : <Send aria-hidden />}
@@ -549,13 +567,12 @@ function ChatMessageBubble({
   if (message.role === "user") {
     return (
       <div className="ml-auto flex max-w-[85%] flex-col gap-2 rounded-lg border border-brand/20 bg-brand-tint px-3.5 py-2.5 text-sm text-ink">
-        {message.hasImage ? (
-          // eslint-disable-next-line @next/next/no-img-element -- authenticated same-origin sample picture
-          <img
-            src={`/api/ai/messages/${message.id}/image`}
-            alt="Ảnh mẫu"
-            loading="lazy"
-            className="max-h-40 w-auto self-end rounded-sm"
+        {message.imageCount > 0 ? (
+          <SampleGrid
+            sources={Array.from(
+              { length: message.imageCount },
+              (_, index) => `/api/ai/messages/${message.id}/image?i=${index}`,
+            )}
           />
         ) : null}
         <p className="whitespace-pre-wrap">{message.content}</p>
@@ -623,6 +640,30 @@ function ChatMessageBubble({
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Sample pictures in a sent message: one shows a little larger, several sit in a small grid. */
+function SampleGrid({ sources }: { sources: string[] }) {
+  if (sources.length === 1) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- sample picture (local preview or authenticated same-origin)
+      <img src={sources[0]} alt="Ảnh mẫu" loading="lazy" className="max-h-40 w-auto self-end rounded-sm" />
+    );
+  }
+  return (
+    <div className="grid grid-cols-3 gap-1.5 self-end">
+      {sources.map((src, index) => (
+        // eslint-disable-next-line @next/next/no-img-element -- sample picture (local preview or authenticated same-origin)
+        <img
+          key={src}
+          src={src}
+          alt={`Ảnh mẫu ${index + 1}`}
+          loading="lazy"
+          className="size-16 rounded-sm object-cover sm:size-20"
+        />
+      ))}
     </div>
   );
 }

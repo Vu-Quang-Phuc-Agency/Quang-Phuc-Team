@@ -9,8 +9,8 @@ export type AiChatImage = { base64: string; mimeType: string };
 export type AiChatTurn = {
   role: "user" | "assistant";
   content: string;
-  /** A sample picture; only the newest member turn carries one. */
-  image?: AiChatImage;
+  /** Sample pictures; only the newest member turn carries them. */
+  images?: AiChatImage[];
 };
 
 export type AiChatKeys = {
@@ -151,10 +151,13 @@ async function callOpenAiCompatible(input: {
         { role: "system", content: PROMPT_CHAT_SYSTEM_INSTRUCTION },
         ...input.messages.map((m) => ({
           role: m.role,
-          content: m.image
+          content: m.images?.length
             ? [
                 { type: "text", text: m.content },
-                { type: "image_url", image_url: { url: `data:${m.image.mimeType};base64,${m.image.base64}` } },
+                ...m.images.map((image) => ({
+                  type: "image_url",
+                  image_url: { url: `data:${image.mimeType};base64,${image.base64}` },
+                })),
               ]
             : m.content,
         })),
@@ -185,7 +188,10 @@ async function firstAnswer<T>(
   return last;
 }
 
-const hasImage = (messages: AiChatTurn[]) => messages.some((m) => m.image);
+const imageCount = (messages: AiChatTurn[]) => messages.reduce((sum, m) => sum + (m.images?.length ?? 0), 0);
+const hasImage = (messages: AiChatTurn[]) => imageCount(messages) > 0;
+/** Groq's picture-reading model takes at most 3 pictures per request (console.groq.com/docs/vision). */
+export const GROQ_MAX_IMAGES = 3;
 
 const callGroq = (apiKey: string, messages: AiChatTurn[]) =>
   firstAnswer(hasImage(messages) ? GROQ_MODELS.filter((model) => model.vision) : GROQ_MODELS, (model) =>
@@ -207,7 +213,7 @@ const callGemini = (apiKey: string, messages: AiChatTurn[]) =>
         type: m.role === "assistant" ? "model_output" : "user_input",
         content: [
           { type: "text", text: m.content },
-          ...(m.image ? [{ type: "image", data: m.image.base64, mime_type: m.image.mimeType }] : []),
+          ...(m.images ?? []).map((image) => ({ type: "image", data: image.base64, mime_type: image.mimeType })),
         ],
       })),
       store: false,
@@ -243,7 +249,14 @@ export async function generatePromptChatReply(params: {
   messages: AiChatTurn[];
   keys: AiChatKeys;
 }): Promise<AiChatReply> {
-  const configured = ORDER.filter((name) => keyOf(params.keys, name));
+  const manyPictures = imageCount(params.messages) > GROQ_MAX_IMAGES;
+  const configured = ORDER.filter((name) => keyOf(params.keys, name) && !(manyPictures && name === "groq"));
+  if (manyPictures && configured.length === 0) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      `Gửi hơn ${GROQ_MAX_IMAGES} ảnh cần khóa Gemini hoặc OpenRouter. Hãy gửi tối đa ${GROQ_MAX_IMAGES} ảnh, hoặc nhờ admin thêm khóa Gemini trong Cài đặt.`,
+    );
+  }
   if (configured.length === 0) {
     throw new AppError(
       "VALIDATION_ERROR",
