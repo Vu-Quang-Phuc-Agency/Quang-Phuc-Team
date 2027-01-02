@@ -9,13 +9,6 @@ export const AI_ASPECT_RATIOS: ReadonlyArray<{ value: AiAspectRatioValue; label:
   { value: "16:9", label: "16:9", hint: "Ngang" },
 ];
 
-export const AI_PROVIDER_LABEL: Record<string, string> = {
-  groq: "Groq",
-  gemini: "Gemini",
-  openrouter: "OpenRouter",
-  cloudflare: "FLUX (0đ)",
-};
-
 export const AI_PROMPT_PRESETS: ReadonlyArray<{ label: string; prompt: string }> = [
   {
     label: "Ảnh nền 9:16 CapCut",

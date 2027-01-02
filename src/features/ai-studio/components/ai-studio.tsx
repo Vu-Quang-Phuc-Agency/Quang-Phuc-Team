@@ -16,7 +16,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -43,7 +42,6 @@ import {
 import {
   AI_ASPECT_RATIOS,
   AI_PROMPT_PRESETS,
-  AI_PROVIDER_LABEL,
   stripPromptBlockClient,
   type AiAspectRatioValue,
   type AiGenerationItem,
@@ -444,15 +442,10 @@ function ChatMessageBubble({
 
   return (
     <div className="mr-auto flex max-w-[92%] flex-col gap-2.5 rounded-lg border border-line bg-surface/70 px-3.5 py-3 text-sm text-body sm:max-w-[85%]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-caption font-semibold text-ink">
-          <Sparkles className="size-3.5 text-brand-ink" aria-hidden />
-          Trợ lý AI
-        </span>
-        {message.provider ? (
-          <Badge variant="neutral">{AI_PROVIDER_LABEL[message.provider] ?? message.provider}</Badge>
-        ) : null}
-      </div>
+      <span className="flex items-center gap-1.5 text-caption font-semibold text-ink">
+        <Sparkles className="size-3.5 text-brand-ink" aria-hidden />
+        Trợ lý AI
+      </span>
       {prose ? <p className="whitespace-pre-wrap">{prose}</p> : null}
       {message.suggestedPrompt ? (
         <div className="flex flex-col gap-2 rounded-md border border-line bg-card p-3">
