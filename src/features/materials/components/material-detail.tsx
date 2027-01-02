@@ -22,8 +22,7 @@ export function MaterialDetail({ id }: { id: string }) {
     queryFn: async () => unwrap(await getMaterialAction({ id })),
   });
   const press = useLongPress(() => {
-    if (query.data)
-      setTarget({ id: query.data.id, fileId: query.data.processedFileId, favorite: query.data.isFavorite });
+    if (query.data) setTarget({ id: query.data.id, favorite: query.data.isFavorite });
   });
 
   if (query.isPending) {
@@ -52,7 +51,6 @@ export function MaterialDetail({ id }: { id: string }) {
   }
 
   const material = query.data;
-  const fileUrl = `/api/files/${material.processedFileId}`;
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
@@ -92,7 +90,7 @@ export function MaterialDetail({ id }: { id: string }) {
           size="lg"
           className="w-full"
           loading={saving}
-          onClick={() => void save(`${fileUrl}?download=1`, "image", "anh.jpg")}
+          onClick={() => void save(`/api/materials/${material.id}/download`, "image", "anh.jpg")}
         >
           {saving ? null : <Download aria-hidden />}
           Tải ảnh

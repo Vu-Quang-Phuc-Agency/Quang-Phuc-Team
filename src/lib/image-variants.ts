@@ -21,7 +21,7 @@ sharp.cache(false);
 let running = 0;
 const waiting: (() => void)[] = [];
 
-async function withSlot<T>(task: () => Promise<T>): Promise<T> {
+export async function withSlot<T>(task: () => Promise<T>): Promise<T> {
   if (running >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
   else running += 1;
   try {
@@ -67,7 +67,7 @@ export async function toWebp(data: Uint8Array, width: ImageWidth): Promise<Uint8
 const inFlight = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
 /** Returns the cached copy or makes it once, even when several requests ask at the same time. */
-async function cachedImage(
+export async function cachedImage(
   key: string,
   make: () => Promise<Uint8Array<ArrayBuffer>>,
 ): Promise<Uint8Array<ArrayBuffer>> {

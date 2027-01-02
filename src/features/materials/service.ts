@@ -8,7 +8,7 @@ import { writeAudit } from "@/lib/audit";
 import { assertCategory } from "@/lib/categories-server";
 import { AppError } from "@/lib/errors";
 import { emit } from "@/lib/realtime";
-import { readStored } from "@/lib/storage";
+import { getMaterialDownload } from "./hd-image";
 import type { MaterialUploadItem } from "./schemas";
 
 export async function createMaterials(actor: SessionUser, items: MaterialUploadItem[], publishNow: boolean) {
@@ -258,18 +258,17 @@ export async function setMaterialFavorite(actor: SessionUser, id: string, favori
 const ARCHIVE_MAX_ITEMS = 100;
 const ARCHIVE_MAX_BYTES = 150 * 1024 * 1024;
 
-function archiveEntryName(title: string, index: number, mime: string): string {
-  const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+function archiveEntryName(title: string, index: number): string {
   const base =
     title
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 80) || "tu-lieu";
-  return `${base}-${String(index + 1).padStart(2, "0")}.${ext}`;
+  return `${base}-${String(index + 1).padStart(2, "0")}.jpg`;
 }
 
-/** Packs the processed images of the given materials into one ZIP, preserving list order. */
+/** Packs the sharp 9:16 downloads of the given materials into one ZIP, preserving list order. */
 export async function buildMaterialsArchive(ids: string[]) {
   const uniqueIds = [...new Set(ids)];
   if (uniqueIds.length === 0) throw new AppError("VALIDATION_ERROR", "Hãy chọn ít nhất một ảnh.");
@@ -278,14 +277,8 @@ export async function buildMaterialsArchive(ids: string[]) {
   }
 
   const rows = await db
-    .select({
-      id: materials.id,
-      title: materials.title,
-      storageKey: files.storageKey,
-      mime: files.mime,
-    })
+    .select({ id: materials.id, title: materials.title })
     .from(materials)
-    .innerJoin(files, eq(files.id, materials.processedFileId))
     .where(and(inArray(materials.id, uniqueIds), isNull(materials.deletedAt)));
   const byId = new Map(rows.map((row) => [row.id, row]));
 
@@ -294,12 +287,12 @@ export async function buildMaterialsArchive(ids: string[]) {
   for (const [index, id] of uniqueIds.entries()) {
     const row = byId.get(id);
     if (!row) continue;
-    const data = await readStored(row.storageKey);
+    const { data } = await getMaterialDownload(id, true);
     totalBytes += data.byteLength;
     if (totalBytes > ARCHIVE_MAX_BYTES) {
       throw new AppError("VALIDATION_ERROR", "Tổng dung lượng ảnh quá lớn. Hãy tải theo nhóm nhỏ hơn.");
     }
-    entries.push({ name: archiveEntryName(row.title, index, row.mime), data });
+    entries.push({ name: archiveEntryName(row.title, index), data });
   }
   if (entries.length === 0) throw new AppError("NOT_FOUND", "Không tìm thấy ảnh nào để tải.");
 

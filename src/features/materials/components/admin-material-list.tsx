@@ -337,10 +337,8 @@ export function AdminMaterialList({
                           <button
                             type="button"
                             disabled={saving}
-                            onClick={() =>
-                              void save(`/api/files/${row.processedFileId}?download=1`, "image", "anh.jpg")
-                            }
-                            aria-busy={savingHref === `/api/files/${row.processedFileId}?download=1` || undefined}
+                            onClick={() => void save(`/api/materials/${row.id}/download`, "image", "anh.jpg")}
+                            aria-busy={savingHref === `/api/materials/${row.id}/download` || undefined}
                             aria-label={`Tải ảnh ${row.title}`}
                             title="Tải ảnh"
                             className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-card text-body transition-colors hover:border-brand/40 hover:text-brand-ink focus-visible:ring-4 focus-visible:ring-brand/25 focus-visible:outline-none"
@@ -348,7 +346,7 @@ export function AdminMaterialList({
                             <Download
                               className={cn(
                                 "size-4",
-                                savingHref === `/api/files/${row.processedFileId}?download=1` && "animate-pulse",
+                                savingHref === `/api/materials/${row.id}/download` && "animate-pulse",
                               )}
                               aria-hidden
                             />

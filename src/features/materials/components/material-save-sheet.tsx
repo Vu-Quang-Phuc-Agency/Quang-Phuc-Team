@@ -59,7 +59,7 @@ export function useLongPress(onLongPress: () => void) {
   };
 }
 
-export type SaveTarget = { id: string; fileId: string; favorite: boolean };
+export type SaveTarget = { id: string; favorite: boolean };
 
 export function MaterialSaveSheet({ target, onClose }: { target: SaveTarget | null; onClose: () => void }) {
   return (
@@ -78,7 +78,7 @@ function SaveActions({ target }: { target: SaveTarget }) {
         size="lg"
         className="w-full"
         loading={saving}
-        onClick={() => void save(`/api/files/${target.fileId}?download=1`, "image", "anh.jpg")}
+        onClick={() => void save(`/api/materials/${target.id}/download`, "image", "anh.jpg")}
       >
         {saving ? null : <Download aria-hidden />}
         Lưu ảnh

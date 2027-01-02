@@ -35,7 +35,7 @@ const GRID =
   "grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2.5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10";
 
 const Tile = memo(function Tile({ row, onLongPress }: { row: Row; onLongPress: (target: SaveTarget) => void }) {
-  const press = useLongPress(() => onLongPress({ id: row.id, fileId: row.processedFileId, favorite: row.isFavorite }));
+  const press = useLongPress(() => onLongPress({ id: row.id, favorite: row.isFavorite }));
   return (
     <li className="relative">
       <div

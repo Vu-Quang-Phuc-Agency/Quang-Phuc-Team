@@ -169,6 +169,7 @@ Chủ dự án bỏ hoàn toàn phần giao việc: trang Việc của tôi, m�
 - Admin: tải nhanh từng ảnh 9:16 hoặc tải tất cả ảnh đang lọc dưới dạng ZIP.
 - Member: xem lưới ảnh đã đăng **không có tên ảnh** (tên chỉ admin thấy; không lộ qua tìm kiếm, tên file tải về hay chữ thay thế); tải ảnh 9:16 về thiết bị — điện thoại: giữ nhấn ảnh để mở menu có nút "Lưu ảnh"; máy tính: nút "Tải ảnh" dưới ảnh; **yêu thích** (tim) để lưu vào mục "Yêu thích" riêng của mình; gửi báo lỗi.
 - Ảnh gốc chỉ admin đọc được; member chỉ đọc ảnh đã xử lý của mục đã đăng.
+- **Tải nét** — cập nhật 2027-01-02: mọi nút tải (member, admin, ZIP) trả ảnh 9:16 **cắt từ ảnh gốc ở độ phân giải gốc** (tối đa 2160×3840, JPEG chất lượng 95), cùng vị trí cắt đã chọn; ảnh gốc nhỏ thì vẫn nhận bản 1080×1920. Member vẫn không đọc được ảnh gốc nguyên vẹn. Ảnh gốc vì thế phải giữ lại, không xóa.
 - **Danh mục ảnh** — cập nhật 2026-12-26: thay cho 2 loại cố định Ảnh người / Ảnh cảnh, admin tự quản lý danh mục (mục 12.1).
   - Member: hàng nút lọc theo danh mục (kèm số ảnh) ở Kho tư liệu và Ảnh yêu thích; lựa chọn lưu trên URL (`?loai=<mã danh mục>`), mặc định Tất cả.
   - Admin: chọn danh mục cho cả lô khi upload (sửa được từng ảnh trong lô); đổi danh mục trong trang sửa ảnh; lọc danh sách theo danh mục; chọn nhiều ảnh để chuyển danh mục hàng loạt. Mỗi lần đổi ghi nhật ký.
