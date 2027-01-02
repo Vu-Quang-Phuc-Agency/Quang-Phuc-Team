@@ -9,7 +9,7 @@ import { db } from "@/db";
 import { memberApplications, users } from "@/db/schema";
 import { auth, toSyntheticEmail } from "@/lib/auth";
 import { E2E_ACCOUNTS, E2E_APPLICANT, E2E_PASSWORD } from "../e2e/credentials";
-import { prepareThongtinFormSettings, removeE2eFeedback } from "../e2e/cleanup-data";
+import { addE2eTrends, prepareThongtinFormSettings, removeE2eFeedback } from "../e2e/cleanup-data";
 import { assertSafeE2eDatabase } from "../e2e/db-guard";
 
 function parseCookie(header: string) {
@@ -39,6 +39,7 @@ async function main() {
   await db.delete(memberApplications).where(eq(memberApplications.capcutId, E2E_APPLICANT.capcutId));
   await removeE2eFeedback();
   await prepareThongtinFormSettings();
+  await addE2eTrends();
 
   const ctx = await auth.$context;
   const hash = await ctx.password.hash(E2E_PASSWORD);

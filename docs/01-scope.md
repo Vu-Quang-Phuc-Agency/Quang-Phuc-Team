@@ -94,6 +94,8 @@ Cách hoạt động:
     - Sẵn sàng → trạm quét **~10 mẫu** tab For you, đẩy lên như trên; admin thấy trạng thái đang quét / xong (số mẫu mới) / lỗi.
     - Mỗi lúc chỉ một lượt quét CapCut.
   - Thẻ video (Edit CapCut, cả mẫu từ app lẫn video TikTok) **chỉ phát khi bấm**, **có tiếng**, trên điện thoại và laptop như nhau. Bấm lại để dừng; bấm thẻ khác thì thẻ đang phát dừng (mỗi lúc chỉ một video); lướt khỏi màn hình thì dừng. Không tự phát.
+    - **Mạng yếu hoặc rớt giữa chừng (2027-01-02):** trình phát tự thử lại và chạy tiếp đúng chỗ đang xem; không được nữa mới báo lỗi, bấm lại là tải mới, không cần mở lại trang. Đang mở video mà bấm thêm lần nữa thì vẫn mở tiếp.
+    - Trend không lưu được video (quá 60 MB, hoặc mẫu không có video xem trước): giữa thẻ có nhãn **Xem trên TikTok / CapCut**, bấm vào mở trang gốc.
   - Thẻ chỉ hiện **tiêu đề** và **lượt dùng** (mẫu CapCut) hoặc thời gian phát hiện (video TikTok, không có lượt dùng); **không hiện @tác giả**.
   - Nút **Tải video** tải thẳng file MP4 (có tiếng) về máy, thay cho nút Mở mẫu / Tải sang trang M5.
 - Mỗi trend: video/sound, thumbnail, lượt xem hoặc lượt dùng, tốc độ tăng, ngày phát hiện, tag.

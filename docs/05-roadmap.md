@@ -220,4 +220,5 @@
 - [x] Realtime trong bộ nhớ, không tốn kết nối database
 - [x] Trợ lý AI: model còn hoạt động, ảnh 9:16, nút kiểm tra khóa trong Cài đặt
 - [x] Deploy trao bản mới nhanh, tự quay lại bản cũ khi lỗi
+- [x] Trình phát trend chịu được mạng yếu trên điện thoại: tự thử lại, không kẹt sau một lần lỗi — 2027-01-02
 - [ ] Thử Trợ lý AI bằng khóa thật (chờ chủ dự án điền khóa)

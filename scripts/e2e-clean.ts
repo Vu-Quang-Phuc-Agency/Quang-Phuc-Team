@@ -8,7 +8,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { fileBlobs, files, memberApplications, users } from "@/db/schema";
 import { E2E_ACCOUNTS, E2E_APPLICANT } from "../e2e/credentials";
-import { prepareThongtinFormSettings, removeE2eFeedback } from "../e2e/cleanup-data";
+import { prepareThongtinFormSettings, removeE2eFeedback, removeE2eTrends } from "../e2e/cleanup-data";
 import { skipUnsafeE2eCleanup } from "../e2e/db-guard";
 
 async function main() {
@@ -33,6 +33,7 @@ async function main() {
   await db.delete(memberApplications).where(eq(memberApplications.capcutId, E2E_APPLICANT.capcutId));
   await removeE2eFeedback();
   await prepareThongtinFormSettings();
+  await removeE2eTrends();
   await rm(path.join(process.cwd(), "e2e", ".auth"), { recursive: true, force: true });
   console.log(`🧹 Removed ${deleted.length} E2E account(s)`);
 }

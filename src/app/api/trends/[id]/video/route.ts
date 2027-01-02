@@ -11,8 +11,11 @@ import { openStored } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
-function error(code: ErrorCode) {
-  return Response.json(fail(code), { status: ERROR_CODES[code].status, headers: { "Cache-Control": "no-store" } });
+function error(code: ErrorCode, message?: string) {
+  return Response.json(fail(code, message), {
+    status: ERROR_CODES[code].status,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 /** Content-Disposition with an ASCII fallback plus the UTF-8 name, so Vietnamese titles survive. */
@@ -84,7 +87,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     after(queueTrendVideos);
 
     const video = await getTrendVideo(id);
-    if (!video) return error("NOT_FOUND");
+    if (!video) return error("NOT_FOUND", "Mẫu này không có video để tải. Bấm giữa thẻ để xem ở trang gốc.");
 
     if (!download) {
       return new Response(null, {

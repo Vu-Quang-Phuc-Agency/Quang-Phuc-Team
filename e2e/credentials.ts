@@ -18,6 +18,8 @@ export const E2E_APPLICANT = {
 } as const;
 
 export const E2E_FEEDBACK_PREFIX = "E2E Feedback";
+export const E2E_TREND_PREFIX = "E2E Trend";
+export const E2E_TREND_COUNT = 5;
 
 export const E2E_ACCOUNTS: readonly E2eAccount[] = [
   { username: "e2eowner", name: "E2E Owner", role: "admin", mustCompleteProfile: false },

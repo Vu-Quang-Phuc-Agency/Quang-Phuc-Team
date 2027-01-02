@@ -16,6 +16,7 @@ import { memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CoverImage } from "@/components/ui/cover-image";
+import { parseCapcutLink } from "@/lib/capcut-links";
 import { formatCompact, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { HOT_THRESHOLD } from "../heat";
@@ -45,6 +46,8 @@ export const TrendCard = memo(function TrendCard({ trend: t, saving, busy, onDow
       : shownAt
     : `${t.author ? `@${t.author} · ` : ""}${shownAt}`;
 
+  const sourceName = parseCapcutLink(t.url) ? "CapCut" : "TikTok";
+
   return (
     <article className="group relative aspect-[9/16] overflow-hidden rounded-lg border border-line bg-surface">
       {t.coverUrl ? (
@@ -56,6 +59,19 @@ export const TrendCard = memo(function TrendCard({ trend: t, saving, busy, onDow
       )}
       <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-night/90 via-night/10 to-transparent" />
       {t.hasVideo && t.videoReady ? <TrendVideo trendId={t.id} title={t.title || "trend"} /> : null}
+      {t.hasVideo && t.videoGaveUp ? (
+        <a
+          href={t.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Xem ${t.title || "trend"} trên ${sourceName}`}
+          className="absolute inset-0 z-10 flex items-center justify-center focus-visible:ring-4 focus-visible:ring-brand/40 focus-visible:outline-none focus-visible:ring-inset"
+        >
+          <Badge variant="solid">
+            <ExternalLink aria-hidden /> Xem trên {sourceName}
+          </Badge>
+        </a>
+      ) : null}
 
       <div className="pointer-events-none absolute top-2 left-2 z-20 flex flex-col items-start gap-1">
         {t.hasVideo && !t.videoReady && !t.videoGaveUp ? (
