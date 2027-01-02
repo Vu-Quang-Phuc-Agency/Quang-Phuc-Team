@@ -151,8 +151,6 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
     onSuccess: (data) => {
       setOptimisticUserMsg(null);
       setOptimisticSamples([]);
-      setInput("");
-      setSamples([]);
       setConversationId(data.conversationId);
       queryClient.setQueryData<AiMessageItem[]>(["ai-messages", data.conversationId], (prev = []) => [
         ...prev,
@@ -161,10 +159,12 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
       ]);
       void queryClient.invalidateQueries({ queryKey: ["ai-conversations"] });
     },
-    onError: (_error, { text }) => {
+    onError: (_error, { text, images }) => {
+      // Give the text and sample pictures back so nothing typed is lost.
       setOptimisticUserMsg(null);
       setOptimisticSamples([]);
-      setInput(text === SAMPLE_DEFAULT_ASK ? "" : text);
+      setInput((current) => current || (text === SAMPLE_DEFAULT_ASK ? "" : text));
+      setSamples((current) => (current.length ? current : images));
     },
   });
 
@@ -222,6 +222,9 @@ function PromptChatPanel({ status }: { status: AiStudioStatus }) {
       toast.error("Chưa cấu hình API key Chat AI. Admin hãy thêm key trong Cài đặt.");
       return;
     }
+    // Empty the box right away; the sent text shows as the pending bubble.
+    setInput("");
+    setSamples([]);
     sendMutation.mutate({ text: trimmed, images: samples });
   }
 
