@@ -194,6 +194,7 @@ Không còn bảng `video_tasks`, route `/tasks`, `/admin/tasks`, quyền `task:
 - **Lưu trữ ảnh AI trên ổ đĩa VPS:** ghi thẳng vào `storage/ai-images/<yyyy>/<mm>/<uuid>.<ext>` (tuyệt đối không ghi vào `file_blobs` của Neon để tránh đầy 512 MB Free tier). Tự dọn file quá `ai_image_retention_days` (mặc định 14 ngày) theo kiểu lazy tối đa 6 giờ/lần khi có lượt tạo mới.
 - **Đọc ảnh AI (`GET /api/ai/images/[id]`):** bắt buộc đăng nhập + `ai:use` + đúng chủ ảnh (hoặc `admin`), hỗ trợ `?download=1` với tên file UTF-8.
 - **Kiểm tra khóa (`testAiProviderAction`, quyền `system:settings`):** gọi thật từng nguồn bằng khóa đã lưu (chat 1 câu ngắn, ảnh 512×512) và trả về câu báo tiếng Việt; không trả khóa về client.
+  - Cloudflare (2027-01-02): Account ID phải đúng 32 ký tự `0-9a-f`; dán nhầm token (bắt đầu `cf…_`) vào ô này thì web báo ngay, không lưu. Cloudflare từ chối token (401/403) thì web hỏi thêm `GET /user/tokens/verify` (token `cfat_` dùng `/accounts/{id}/tokens/verify`) để báo đúng lý do: token sai/hết hạn/bị tắt, hay token còn hiệu lực nhưng thiếu quyền Workers AI hoặc thuộc tài khoản khác với Account ID.
 - **Cấu hình (`settings`):** lưu `ai_groq_api_key`, `ai_gemini_api_key`, `ai_openrouter_api_key`, `ai_cf_account_id`, `ai_cf_api_token`, `ai_image_provider`, `ai_daily_image_limit`, `ai_image_retention_days`. Các khóa bí mật không trả plaintext về client và không ghi vào audit log.
 
 ### 3.10 Hệ thống & dữ liệu (`/admin/system`, 2027-01-02)

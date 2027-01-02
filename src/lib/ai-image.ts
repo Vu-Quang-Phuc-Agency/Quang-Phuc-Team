@@ -280,20 +280,62 @@ export async function generateAiImage(params: {
 }
 
 /** Draws one small picture for free, so a green tick means members can create images right away. */
+type TokenStatus = "active" | "invalid" | "unknown";
+
+/** Asks Cloudflare whether the token itself is alive, without needing any permission. */
+async function cloudflareTokenStatus(accountId: string, apiToken: string): Promise<TokenStatus> {
+  const url = apiToken.startsWith("cfat_")
+    ? `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/tokens/verify`
+    : "https://api.cloudflare.com/client/v4/user/tokens/verify";
+  try {
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${apiToken}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    const body = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      result?: { status?: string };
+    } | null;
+    if (body?.success && body.result?.status === "active") return "active";
+    if (body?.result?.status || response.status === 400 || response.status === 401 || response.status === 403) {
+      return "invalid";
+    }
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+const TOKEN_MESSAGES: Record<Exclude<TokenStatus, "unknown">, string> = {
+  invalid:
+    "Token sai, đã hết hạn hoặc đã bị xóa. Hãy tạo token mới (Workers AI → Use REST API → Create a Workers AI API Token), chép đủ cả dãy rồi dán lại.",
+  active:
+    "Token còn dùng được nhưng không có quyền Workers AI của tài khoản có Account ID này: token thiếu quyền Workers AI, hoặc token và Account ID thuộc hai tài khoản Cloudflare khác nhau. Hãy tạo token mới ngay trong trang Workers AI của đúng tài khoản đã chép Account ID.",
+};
+
 export async function checkCloudflareImage(config: AiImageConfig): Promise<{ ok: boolean; message: string }> {
-  if (!config.cfAccountId.trim() || !config.cfApiToken.trim()) {
+  const accountId = config.cfAccountId.trim();
+  const apiToken = config.cfApiToken.trim();
+  if (!accountId || !apiToken) {
     return { ok: false, message: "Chưa đủ Account ID và API Token." };
   }
   try {
     await generateWithCloudflare(
       "a small blue paper boat on calm water, soft daylight",
       { width: 512, height: 512 },
-      config.cfAccountId.trim(),
-      config.cfApiToken.trim(),
+      accountId,
+      apiToken,
     );
     return { ok: true, message: "Chạy tốt, đã vẽ thử được 1 ảnh." };
   } catch (error) {
-    return { ok: false, message: error instanceof AppError ? error.message : "Không kiểm tra được. Hãy thử lại." };
+    if (!(error instanceof AppError)) return { ok: false, message: "Không kiểm tra được. Hãy thử lại." };
+    // A refused token has two very different fixes, so find out which one it is.
+    if (error.message === CF_ERROR.key.message) {
+      const status = await cloudflareTokenStatus(accountId, apiToken);
+      if (status !== "unknown") return { ok: false, message: TOKEN_MESSAGES[status] };
+    }
+    return { ok: false, message: error.message };
   }
 }
 

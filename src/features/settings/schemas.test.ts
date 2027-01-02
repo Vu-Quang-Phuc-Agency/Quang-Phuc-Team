@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  aiSettingsSchema,
+  cloudflareAccountIdProblem,
   extractGoogleVerification,
   mailSettingsSchema,
   normalizeHttpUrl,
@@ -101,5 +103,21 @@ describe("settings normalizers", () => {
   it("extracts the token from a pasted Google verification meta tag", () => {
     expect(extractGoogleVerification('<meta name="google-site-verification" content="abc123" />')).toBe("abc123");
     expect(extractGoogleVerification("abc123")).toBe("abc123");
+  });
+});
+
+describe("Cloudflare Account ID", () => {
+  const base = { imageProvider: "cloudflare", dailyImageLimit: 5, retentionDays: 14 };
+  it("accepts 32 hex characters and stores them in lower case", () => {
+    const parsed = aiSettingsSchema.parse({ ...base, cfAccountId: " 0123456789ABCDEF0123456789abcdef " });
+    expect(parsed.cfAccountId).toBe("0123456789abcdef0123456789abcdef");
+    expect(cloudflareAccountIdProblem("")).toBeNull();
+  });
+  it("spots a token pasted into the Account ID box", () => {
+    expect(cloudflareAccountIdProblem(`cfut_${"a".repeat(48)}`)).toContain("API Token");
+    expect(aiSettingsSchema.safeParse({ ...base, cfAccountId: `cfut_${"a".repeat(48)}` }).success).toBe(false);
+  });
+  it("refuses anything else that is not an Account ID", () => {
+    expect(cloudflareAccountIdProblem("acc123456")).toContain("32 ký tự");
   });
 });

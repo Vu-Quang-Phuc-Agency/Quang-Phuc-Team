@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { FLUX_DIMENSIONS, generateAiImage } from "@/lib/ai-image";
+import { checkCloudflareImage, FLUX_DIMENSIONS, generateAiImage } from "@/lib/ai-image";
 
 // Minimal valid JPEG magic bytes (FF D8 FF ...)
 const FAKE_JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
@@ -149,5 +149,46 @@ describe("generateAiImage", () => {
         config: { cfAccountId: "", cfApiToken: "", geminiApiKey: "" },
       }),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+});
+
+describe("checkCloudflareImage", () => {
+  const config = { ...CF, imageProvider: "cloudflare" as const };
+  const refused = () => Response.json({ success: false, errors: [{ code: 10000 }] }, { status: 401 });
+
+  function answer(verify: () => Response) {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL) => {
+        calls.push(String(input));
+        return String(input).endsWith("/tokens/verify") ? verify() : refused();
+      }),
+    );
+    return calls;
+  }
+
+  it("says the token lacks Workers AI rights when Cloudflare still knows it", async () => {
+    const calls = answer(() => Response.json({ success: true, result: { status: "active" } }));
+    const result = await checkCloudflareImage(config);
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain("không có quyền Workers AI");
+    expect(calls.at(-1)).toBe("https://api.cloudflare.com/client/v4/user/tokens/verify");
+  });
+
+  it("says the token is wrong when Cloudflare does not know it", async () => {
+    answer(() => Response.json({ success: false, errors: [{ code: 1000 }] }, { status: 401 }));
+    expect((await checkCloudflareImage(config)).message).toContain("Token sai");
+  });
+
+  it("checks an account token against its own account", async () => {
+    const calls = answer(() => Response.json({ success: true, result: { status: "active" } }));
+    await checkCloudflareImage({ ...config, cfApiToken: "cfat_example" });
+    expect(calls.at(-1)).toBe("https://api.cloudflare.com/client/v4/accounts/acc123456/tokens/verify");
+  });
+
+  it("keeps the general message when the token check itself fails", async () => {
+    answer(() => new Response("oops", { status: 502 }));
+    expect((await checkCloudflareImage(config)).message).toContain("Cloudflare không nhận API Token");
   });
 });

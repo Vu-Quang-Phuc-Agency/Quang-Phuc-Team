@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { toast } from "@/components/ui/toaster";
 import { setAiSettingsAction, testAiProviderAction } from "../actions";
-import type { AI_CHECK_TARGETS } from "../schemas";
+import { cloudflareAccountIdProblem, type AI_CHECK_TARGETS } from "../schemas";
 
 export type AiSettingsValue = {
   groqKeySet: boolean;
@@ -119,6 +119,7 @@ export function AiSettingsCard({ initialValue }: { initialValue: AiSettingsValue
   const chatCount = [state.groqKeySet, state.geminiKeySet, state.openrouterKeySet].filter(Boolean).length;
   const imageReady =
     state.imageProvider === "gemini" ? state.geminiKeySet : Boolean(state.cfAccountId && state.cfTokenSet);
+  const accountIdProblem = cloudflareAccountIdProblem(state.cfAccountId);
   const checking = Object.values(checks).some((check) => check?.status === "running");
 
   async function runChecks(targets: CheckTarget[]) {
@@ -182,7 +183,7 @@ export function AiSettingsCard({ initialValue }: { initialValue: AiSettingsValue
           });
           setPending(false);
           if (!result.ok) {
-            toast.error(result.error.message);
+            toast.error(result.error.fields?.cfAccountId ?? result.error.message);
             return;
           }
           setState(result.data);
@@ -275,9 +276,15 @@ export function AiSettingsCard({ initialValue }: { initialValue: AiSettingsValue
                 disabled={pending}
                 onChange={(event) => setState((current) => ({ ...current, cfAccountId: event.target.value }))}
               />
-              <p className="mt-1.5 text-caption text-muted">
-                Ở trang Workers AI, bấm Use REST API sẽ thấy cả Account ID và nút tạo token.
-              </p>
+              {accountIdProblem ? (
+                <p role="alert" className="mt-1.5 text-caption text-danger-ink">
+                  {accountIdProblem}
+                </p>
+              ) : (
+                <p className="mt-1.5 text-caption text-muted">
+                  Ở trang Workers AI, bấm Use REST API sẽ thấy cả Account ID và nút tạo token.
+                </p>
+              )}
             </div>
             <SecretField
               id="ai-cf-token"

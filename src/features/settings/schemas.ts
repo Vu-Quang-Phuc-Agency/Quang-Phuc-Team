@@ -68,6 +68,16 @@ const optionalSecretKey = z
   .refine((v) => !/[\r\n\u0000-\u001f]/.test(v), "API key không hợp lệ.")
   .optional();
 
+/** Why a value cannot be a Cloudflare Account ID (32 hex characters), or null when it can. Empty is allowed. */
+export function cloudflareAccountIdProblem(value: string): string | null {
+  const v = value.trim();
+  if (v === "" || /^[0-9a-f]{32}$/i.test(v)) return null;
+  if (/^cf[a-z]*_/i.test(v) || v.length > 40) {
+    return "Dãy này là API Token, không phải Account ID. Hãy dán nó vào ô Cloudflare API Token.";
+  }
+  return "Account ID có đúng 32 ký tự gồm số và chữ a–f. Hãy chép lại dòng Account ID (không phải Zone ID).";
+}
+
 export const AI_CHECK_TARGETS = ["groq", "gemini", "openrouter", "image"] as const;
 export const aiCheckSchema = z.object({ target: z.enum(AI_CHECK_TARGETS) });
 
@@ -82,7 +92,11 @@ export const aiSettingsSchema = z.object({
     .string()
     .trim()
     .max(128)
-    .refine((v) => v === "" || /^[a-z0-9_-]{8,128}$/i.test(v), "Account ID Cloudflare không hợp lệ."),
+    .superRefine((value, ctx) => {
+      const problem = cloudflareAccountIdProblem(value);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    })
+    .transform((value) => value.toLowerCase()),
   cfApiToken: optionalSecretKey,
   clearCfToken: z.boolean().optional(),
   imageProvider: z.enum(["cloudflare", "gemini"]),
