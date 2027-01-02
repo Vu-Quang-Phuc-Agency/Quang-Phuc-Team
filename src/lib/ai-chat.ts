@@ -59,6 +59,7 @@ export const PROMPT_CHAT_SYSTEM_INSTRUCTION = [
   "```",
   "3. Nếu thành viên không nêu tỉ lệ, ưu tiên bố cục dọc 9:16 phù hợp ghép video CapCut/TikTok.",
   "4. Không bịa thông tin kỹ thuật thừa, tập trung trực tiếp vào hình ảnh có thể sinh ra đẹp ngay.",
+  'Định dạng: chỉ dùng văn bản thuần, xuống dòng và gạch đầu dòng "- "; không dùng dấu * hay ** (màn hình không hiển thị in đậm).',
   "5. Khi thành viên gửi ảnh mẫu: tả ngắn bằng tiếng Việt (2-4 gạch đầu dòng: chủ thể, bố cục và góc máy, ánh sáng và màu, phong cách), rồi viết prompt tái tạo ảnh giống ảnh mẫu nhất có thể (giữ tỉ lệ khung của ảnh mẫu), áp dụng thêm lời dặn của thành viên nếu có. Không đoán danh tính người thật trong ảnh.",
 ].join("\n");
 
