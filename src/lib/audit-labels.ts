@@ -70,6 +70,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   "trend.updated": "Sửa trend",
   "trend.purged": "Dọn trend cũ",
   "trend.auto_cleanup": "Bật hoặc tắt tự dọn trend",
+  "trend.config_updated": "Đổi cấu hình quét TikTok",
+  "trend.suggested": "Gợi ý trend",
   "announcement.sent": "Gửi thông báo cho team",
   "template.added_by_admin": "Thêm mẫu CapCut hộ thành viên",
   "download.deleted": "Xóa nhật ký tải",

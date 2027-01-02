@@ -9,12 +9,15 @@ import {
   addManualTrend,
   deleteTrend,
   getScanStatus,
+  getTikTokTrendConfigForAdmin,
   listFeed,
   listQueue,
   runScan,
   setTrendPinned,
   setTrendStatus,
+  suggestTrend,
   toggleSavedTrend,
+  updateTikTokTrendConfig,
   updateTrend,
 } from "./service";
 import {
@@ -23,6 +26,8 @@ import {
   feedSchema,
   queueSchema,
   savedTrendSchema,
+  suggestTrendSchema,
+  tiktokTrendConfigSchema,
   trendPinSchema,
   emptySchema,
   trendAutoCleanupSchema,
@@ -147,4 +152,22 @@ export const getCapcutScanStateAction = action({
   schema: emptySchema,
   permission: "trend:approve",
   handler: async () => getCapcutScanState(),
+});
+
+export const getTikTokTrendConfigAction = action({
+  schema: emptySchema,
+  permission: "trend:approve",
+  handler: () => getTikTokTrendConfigForAdmin(),
+});
+
+export const updateTikTokTrendConfigAction = action({
+  schema: tiktokTrendConfigSchema,
+  permission: "trend:approve",
+  handler: (input, { user }) => updateTikTokTrendConfig(user, input),
+});
+
+export const suggestTrendAction = action({
+  schema: suggestTrendSchema,
+  permission: "trend:read",
+  handler: (input, { user }) => suggestTrend(user, input),
 });

@@ -334,15 +334,21 @@ Mọi nút tải ảnh, video, nhạc, ZIP và tệp đính kèm (Trend, Kho tư
 - **Máy tính, nhạc, ZIP và tệp khác:** tải ngầm về máy, toast **"Đã tải về máy"**.
 - Người dùng hủy bảng chia sẻ thì không báo gì. Lỗi thì toast **"Tải không thành công, thử lại nhé."**
 
-## 14. Bổ sung 2026-12-28 — Quét trend TikTok theo 5 hashtag
+## 14. Bổ sung 2026-12-28 — Quét trend TikTok & Nâng cấp Radar Trend (2027-01-02)
 
-Thay bộ quét TikWM cũ chỉ đọc hashtag chiến dịch (ra 0–3 video mỗi lần). Chủ dự án chốt: **chỉ dùng miễn phí**, **chỉ quét khi admin bấm**, **đăng thẳng**.
+Thay bộ quét TikWM cũ chỉ đọc hashtag chiến dịch (ra 0–3 video mỗi lần). Chủ dự án chốt: **chỉ dùng miễn phí**, **đăng thẳng** video quét tự động.
 
-Khi admin bấm **Quét TikTok**, web đọc video của `#nhachaymoingay`, `#capcutmaster`, `#capcut`, `#capcutpioneer`, `#pioneertemplate` qua TikWM (2 trang mỗi hashtag); chỉ giữ video tài khoản **VN**, đăng trong **7 ngày**, caption có ít nhất một trong 5 tag; xếp theo **view mỗi giờ kể từ lúc đăng**, tối đa 8 video mỗi hashtag. Video vào tab Edit CapCut, tải không logo về VPS.
+> Cập nhật 2027-01-02 — nâng cấp toàn diện nguồn quét TikTok ngay trên `/admin/trends` và mở **Gợi ý trend** cho thành viên:
 
-- Mỗi lượt quét có trend mới thì gửi **một** thông báo chung cho member.
-- Lịch sử quét ghi riêng từng hashtag (tìm được, mới, lỗi).
-- **Đã bỏ (2026-12-28):** nguồn Gemini tìm trên Google, tab Hashtag và thẻ trend dạng chữ. Lý do: gói miễn phí của Gemini API không còn cho tìm Google (model 2.5 đóng với tài khoản mới, model 3 trở lên báo hết lượt), muốn dùng phải bật thanh toán. Nhạc và hashtag đang lên không quét tự động; nhạc vẫn thêm thủ công được.
+- **Hashtag linh hoạt (quản trị trên web):** mặc định có sẵn 5 tag (`#nhachaymoingay`, `#capcutmaster`, `#capcut`, `#capcutpioneer`, `#pioneertemplate`). Admin bật/tắt, xóa hoặc thêm bất kỳ hashtag nào (web tự tra `challenge_id` qua TikWM); mỗi tag quét 2 trang, giữ video tài khoản **VN** đạt ngưỡng chất lượng, xếp theo **view mỗi giờ kể từ lúc đăng**.
+- **Kênh TikTok ưu tiên (`@handle`):** admin thêm/xóa các kênh nguồn uy tín; video của các kênh này gặp trong lượt quét được ưu tiên giữ (không bị loại bởi ngưỡng view tối thiểu hay bộ lọc AI). _(Lưu ý: tầng miễn phí của TikWM khóa trực tiếp endpoint `/api/user/posts` sau Cloudflare nên chưa kéo trực tiếp tường kênh miễn phí.)_
+- **Bộ lọc chất lượng:** admin chỉnh số ngày gần nhất (`3 / 7 / 14` ngày, mặc định `7`), lượt xem tối thiểu (`0 / 10.000 / 20.000 / 50.000 / 100.000`, mặc định `20.000`) và số trend tối đa mỗi nguồn (`5 / 8 / 12 / 15`, mặc định `8`).
+- **Tự động gom Trend Nhạc (tab Nhạc):** gom các âm thanh (`music_info`) xuất hiện ở từ 2 video VN mới trở lên (hoặc nhiều tác giả khác nhau với âm thanh gốc), chọn tối đa 5 bản nhạc nóng nhất đưa vào tab **Nhạc**; thành viên bấm mở trên TikTok hoặc mở `/download` tải MP3 ngay.
+- **Tự quét sáng/tối trên VPS (08:00 & 20:00 giờ VN):** bật/tắt trong `/admin/trends`, vẫn giữ nút **Quét TikTok** thủ công bất cứ lúc nào.
+- **AI tự lọc rác & gắn danh mục (0đ, tùy chọn):** khi bật và hệ thống đã có ít nhất 1 khóa Chat AI miễn phí (M12), AI lọc bỏ video bán hàng/tin tức không liên quan edit, tự gán danh mục `trend` phù hợp và viết ghi chú ngắn 1 dòng. Lỗi AI hoặc chưa có khóa thì tự bỏ qua an toàn, không làm hỏng lượt quét.
+- **Thành viên "Gợi ý trend" (`/trends`):** mọi thành viên (`trend:read`, tối đa 10 lượt/giờ) bấm **Gợi ý trend**, dán link video TikTok hoặc mẫu CapCut kèm ghi chú ngắn → lưu vào hàng chờ `Chờ duyệt` (`status = "pending"`) và báo chuông cho admin duyệt 1 chạm.
+- Mỗi lượt quét có trend mới thì gửi **một** thông báo chung cho member; lịch sử quét ghi riêng từng nguồn (hashtag / gom nhạc).
+- **Đã bỏ (2026-12-28):** nguồn Gemini tìm trên Google, tab Hashtag và thẻ trend dạng chữ.
 
 ## 15. Bổ sung 2026-12-30 — M12. Trợ lý AI (`/ai`)
 

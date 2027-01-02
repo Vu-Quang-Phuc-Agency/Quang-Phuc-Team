@@ -1,20 +1,26 @@
 "use client";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, TrendingUp, X } from "lucide-react";
+import { Plus, Search, TrendingUp, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { useSaveFile } from "@/lib/use-save-file";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip, ChipRow } from "@/components/ui/chip";
 import { DateTimeline } from "@/components/ui/date-timeline";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useIncrementalList } from "@/components/ui/incremental-list";
-import { Input, Select } from "@/components/ui/input";
+import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { QueryError } from "@/components/ui/query-error";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
-import { listTrendFeedAction, toggleSavedTrendAction } from "../actions";
+import { extractCapcutLinks, parseCapcutLink } from "@/lib/capcut-links";
+import { listTrendFeedAction, suggestTrendAction, toggleSavedTrendAction } from "../actions";
+import { suggestTrendSchema, type SuggestTrendInput } from "../schemas";
 import { unwrap } from "@/lib/result";
 import { categoryFilterOptions, matchesCategory, type CategoryFilter } from "@/lib/categories";
 import { TrendCard, trendVideoHref, type FeedTrend } from "./trend-card";
@@ -45,6 +51,7 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
   const [tab, setTab] = useState<Tab>(initialTab);
   const [range, setRange] = useState<Range>("all");
   const [q, setQ] = useState("");
+  const [suggesting, setSuggesting] = useState(false);
   const { save, savingHref, saving } = useSaveFile();
   const [category, setCategory] = useState<CategoryFilter>("all");
   const categories = useTrendCategories();
@@ -104,7 +111,16 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
 
   return (
     <div className="flex flex-col gap-3.5">
-      <PageHeader title="Trend" description="Video CapCut và nhạc đang hot, chọn lọc mỗi ngày." />
+      <PageHeader
+        title="Trend"
+        description="Video CapCut và nhạc đang hot, chọn lọc mỗi ngày."
+        action={
+          <Button type="button" variant="secondary" onClick={() => setSuggesting(true)}>
+            <Plus aria-hidden />
+            Gợi ý trend
+          </Button>
+        }
+      />
 
       <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
         <div className="relative md:max-w-sm md:flex-1">
@@ -215,6 +231,90 @@ export function TrendFeed({ initialTab = "capcut_edit" }: { initialTab?: Tab }) 
           {hasMore ? <div ref={sentinelRef} aria-hidden className="h-px" /> : null}
         </div>
       )}
+
+      <Sheet
+        open={suggesting}
+        onOpenChange={setSuggesting}
+        title="Gợi ý trend cho team"
+        description="Dán link video TikTok hoặc mẫu CapCut đang lên. Admin sẽ duyệt và đăng lên mục Trend."
+      >
+        <SuggestTrendForm onDone={() => setSuggesting(false)} />
+      </Sheet>
     </div>
+  );
+}
+
+function SuggestTrendForm({ onDone }: { onDone: () => void }) {
+  const {
+    register,
+    handleSubmit,
+    control,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<SuggestTrendInput>({
+    resolver: zodResolver(suggestTrendSchema),
+    defaultValues: { url: "", type: "capcut_edit", note: "" },
+  });
+
+  const urlValue = useWatch({ control, name: "url" }) ?? "";
+  const isCapcut = Boolean(parseCapcutLink(urlValue) || extractCapcutLinks(urlValue).length > 0);
+
+  const onSubmit = handleSubmit(async (values) => {
+    const result = await suggestTrendAction({
+      ...values,
+      type: isCapcut ? "capcut_edit" : values.type,
+    });
+    if (!result.ok) {
+      const fields = result.error.fields ?? {};
+      for (const [name, message] of Object.entries(fields)) {
+        setError(name as keyof SuggestTrendInput, { message });
+      }
+      if (Object.keys(fields).length === 0) toast.error(result.error.message);
+      return;
+    }
+    toast.success("Đã gửi gợi ý trend chờ admin duyệt.");
+    onDone();
+  });
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <div>
+        <Label htmlFor="suggest-trend-url">Link TikTok hoặc mẫu CapCut</Label>
+        <Input
+          id="suggest-trend-url"
+          inputMode="url"
+          autoCapitalize="none"
+          placeholder="https://www.tiktok.com/@... hoặc https://www.capcut.com/tv2/..."
+          {...register("url")}
+          aria-invalid={Boolean(errors.url)}
+          aria-describedby={errors.url ? "suggest-trend-url-error" : undefined}
+        />
+        <FieldError id="suggest-trend-url-error">{errors.url?.message}</FieldError>
+      </div>
+      {!isCapcut ? (
+        <div>
+          <Label htmlFor="suggest-trend-type">Loại trend</Label>
+          <Select id="suggest-trend-type" {...register("type")}>
+            <option value="capcut_edit">Edit CapCut</option>
+            <option value="sound">Nhạc</option>
+          </Select>
+        </div>
+      ) : null}
+      <div>
+        <Label htmlFor="suggest-trend-note">Ghi chú ngắn (không bắt buộc)</Label>
+        <Textarea
+          id="suggest-trend-note"
+          rows={2}
+          placeholder="Ví dụ: Đang lên ở VN, kiểu giật beat dễ làm"
+          {...register("note")}
+          aria-invalid={Boolean(errors.note)}
+          aria-describedby={errors.note ? "suggest-trend-note-error" : undefined}
+        />
+        <FieldError id="suggest-trend-note-error">{errors.note?.message}</FieldError>
+      </div>
+      <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
+        Gửi gợi ý
+      </Button>
+    </form>
   );
 }

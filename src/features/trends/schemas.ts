@@ -107,3 +107,13 @@ export const agentFinishSchema = z.object({
 });
 
 export const trendAutoCleanupSchema = z.object({ enabled: z.boolean() });
+
+export const suggestTrendSchema = z.object({
+  url: z.string().trim().min(1, "Hãy dán link TikTok hoặc mẫu CapCut.").max(2048),
+  type: z.enum(TREND_TYPES).default("capcut_edit"),
+  note: z.string().trim().max(200, "Ghi chú tối đa 200 ký tự.").default(""),
+});
+
+export type SuggestTrendInput = z.input<typeof suggestTrendSchema>;
+
+export { tiktokTrendConfigSchema } from "@/lib/tiktok-trend-config";

@@ -2,19 +2,35 @@ import "server-only";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { files, savedTrends, trendItems, trendRuns, trendSnapshots, users } from "@/db/schema";
+import { classifyNewTrendsWithAi } from "@/lib/ai-trend-classifier";
 import { writeAudit } from "@/lib/audit";
-import { assertCategory } from "@/lib/categories-server";
+import { fetchTemplate, resolveTemplateId } from "@/lib/capcut";
+import { extractCapcutLinks, parseCapcutLink, templateUrl } from "@/lib/capcut-links";
+import { assertCategory, listCategories } from "@/lib/categories-server";
 import { AppError } from "@/lib/errors";
 import { fileImageUrl } from "@/lib/image-url";
 import { startOfTodayInVietnam } from "@/lib/format";
-import { notifyActiveMembers } from "@/lib/notify";
+import { notifyActiveMembers, notifyAdmins } from "@/lib/notify";
+import { consumeRateLimit } from "@/lib/rate-limit";
 import { emit } from "@/lib/realtime";
+import { getAiSettings, getTikTokTrendConfig, setTikTokTrendConfig } from "@/lib/settings";
 import { normalizeTikTokUrl } from "@/lib/tiktok-link";
+import {
+  tiktokTrendConfigSchema,
+  type TikTokTrendConfig,
+  type TikTokTrendConfigInput,
+} from "@/lib/tiktok-trend-config";
 import { heatScore } from "./heat";
 import { fetchOembed } from "./oembed";
-import { templateUrl } from "@/lib/capcut-links";
 import { CAPCUT_APP_SOURCE, type PushedTemplate } from "./schemas";
-import { TREND_SOURCES, type RawTrend, type TrendSource } from "./sources";
+import {
+  fetchConfiguredHashtag,
+  hashtagSourceName,
+  resolveTikTokChallengeId,
+  SOUND_TREND_SOURCE,
+  type RawTrend,
+} from "./sources";
+import { extractTrendingSounds, type TikwmChallengeVideo } from "./tiktok-challenge";
 import { deleteTrendFiles, fetchSourceVideo, resolveSourceVideo, type TrendVideo } from "./video";
 import { MAX_VIDEO_ATTEMPTS } from "./video-encode";
 
@@ -55,6 +71,122 @@ export async function addManualTrend(
     .returning({ id: trendItems.id });
 
   await writeAudit({ actorId: actor.id, action: "trend.added", targetType: "trend", targetId: row.id });
+  await emit("trend.updated", { id: row.id });
+  return { id: row.id };
+}
+
+const SUGGEST_LIMIT_PER_HOUR = 10;
+const SUGGEST_WINDOW_MS = 60 * 60 * 1000;
+
+/**
+ * Member suggests a TikTok video or CapCut template trend. Always enters the admin `pending` queue
+ * and notifies admins so they can approve in one tap (docs/01-scope.md §14).
+ */
+export async function suggestTrend(
+  actor: { id: string; name?: string | null },
+  input: { url: string; type: TrendType; note: string },
+) {
+  const rate = consumeRateLimit(`trend:suggest:${actor.id}`, SUGGEST_LIMIT_PER_HOUR, SUGGEST_WINDOW_MS);
+  if (!rate.allowed) {
+    throw new AppError("RATE_LIMITED", "Bạn đã gửi quá nhiều gợi ý trong 1 giờ. Thử lại sau nhé.");
+  }
+
+  const capcutCandidate =
+    parseCapcutLink(input.url) ??
+    (() => {
+      const found = extractCapcutLinks(input.url)[0];
+      return found ? parseCapcutLink(found) : null;
+    })();
+
+  if (capcutCandidate) {
+    const templateId = await resolveTemplateId(capcutCandidate);
+    if (!templateId) {
+      throw new AppError("VALIDATION_ERROR", "Không đọc được link mẫu CapCut này.", {
+        url: "Link mẫu CapCut không hợp lệ.",
+      });
+    }
+    const url = templateUrl(templateId);
+    const [existing] = await db.select({ id: trendItems.id }).from(trendItems).where(eq(trendItems.url, url)).limit(1);
+    if (existing) {
+      throw new AppError("CONFLICT", "Mẫu CapCut này đã có trong danh sách trend.", { url: "Trend này đã tồn tại." });
+    }
+    const page = await fetchTemplate(templateId);
+    if (!page) {
+      throw new AppError("NOT_FOUND", "Mẫu CapCut này không còn tồn tại.", { url: "Không tìm thấy mẫu trên CapCut." });
+    }
+    const title = page.title || "Mẫu CapCut";
+    const [row] = await db
+      .insert(trendItems)
+      .values({
+        type: "capcut_edit",
+        source: "member_suggest",
+        url,
+        title,
+        author: page.author.name,
+        coverUrl: page.coverUrl,
+        videoUrl: url,
+        useCount: page.usageCount,
+        status: "pending",
+        note: input.note,
+        addedBy: actor.id,
+        publishedAt: null,
+      })
+      .returning({ id: trendItems.id });
+
+    await writeAudit({ actorId: actor.id, action: "trend.suggested", targetType: "trend", targetId: row.id });
+    await notifyAdmins({
+      type: "trend.suggested",
+      title: "Thành viên gợi ý trend mới",
+      body: `${actor.name ? `${actor.name}: ` : ""}${title}`,
+      link: "/admin/trends",
+      exceptUserId: actor.id,
+    });
+    await emit("trend.updated", { id: row.id });
+    return { id: row.id };
+  }
+
+  const tiktokUrl = normalizeTikTokUrl(input.url);
+  if (!tiktokUrl) {
+    throw new AppError("VALIDATION_ERROR", "Link không hợp lệ. Hãy dán link video TikTok hoặc mẫu CapCut.", {
+      url: "Chỉ hỗ trợ link TikTok hoặc CapCut.",
+    });
+  }
+
+  const [existing] = await db
+    .select({ id: trendItems.id })
+    .from(trendItems)
+    .where(eq(trendItems.url, tiktokUrl))
+    .limit(1);
+  if (existing) {
+    throw new AppError("CONFLICT", "Trend này đã có trong danh sách.", { url: "Link này đã được thêm." });
+  }
+
+  const info = await fetchOembed(tiktokUrl);
+  const [row] = await db
+    .insert(trendItems)
+    .values({
+      type: input.type,
+      source: "member_suggest",
+      url: tiktokUrl,
+      title: info.title,
+      author: info.author,
+      coverUrl: info.thumbnail,
+      videoUrl: input.type === "capcut_edit" ? tiktokUrl : null,
+      status: "pending",
+      note: input.note,
+      addedBy: actor.id,
+      publishedAt: null,
+    })
+    .returning({ id: trendItems.id });
+
+  await writeAudit({ actorId: actor.id, action: "trend.suggested", targetType: "trend", targetId: row.id });
+  await notifyAdmins({
+    type: "trend.suggested",
+    title: "Thành viên gợi ý trend mới",
+    body: `${actor.name ? `${actor.name}: ` : ""}${info.title || "Có trend mới chờ duyệt"}`,
+    link: "/admin/trends",
+    exceptUserId: actor.id,
+  });
   await emit("trend.updated", { id: row.id });
   return { id: row.id };
 }
@@ -271,13 +403,49 @@ type UpsertResult = { found: number; created: number };
 /** Snapshots closer than this keep the previous heat score (docs/04-architecture.md §3.1). */
 const MIN_HEAT_GAP_HOURS = 1;
 
+function extractSoundParam(url: string): string | null {
+  try {
+    return new URL(url).searchParams.get("sound");
+  } catch {
+    return null;
+  }
+}
+
+async function existingSoundUrlByMusicId(): Promise<Map<string, string>> {
+  const rows = await db.select({ url: trendItems.url }).from(trendItems).where(eq(trendItems.type, "sound"));
+  const map = new Map<string, string>();
+  for (const row of rows) {
+    const soundId = extractSoundParam(row.url);
+    if (soundId && !map.has(soundId)) map.set(soundId, row.url);
+  }
+  return map;
+}
+
 /**
  * Shared by the scan and pushed sources: upsert items by URL, store a snapshot,
  * and recompute heat from the previous snapshot. New items start as `pending`
  * unless `publish` is set (the CapCut app source, docs/04-architecture.md §3.1.1).
  * Existing items keep their status: an item an admin hid stays hidden.
  */
-async function upsertTrends(sourceName: string, items: RawTrend[], now: Date, publish: boolean): Promise<UpsertResult> {
+async function upsertTrends(
+  sourceName: string,
+  rawItems: RawTrend[],
+  now: Date,
+  publish: boolean,
+): Promise<UpsertResult> {
+  // Reuse the original URL for already-tracked sounds so a different top video never creates a duplicate sound card.
+  let items = rawItems;
+  if (rawItems.some((item) => item.type === "sound" && item.musicId)) {
+    const soundMap = await existingSoundUrlByMusicId();
+    items = rawItems.map((item) => {
+      if (item.type === "sound" && item.musicId) {
+        const canonicalUrl = soundMap.get(item.musicId);
+        if (canonicalUrl) return { ...item, url: canonicalUrl };
+      }
+      return item;
+    });
+  }
+
   const urls = items.map((item) => item.url);
 
   const existingRows = urls.length ? await db.select().from(trendItems).where(inArray(trendItems.url, urls)) : [];
@@ -299,6 +467,8 @@ async function upsertTrends(sourceName: string, items: RawTrend[], now: Date, pu
             viewCount: item.viewCount,
             useCount: item.useCount,
             videoUrl: item.videoUrl ?? null,
+            note: item.note ?? "",
+            categoryId: item.categoryId ?? null,
             firstSeenAt: now,
             status: publish ? ("published" as const) : ("pending" as const),
             publishedAt: publish ? now : null,
@@ -429,15 +599,142 @@ async function recordRun(sourceName: string, now: Date, task: () => Promise<Upse
 }
 
 /**
- * "Quét TikTok" (docs/01-scope.md §14): the hashtag sources run side by side and their trends are
- * published straight away. One notification goes out when anything new was found.
+ * "Quét TikTok" & twice-daily scheduled scan (docs/01-scope.md §14):
+ * - Scans every enabled hashtag from `settings.tiktok_trend_config`
+ * - Aggregates rising VN Sound trends from the same raw video pool (zero extra TikWM calls)
+ * - Optionally filters spam & auto-categorizes brand-new items using configured 0đ AI chat providers
  */
 export async function runScan(now: Date = new Date()) {
-  const outcomes = await Promise.all(
-    TREND_SOURCES.map((source: TrendSource) =>
-      recordRun(source.name, now, async () => upsertTrends(source.name, await source.fetch(), now, true)),
-    ),
+  const config = await getTikTokTrendConfig();
+  const enabledHashtags = config.hashtags.filter((entry) => entry.enabled);
+  if (enabledHashtags.length === 0) return [];
+
+  const nowSeconds = now.getTime() / 1000;
+  const allEnabledTags = enabledHashtags.map((entry) => entry.tag);
+
+  const fetched = await Promise.all(
+    enabledHashtags.map((entry) => fetchConfiguredHashtag(entry, config, allEnabledTags, nowSeconds)),
   );
+
+  // Persist any newly resolved challenge IDs so future scans skip lookup calls.
+  let configChanged = false;
+  const resolvedByTag = new Map(
+    fetched.filter((item) => item.resolvedChallengeId).map((item) => [item.entry.tag, item.resolvedChallengeId]),
+  );
+  const updatedHashtags = config.hashtags.map((entry) => {
+    const resolved = resolvedByTag.get(entry.tag);
+    if (!entry.challengeId && resolved) {
+      configChanged = true;
+      return { ...entry, challengeId: resolved };
+    }
+    return entry;
+  });
+  if (configChanged) {
+    await setTikTokTrendConfig({ ...config, hashtags: updatedHashtags });
+  }
+
+  const allRawVideos: TikwmChallengeVideo[] = [];
+  for (const item of fetched) {
+    if (!item.error) allRawVideos.push(...item.rawVideos);
+  }
+
+  const soundTrends =
+    config.autoDetectSounds && allRawVideos.length > 0
+      ? extractTrendingSounds(allRawVideos, nowSeconds, { days: config.maxAgeDays })
+      : [];
+
+  // Optional 0đ AI spam filtering & auto-categorization — runs ONLY on genuinely new items.
+  let droppedUrls = new Set<string>();
+  const aiMetaByUrl = new Map<string, { categoryId: string | null; note: string }>();
+  if (config.aiFilterEnabled) {
+    const allCandidates: RawTrend[] = [];
+    const seenCandidateUrls = new Set<string>();
+    for (const item of fetched) {
+      for (const trend of item.trends) {
+        if (!seenCandidateUrls.has(trend.url)) {
+          seenCandidateUrls.add(trend.url);
+          allCandidates.push(trend);
+        }
+      }
+    }
+    for (const sound of soundTrends) {
+      if (!seenCandidateUrls.has(sound.url)) {
+        seenCandidateUrls.add(sound.url);
+        allCandidates.push(sound);
+      }
+    }
+
+    if (allCandidates.length > 0) {
+      const [existingRows, existingSounds, aiSettings, categories] = await Promise.all([
+        db
+          .select({ url: trendItems.url })
+          .from(trendItems)
+          .where(
+            inArray(
+              trendItems.url,
+              allCandidates.map((c) => c.url),
+            ),
+          ),
+        existingSoundUrlByMusicId(),
+        getAiSettings(),
+        listCategories("trend"),
+      ]);
+      const existingUrlSet = new Set(existingRows.map((r) => r.url));
+      const brandNew = allCandidates.filter((c) => {
+        if (existingUrlSet.has(c.url)) return false;
+        if (c.type === "sound" && c.musicId && existingSounds.has(c.musicId)) return false;
+        return true;
+      });
+
+      if (brandNew.length > 0) {
+        try {
+          const verdicts = await classifyNewTrendsWithAi(brandNew, categories, aiSettings);
+          droppedUrls = new Set<string>();
+          for (const [idx, verdict] of verdicts.entries()) {
+            const candidate = brandNew[idx];
+            if (!candidate) continue;
+            if (!verdict.keep) {
+              droppedUrls.add(candidate.url);
+            } else {
+              aiMetaByUrl.set(candidate.url, { categoryId: verdict.categoryId, note: verdict.note });
+            }
+          }
+        } catch (error) {
+          console.warn("[trends] AI filter skipped:", error instanceof Error ? error.message : "unknown");
+        }
+      }
+    }
+  }
+
+  const applyAi = (items: RawTrend[]): RawTrend[] =>
+    items
+      .filter((item) => !droppedUrls.has(item.url))
+      .map((item) => {
+        const meta = aiMetaByUrl.get(item.url);
+        if (!meta) return item;
+        return {
+          ...item,
+          categoryId: meta.categoryId ?? item.categoryId ?? null,
+          note: item.note ? (meta.note ? `${item.note} · ${meta.note}`.slice(0, 200) : item.note) : meta.note,
+        };
+      });
+
+  const outcomes = await Promise.all([
+    ...fetched.map((item) =>
+      recordRun(item.sourceName, now, async () => {
+        if (item.error) throw item.error;
+        return upsertTrends(item.sourceName, applyAi(item.trends), now, true);
+      }),
+    ),
+    ...(config.autoDetectSounds && allRawVideos.length > 0
+      ? [
+          recordRun(SOUND_TREND_SOURCE, now, async () =>
+            upsertTrends(SOUND_TREND_SOURCE, applyAi(soundTrends), now, true),
+          ),
+        ]
+      : []),
+  ]);
+
   const results = outcomes.map(({ source, ok, found, created, error }) => ({
     source,
     ok,
@@ -457,6 +754,57 @@ export async function runScan(now: Date = new Date()) {
   }
   if (results.length > 0) await emit("trend.updated", {});
   return results;
+}
+
+export async function getTikTokTrendConfigForAdmin() {
+  const [config, ai] = await Promise.all([getTikTokTrendConfig(), getAiSettings()]);
+  const aiConfigured = Boolean(ai.groqApiKey.trim() || ai.geminiApiKey.trim() || ai.openrouterApiKey.trim());
+  return { config, aiConfigured };
+}
+
+export async function updateTikTokTrendConfig(
+  actor: { id: string },
+  rawInput: TikTokTrendConfigInput,
+): Promise<TikTokTrendConfig> {
+  const parsed = tiktokTrendConfigSchema.parse(rawInput);
+
+  // Resolve challenge IDs for newly added hashtags so typos are caught right when saving.
+  const resolvedHashtags = [];
+  for (const entry of parsed.hashtags) {
+    if (entry.challengeId) {
+      resolvedHashtags.push(entry);
+      continue;
+    }
+    const id = await resolveTikTokChallengeId(entry.tag);
+    if (!id) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        `Không tìm thấy hashtag #${entry.tag} trên TikTok. Hãy kiểm tra lại chính tả.`,
+      );
+    }
+    resolvedHashtags.push({ ...entry, challengeId: id });
+  }
+
+  const nextConfig: TikTokTrendConfig = { ...parsed, hashtags: resolvedHashtags };
+  await setTikTokTrendConfig(nextConfig);
+  await writeAudit({
+    actorId: actor.id,
+    action: "trend.config_updated",
+    targetType: "settings",
+    targetId: "tiktok_trend_config",
+    meta: {
+      hashtags: nextConfig.hashtags.length,
+      enabledHashtags: nextConfig.hashtags.filter((h) => h.enabled).length,
+      watchlistAuthors: nextConfig.watchlistAuthors.length,
+      maxAgeDays: nextConfig.maxAgeDays,
+      minViews: nextConfig.minViews,
+      autoScanEnabled: nextConfig.autoScanEnabled,
+      autoDetectSounds: nextConfig.autoDetectSounds,
+      aiFilterEnabled: nextConfig.aiFilterEnabled,
+    },
+  });
+  await emit("trend.updated", {});
+  return nextConfig;
 }
 
 /** CapCut templates pushed by the app scanner (docs/04-architecture.md §3.1.1). Published straight away. */
@@ -538,10 +886,16 @@ export async function listRecentRuns(limit = 20) {
   return db.select().from(trendRuns).orderBy(desc(trendRuns.startedAt)).limit(limit);
 }
 
-/** Admin status card: which automatic sources exist and how their latest scans went. */
+/** Admin status card: which automatic sources are active and how their latest scans went. */
 export async function getScanStatus() {
+  const [config, runs] = await Promise.all([getTikTokTrendConfig(), listRecentRuns(12)]);
+  const sources = [
+    ...config.hashtags.filter((entry) => entry.enabled).map((entry) => hashtagSourceName(entry.tag)),
+    ...(config.autoDetectSounds ? [SOUND_TREND_SOURCE] : []),
+  ];
   return {
-    sources: TREND_SOURCES.map((source) => source.name),
-    runs: await listRecentRuns(8),
+    sources,
+    runs,
+    autoScanEnabled: config.autoScanEnabled,
   };
 }

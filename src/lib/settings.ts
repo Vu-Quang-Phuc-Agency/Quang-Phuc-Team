@@ -4,6 +4,7 @@ import { unstable_cache, updateTag } from "next/cache";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
 import { APP_NAME } from "@/lib/copy";
+import { normalizeTikTokTrendConfig, type TikTokTrendConfig } from "@/lib/tiktok-trend-config";
 
 /** 🔒 Known settings keys. Add a key here before reading it anywhere. */
 export const SETTING_KEYS = {
@@ -45,6 +46,8 @@ export const SETTING_KEYS = {
   systemDailyDay: "system_daily_day",
   systemAlertsSent: "system_alerts_sent",
   trendAutoCleanup: "trend_auto_cleanup",
+  tiktokTrendConfig: "tiktok_trend_config",
+  tiktokTrendLastSlot: "tiktok_trend_last_slot",
 } as const;
 
 const STRING_DEFAULTS = {
@@ -183,6 +186,19 @@ export async function getStringSetting(key: StringSettingKey): Promise<string> {
 /** Uncached: decides whether data gets deleted, so a stale answer is not acceptable. */
 export async function getTrendAutoCleanup(): Promise<boolean> {
   return readBooleanValue(SETTING_KEYS.trendAutoCleanup);
+}
+
+/** Uncached: scan config changes on /admin/trends should apply immediately on the next scan. */
+export async function getTikTokTrendConfig(): Promise<TikTokTrendConfig> {
+  return normalizeTikTokTrendConfig(await readSettingValue(SETTING_KEYS.tiktokTrendConfig));
+}
+
+export async function setTikTokTrendConfig(config: TikTokTrendConfig) {
+  await db
+    .insert(settings)
+    .values({ key: SETTING_KEYS.tiktokTrendConfig, value: config })
+    .onConflictDoUpdate({ target: settings.key, set: { value: config, updatedAt: new Date() } });
+  updateTag(SETTINGS_CACHE_TAG);
 }
 
 export async function setStringSetting(key: StringSettingKey, value: string) {

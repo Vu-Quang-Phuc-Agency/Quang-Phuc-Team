@@ -26,14 +26,14 @@
 
 ## 2. Môi trường chạy
 
-|            | Local (bây giờ)                        | Deploy (sau) — vẫn free                            |
-| ---------- | -------------------------------------- | -------------------------------------------------- |
-| Web        | `pnpm dev -- -p 3001` → localhost:3001 | VPS Windows + Cloudflare (docs/06-deploy.md mục 0) |
-| Worker     | **Không dùng** — quét thủ công         | Không cron; admin bấm "Quét TikTok"/"Quét CapCut"  |
-| PostgreSQL | **Neon remote** qua `DB_URL`           | Neon (free)                                        |
-| Lưu file   | Thư mục `./storage`                    | Cloudflare R2 (10GB free) — chưa xong              |
+|            | Local (bây giờ)                         | Deploy (sau) — vẫn free                                  |
+| ---------- | --------------------------------------- | -------------------------------------------------------- |
+| Web        | `pnpm dev -- -p 3001` → localhost:3001  | VPS Windows + Cloudflare (docs/06-deploy.md mục 0)       |
+| Worker     | **Không dùng** — timer nội bộ trong web | Timer nội bộ gọi `/api/cron/daily` và `/api/cron/trends` |
+| PostgreSQL | **Neon remote** qua `DB_URL`            | Neon (free)                                              |
+| Lưu file   | Thư mục `./storage`                     | Cloudflare R2 (10GB free) — chưa xong                    |
 
-> Quét trend TikTok chạy trong Server Action khi admin bấm **"Quét TikTok"**; không có worker nền, không cron. Ngoại lệ duy nhất: sau khi trend có `video_url` được đăng, web tải video về VPS trong `after()` của chính request đó (mục 3.1.1). "Quét CapCut" chỉ xếp lệnh cho trạm quét trên máy của team (mục 3.1.1).
+> Quét trend TikTok chạy qua nút **"Quét TikTok"** hoặc tự động theo lịch 08:00 & 20:00 (giờ VN) nhờ bộ hẹn giờ ngay trong tiến trình web (`src/lib/daily-timer.ts`, không cần cron ngoài hay worker riêng). Sau khi trend có `video_url` được đăng, web tải video về VPS trong `after()` của chính request đó (mục 3.1.1). "Quét CapCut" chỉ xếp lệnh cho trạm quét trên máy của team (mục 3.1.1).
 > Lưu ý: Node 24 LTS được khuyến nghị cho ổn định.
 
 ## 3. Các module kỹ thuật quan trọng
@@ -58,12 +58,15 @@ Luồng mỗi lần chạy:
 
 Nguồn dữ liệu dự kiến (miễn phí trước):
 
-| Loại          | Nguồn                                                                                                                                | Ghi chú                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Edit CapCut   | TikTok VN hashtag `nhachaymoingay`, `capcutmaster`, `capcut`, `capcutpioneer`, `pioneertemplate` qua TikWM (nguồn `tiktok-vn-<tag>`) | VN, 7 ngày, caption có ít nhất 1 trong 5 tag; xếp theo view/giờ từ lúc đăng; top 8 mỗi tag |
-| Mẫu CapCut    | Tool quét app CapCut (ngoài web) đẩy vào `POST /api/trends/ingest`                                                                   | Nguồn `capcut-app`, đăng thẳng; xem mục 3.1.1                                              |
-| Dự phòng      | Admin dán link thủ công                                                                                                              | Luôn hoạt động                                                                             |
-| Trả phí (sau) | Apify / RapidAPI                                                                                                                     | Chỉ thêm 1 file adapter                                                                    |
+| Loại          | Nguồn                                                                                                                                     | Ghi chú                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Edit CapCut   | Hashtag động lưu ở `settings.tiktok_trend_config` (mặc định 5 tag VN) qua TikWM (`challenge/info`, `challenge/search`, `challenge/posts`) | VN, lọc theo `maxAgeDays` + `minViews` + danh sách kênh ưu tiên (`watchlistAuthors`); xếp theo view/giờ; top N mỗi hashtag |
+| Trend Nhạc    | Gom nhóm `music_info` từ toàn bộ video VN mới trong cùng lượt quét (nguồn `tiktok-vn-sounds`)                                             | Giữ âm thanh xuất hiện ≥ 2 video (âm thanh gốc cần ≥ 2 tác giả); URL dạng video gốc kèm `?sound=<musicId>` để tải MP3 được |
+| AI lọc & tag  | `src/lib/ai-trend-classifier.ts` gọi chung lớp Chat AI miễn phí (`src/lib/ai-chat.ts`) khi `aiFilterEnabled = true`                       | Chỉ chạy cho trend **mới** chưa có trong DB; lọc rác bán hàng/tin tức, gán `category_id` và gợi ý ngắn; lỗi thì bỏ qua     |
+| Gợi ý member  | `suggestTrendAction` (`trend:read`, tối đa 10 lượt/giờ) nhận link TikTok (oEmbed) hoặc mẫu CapCut (`capcut-page.ts`)                      | Lưu `status = "pending"`, `source = "member_suggest"`, báo chuông cho admin                                                |
+| Mẫu CapCut    | Tool quét app CapCut (ngoài web) đẩy vào `POST /api/trends/ingest`                                                                        | Nguồn `capcut-app`, đăng thẳng; xem mục 3.1.1                                                                              |
+| Dự phòng      | Admin dán link thủ công                                                                                                                   | Luôn hoạt động                                                                                                             |
+| Trả phí (sau) | Apify / RapidAPI                                                                                                                          | Chỉ thêm 1 file adapter                                                                                                    |
 
 ### 3.1.1 Nguồn đẩy vào: Mẫu CapCut từ app (2026-12-26)
 
@@ -203,7 +206,7 @@ Không còn bảng `video_tasks`, route `/tasks`, `/admin/tasks`, quyền `task:
 - Quyền `system:settings`. Code ở `src/features/system/`, không thêm thư viện.
 - **Tên miền:** đọc RDAP công khai của Verisign. **Windows:** `GracePeriodRemaining` qua PowerShell (chỉ khi chạy trên Windows). **Ổ đĩa/RAM:** `fs.statfs` và `os`. **Database:** `pg_database_size`. **Lưu lượng Neon:** API Neon (`data_transfer_bytes`) khi có `NEON_API_KEY` và `NEON_PROJECT_ID`.
 - Kết quả từ nguồn ngoài giữ trong bộ nhớ 6 giờ (Neon 15 phút). Nguồn nào lỗi thì riêng mục đó hiện "Không lấy được", trang vẫn chạy.
-- **Việc chạy mỗi ngày:** `src/instrumentation.ts` hẹn giờ 8:00 (giờ Việt Nam), gọi `POST /api/cron/daily` trên chính máy chủ bằng mã ngẫu nhiên tạo lúc khởi động (`src/lib/daily-timer.ts`); người ngoài gọi nhận 404. Mỗi ngày chỉ chạy một lần (`settings.system_daily_day`), kể cả khi web khởi động lại. Cảnh báo đã gửi lưu ở `settings.system_alerts_sent`.
+- **Việc chạy mỗi ngày & quét trend định kỳ:** `src/instrumentation.ts` hẹn giờ trong chính tiến trình web (`src/lib/daily-timer.ts`), gọi `POST /api/cron/daily` lúc 08:00 (giờ VN) và `POST /api/cron/trends` lúc 08:00 & 20:00 (giờ VN) bằng mã ngẫu nhiên tạo lúc khởi động; người ngoài gọi nhận 404. Việc hằng ngày chỉ chạy 1 lần/ngày (`settings.system_daily_day`); quét trend định kỳ chỉ chạy khi `tiktok_trend_config.autoScanEnabled = true` và mỗi khung giờ chỉ chạy 1 lần (`settings.tiktok_trend_last_slot`), kể cả khi web khởi động lại. Cảnh báo đã gửi lưu ở `settings.system_alerts_sent`.
 - **Dọn trend:** `src/features/trends/cleanup.ts`, chạy theo `settings.trend_auto_cleanup`. Nguồn TikTok chỉ lấy video trong 7 ngày nên trend đã xóa không bị thêm lại.
 - **Sao lưu:** `scripts/backup/weekly.ts` chạy trên máy chủ dự án. Không tải lại ảnh đã có, vì mỗi lần tải cả database tốn khoảng 0,8 GB trong 5 GB lưu lượng Neon mỗi tháng.
 - Dịch vụ nhập tay lưu ở `service_records`. Lần sao lưu gần nhất lưu ở `settings.backup_status` (`{ at, databaseBytes, fileCount, ok, message }`).

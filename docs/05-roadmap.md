@@ -222,3 +222,18 @@
 - [x] Deploy trao bản mới nhanh, tự quay lại bản cũ khi lỗi
 - [x] Trình phát trend chịu được mạng yếu trên điện thoại: tự thử lại, không kẹt sau một lần lỗi — 2027-01-02
 - [ ] Thử Trợ lý AI bằng khóa thật (chờ chủ dự án điền khóa)
+
+### Sprint 19 — Nâng cấp Radar Trend TikTok (2027-01-02)
+
+- [x] Cấu hình quét TikTok ngay trên `/admin/trends`: thêm/bật-tắt/xóa hashtag (tự tra `challenge_id` qua TikWM, giữ sẵn 5 tag mặc định), danh sách kênh ưu tiên (`@handle`), bộ lọc chất lượng (`maxAgeDays`, `minViews`, số mục mỗi nguồn)
+- [x] Tự động gom **Trend Nhạc** (`type = "sound"`) từ các video VN mới dùng chung âm thanh (`music_info`), bấm tải nhạc MP3 trực tiếp qua `/download`
+- [x] Tự động quét TikTok định kỳ trên VPS (08:00 & 20:00 giờ VN, bật/tắt ngay trên `/admin/trends`, không cần cron ngoài)
+- [x] Tùy chọn **AI lọc rác & tự gắn danh mục (0đ)** tận dụng nguồn Chat AI miễn phí (Groq → Gemini → OpenRouter) khi admin đã cấu hình khóa
+- [x] Nút **Gợi ý trend** cho thành viên trên `/trends` (dán link TikTok hoặc mẫu CapCut → vào hàng chờ `Chờ duyệt` kèm thông báo cho admin)
+
+### Kế hoạch nghiên cứu sau — Quét mục For You của app CapCut
+
+> Lưu theo yêu cầu chủ dự án (2027-01-02) để nghiên cứu và triển khai ở đợt sau; hiện tại vẫn giữ nguyên trạm quét BlueStacks hiện có.
+
+- [ ] **Phương án 1 — Gọi thẳng API For You của app CapCut bằng cookie `sessionid` trên VPS (ưu tiên nghiên cứu trước):** đăng nhập tài khoản CapCut trên app, đọc luồng For You trực tiếp từ VPS để không phụ thuộc máy chạy BlueStacks. Cần kiểm tra trước chữ ký yêu cầu (`X-Gorgon` / `X-Khronos` / `X-Argus`) và độ bền phiên đăng nhập của ByteDance.
+- [ ] **Phương án 3 — Nâng cấp chính trạm BlueStacks từ "bấm Share từng nút" sang "lướt đọc JSON mạng" (dự phòng nếu ByteDance khóa API ở Phương án 1):** thay thao tác ADB bấm từng nút Share dễ trượt bằng lướt mục For You trên BlueStacks và đọc trực tiếp phản hồi JSON từ tầng mạng của app (qua proxy/mitm nội bộ trên máy quét) để lấy đủ danh sách mẫu, tiêu đề, tác giả và lượt dùng nhanh và ổn định hơn.

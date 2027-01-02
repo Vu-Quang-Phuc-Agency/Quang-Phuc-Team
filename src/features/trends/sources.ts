@@ -1,10 +1,18 @@
 import "server-only";
+import {
+  DEFAULT_TIKTOK_TREND_CONFIG,
+  normalizeHashtag,
+  type TikTokHashtagEntry,
+  type TikTokTrendConfig,
+} from "@/lib/tiktok-trend-config";
 import { selectRecentVnTrends, type TikwmChallengePage, type TikwmChallengeVideo } from "./tiktok-challenge";
 import type { RawTrend, TrendSource } from "./types";
 
 export type { RawTrend, TrendSource } from "./types";
 
 const TIKWM_CHALLENGE_POSTS = "https://www.tikwm.com/api/challenge/posts";
+const TIKWM_CHALLENGE_INFO = "https://www.tikwm.com/api/challenge/info";
+const TIKWM_CHALLENGE_SEARCH = "https://www.tikwm.com/api/challenge/search";
 const TIKWM_HEADERS = {
   "User-Agent":
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
@@ -12,7 +20,6 @@ const TIKWM_HEADERS = {
   Referer: "https://www.tikwm.com/",
 };
 const TIMEOUT_MS = 15_000;
-const ITEMS_PER_SOURCE = 8;
 /** Most of a hashtag feed is from other countries, so read a second page for more VN videos. */
 const PAGES_PER_SOURCE = 2;
 const MIN_REQUEST_INTERVAL_MS = 1_100;
@@ -44,20 +51,65 @@ function scheduleTikwmRequest<T>(task: () => Promise<T>): Promise<T> {
   return result;
 }
 
+async function fetchTikwmJson<T>(url: string): Promise<T> {
+  const call = async () => {
+    const response = await fetch(url, {
+      headers: TIKWM_HEADERS,
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`TikWM trả về HTTP ${response.status}`);
+    return (await response.json()) as T;
+  };
+
+  return scheduleTikwmRequest(async () => {
+    const payload = await call();
+    const record = payload as { code?: number; msg?: string };
+    if (record.code !== 0 && record.msg?.toLowerCase().includes("limit")) {
+      await new Promise((resolve) => setTimeout(resolve, RATE_LIMIT_RETRY_MS));
+      return call();
+    }
+    return payload;
+  });
+}
+
+/** Resolves a TikTok hashtag name (without `#`) into its TikWM challenge ID. */
+export async function resolveTikTokChallengeId(rawTag: string): Promise<string | null> {
+  const tag = normalizeHashtag(rawTag);
+  if (!tag) return null;
+
+  try {
+    const info = await fetchTikwmJson<{ code?: number; data?: { id?: string | number } }>(
+      `${TIKWM_CHALLENGE_INFO}?${new URLSearchParams({ challenge_name: tag }).toString()}`,
+    );
+    const id = info.code === 0 && info.data?.id ? String(info.data.id).trim() : "";
+    if (/^\d{5,30}$/.test(id)) return id;
+  } catch {
+    // Fall through to challenge/search.
+  }
+
+  try {
+    const search = await fetchTikwmJson<{
+      code?: number;
+      data?: { challenge_list?: Array<{ id?: string | number; cha_name?: string }> };
+    }>(`${TIKWM_CHALLENGE_SEARCH}?${new URLSearchParams({ keywords: tag, count: "5" }).toString()}`);
+    const list = search.code === 0 ? (search.data?.challenge_list ?? []) : [];
+    const exact = list.find((item) => item.cha_name?.trim().toLowerCase() === tag);
+    const candidate = exact ?? list[0];
+    const id = candidate?.id ? String(candidate.id).trim() : "";
+    return /^\d{5,30}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 async function requestChallengePage(challengeId: string, cursor: string): Promise<ChallengePage> {
   const params = new URLSearchParams({
     challenge_id: challengeId,
     count: "30",
     cursor,
   });
-  const response = await fetch(`${TIKWM_CHALLENGE_POSTS}?${params.toString()}`, {
-    headers: TIKWM_HEADERS,
-    cache: "no-store",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`TikWM trả về HTTP ${response.status}`);
-
-  const payload = (await response.json()) as TikwmChallengePage;
+  const payload = await fetchTikwmJson<TikwmChallengePage>(`${TIKWM_CHALLENGE_POSTS}?${params.toString()}`);
   if (payload.code !== 0 || !payload.data) throw new Error(payload.msg || "TikWM không trả về dữ liệu");
 
   const next = payload.data.cursor;
@@ -65,60 +117,87 @@ async function requestChallengePage(challengeId: string, cursor: string): Promis
   return { videos: payload.data.videos ?? [], cursor: hasMore ? String(next) : null };
 }
 
-async function getChallengePage(challengeId: string, cursor: string): Promise<ChallengePage> {
-  return scheduleTikwmRequest(async () => {
-    try {
-      return await requestChallengePage(challengeId, cursor);
-    } catch (error) {
-      if (!(error instanceof Error) || !error.message.toLowerCase().includes("limit")) throw error;
-      await new Promise((resolve) => setTimeout(resolve, RATE_LIMIT_RETRY_MS));
-      return requestChallengePage(challengeId, cursor);
-    }
-  });
-}
-
-async function fetchChallengeVideos(challengeId: string): Promise<TikwmChallengeVideo[]> {
+export async function fetchChallengeVideos(challengeId: string): Promise<TikwmChallengeVideo[]> {
   const videos: TikwmChallengeVideo[] = [];
   let cursor: string | null = "0";
   for (let page = 0; page < PAGES_PER_SOURCE && cursor !== null; page += 1) {
-    const result: ChallengePage = await getChallengePage(challengeId, cursor);
+    const result: ChallengePage = await requestChallengePage(challengeId, cursor);
     videos.push(...result.videos);
     cursor = result.cursor;
   }
   return videos;
 }
 
-async function fetchTikTokVnTrends(challengeIds: string[]): Promise<RawTrend[]> {
-  const pages = await Promise.allSettled(challengeIds.map(fetchChallengeVideos));
-  const videos: TikwmChallengeVideo[] = [];
-  let lastError: unknown = null;
-  let succeeded = 0;
-
-  for (const page of pages) {
-    if (page.status === "rejected") {
-      lastError = page.reason;
-      continue;
-    }
-    succeeded += 1;
-    videos.push(...page.value);
-  }
-
-  if (succeeded === 0 && lastError) throw lastError instanceof Error ? lastError : new Error("TikWM không phản hồi");
-  return selectRecentVnTrends(videos, Date.now() / 1000, { limit: ITEMS_PER_SOURCE });
+export function hashtagSourceName(tag: string): string {
+  return `tiktok-vn-${tag}`;
 }
 
-function tiktokVnSource(name: string, challengeIds: string[]): TrendSource {
-  return { name, fetch: () => fetchTikTokVnTrends(challengeIds) };
-}
+export const SOUND_TREND_SOURCE = "tiktok-vn-sounds";
+
+export type HashtagFetchResult = {
+  sourceName: string;
+  entry: TikTokHashtagEntry;
+  resolvedChallengeId: string | null;
+  rawVideos: TikwmChallengeVideo[];
+  trends: RawTrend[];
+  error: Error | null;
+};
 
 /**
- * Automatic sources run by "Quét TikTok" (docs/01-scope.md §14): one TikWM source per followed hashtag. TikWM keeps only VN videos from the last 7 days that carry at least
- * one followed hashtag (see tiktok-challenge.ts). Challenge ids were read from tiktok.com/tag/<name>.
+ * Fetches videos for one configured hashtag, resolving its `challengeId` if missing,
+ * and filters them with the active team config.
  */
-export const TREND_SOURCES: TrendSource[] = [
-  tiktokVnSource("tiktok-vn-nhachaymoingay", ["1664402571548674"]),
-  tiktokVnSource("tiktok-vn-capcutmaster", ["1680450777410562"]),
-  tiktokVnSource("tiktok-vn-capcut", ["1663935709411330"]),
-  tiktokVnSource("tiktok-vn-capcut-pioneer", ["7356025154310733831"]),
-  tiktokVnSource("tiktok-vn-pioneer-template", ["7481262787990126614"]),
-];
+export async function fetchConfiguredHashtag(
+  entry: TikTokHashtagEntry,
+  config: TikTokTrendConfig,
+  allEnabledTags: readonly string[],
+  nowSeconds: number,
+): Promise<HashtagFetchResult> {
+  const sourceName = hashtagSourceName(entry.tag);
+  try {
+    const challengeId = entry.challengeId || (await resolveTikTokChallengeId(entry.tag));
+    if (!challengeId) {
+      return {
+        sourceName,
+        entry,
+        resolvedChallengeId: null,
+        rawVideos: [],
+        trends: [],
+        error: new Error(`Không tìm thấy hashtag #${entry.tag} trên TikTok`),
+      };
+    }
+    const rawVideos = await fetchChallengeVideos(challengeId);
+    const trends = selectRecentVnTrends(rawVideos, nowSeconds, {
+      days: config.maxAgeDays,
+      limit: config.itemsPerSource,
+      minViews: config.minViews,
+      tags: allEnabledTags,
+      watchlistAuthors: config.watchlistAuthors,
+    });
+    return { sourceName, entry, resolvedChallengeId: challengeId, rawVideos, trends, error: null };
+  } catch (error) {
+    return {
+      sourceName,
+      entry,
+      resolvedChallengeId: entry.challengeId,
+      rawVideos: [],
+      trends: [],
+      error: error instanceof Error ? error : new Error("TikWM không phản hồi"),
+    };
+  }
+}
+
+/** Default source list exposed for status fallback and tests. */
+export const TREND_SOURCES: TrendSource[] = DEFAULT_TIKTOK_TREND_CONFIG.hashtags.map((entry) => ({
+  name: hashtagSourceName(entry.tag),
+  fetch: async () => {
+    const res = await fetchConfiguredHashtag(
+      entry,
+      DEFAULT_TIKTOK_TREND_CONFIG,
+      DEFAULT_TIKTOK_TREND_CONFIG.hashtags.map((h) => h.tag),
+      Date.now() / 1000,
+    );
+    if (res.error) throw res.error;
+    return res.trends;
+  },
+}));

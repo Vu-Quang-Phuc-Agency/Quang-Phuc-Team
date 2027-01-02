@@ -50,6 +50,7 @@ import { CAPCUT_APP_SOURCE } from "../schemas";
 import type { CapcutScanState } from "../capcut-agent";
 import { TrendCleanupCard } from "./trend-cleanup-card";
 import { TrendEditSheet, type EditableTrend } from "./trend-edit-sheet";
+import { TikTokScanConfigCard } from "./tiktok-scan-config-card";
 import { useTrendCategories } from "./use-trend-categories";
 
 type Status = "pending" | "published" | "rejected";
@@ -279,9 +280,13 @@ export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode })
                     {t.type === "sound" ? "Nhạc" : "Edit CapCut"} · {t.author ? `@${t.author}` : "—"} ·{" "}
                     {t.source === "manual"
                       ? `thêm bởi ${t.addedByName ?? "?"}`
-                      : t.source === CAPCUT_APP_SOURCE
-                        ? "từ app CapCut"
-                        : t.source}
+                      : t.source === "member_suggest"
+                        ? `gợi ý bởi ${t.addedByName ?? "?"}`
+                        : t.source === CAPCUT_APP_SOURCE
+                          ? "từ app CapCut"
+                          : t.source === "tiktok-vn-sounds"
+                            ? "tự gom nhạc"
+                            : t.source}
                   </p>
                   <p className="text-caption text-muted">
                     {categoryLabel(categories, t.categoryId)} · {formatRelative(t.firstSeenAt)} ·{" "}
@@ -373,10 +378,15 @@ export function TrendQueue({ categoryManager }: { categoryManager?: ReactNode })
         </ul>
       )}
 
+      <TikTokScanConfigCard />
+
       <Card className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <History className="size-4 text-muted" aria-hidden />
-          <h2 className="text-h3 font-semibold text-ink">Tình trạng nguồn</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <History className="size-4 text-muted" aria-hidden />
+            <h2 className="text-h3 font-semibold text-ink">Tình trạng nguồn</h2>
+          </div>
+          {scanStatus.data?.autoScanEnabled ? <Badge variant="brand">Tự quét 08:00 &amp; 20:00</Badge> : null}
         </div>
         {capcut.data ? <CapcutStationRow state={capcut.data} /> : null}
         {scanStatus.isPending ? (

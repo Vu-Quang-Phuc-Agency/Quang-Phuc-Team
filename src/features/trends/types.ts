@@ -12,6 +12,14 @@ export type RawTrend = {
   postedAt?: Date | null;
   /** Video to save on the VPS (watermark-free TikTok or CapCut preview); null = card without video. */
   videoUrl?: string | null;
+  /** Optional short editing note (e.g. from AI auto-tagging). */
+  note?: string;
+  /** Optional trend category ID assigned automatically. */
+  categoryId?: string | null;
+  /** TikTok music ID for sound trend deduplication across scans. */
+  musicId?: string | null;
+  /** True when the video comes from an admin-configured priority creator watchlist. */
+  priority?: boolean;
 };
 
 /**

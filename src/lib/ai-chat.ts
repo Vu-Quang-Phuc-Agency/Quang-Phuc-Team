@@ -139,16 +139,18 @@ async function callOpenAiCompatible(input: {
   model: string;
   messages: AiChatTurn[];
   options: Record<string, unknown>;
+  systemInstruction?: string;
+  temperature?: number;
 }): Promise<ProviderAttempt> {
   const response = await post(
     input.endpoint,
     { Authorization: `Bearer ${input.apiKey}`, "Content-Type": "application/json" },
     {
       model: input.model,
-      temperature: 0.7,
+      temperature: input.temperature ?? 0.7,
       ...input.options,
       messages: [
-        { role: "system", content: PROMPT_CHAT_SYSTEM_INSTRUCTION },
+        { role: "system", content: input.systemInstruction ?? PROMPT_CHAT_SYSTEM_INSTRUCTION },
         ...input.messages.map((m) => ({
           role: m.role,
           content: m.images?.length
@@ -193,22 +195,28 @@ const hasImage = (messages: AiChatTurn[]) => imageCount(messages) > 0;
 /** Groq's picture-reading model takes at most 3 pictures per request (console.groq.com/docs/vision). */
 export const GROQ_MAX_IMAGES = 3;
 
-const callGroq = (apiKey: string, messages: AiChatTurn[]) =>
+const callGroq = (
+  apiKey: string,
+  messages: AiChatTurn[],
+  extra?: { systemInstruction?: string; maxTokens?: number; temperature?: number },
+) =>
   firstAnswer(hasImage(messages) ? GROQ_MODELS.filter((model) => model.vision) : GROQ_MODELS, (model) =>
     callOpenAiCompatible({
       endpoint: "https://api.groq.com/openai/v1/chat/completions",
       apiKey,
       model: model.id,
       messages,
-      options: { max_completion_tokens: MAX_ANSWER_TOKENS, ...model.options },
+      systemInstruction: extra?.systemInstruction,
+      temperature: extra?.temperature,
+      options: { max_completion_tokens: extra?.maxTokens ?? MAX_ANSWER_TOKENS, ...model.options },
     }),
   );
 
-const callGemini = (apiKey: string, messages: AiChatTurn[]) =>
+const callGemini = (apiKey: string, messages: AiChatTurn[], extra?: { systemInstruction?: string }) =>
   firstAnswer(GEMINI_MODELS, async (model) => {
     const response = await post(GEMINI_INTERACTIONS_URL, geminiHeaders(apiKey), {
       model,
-      system_instruction: PROMPT_CHAT_SYSTEM_INSTRUCTION,
+      system_instruction: extra?.systemInstruction ?? PROMPT_CHAT_SYSTEM_INSTRUCTION,
       input: messages.map((m) => ({
         type: m.role === "assistant" ? "model_output" : "user_input",
         content: [
@@ -224,16 +232,29 @@ const callGemini = (apiKey: string, messages: AiChatTurn[]) =>
     return text ? { ok: true, text } : { ok: false, reason: "empty" };
   });
 
-const callOpenRouter = (apiKey: string, messages: AiChatTurn[]) =>
+const callOpenRouter = (
+  apiKey: string,
+  messages: AiChatTurn[],
+  extra?: { systemInstruction?: string; maxTokens?: number; temperature?: number },
+) =>
   callOpenAiCompatible({
     endpoint: "https://openrouter.ai/api/v1/chat/completions",
     apiKey,
     model: OPENROUTER_MODEL,
     messages,
-    options: { max_tokens: MAX_ANSWER_TOKENS },
+    systemInstruction: extra?.systemInstruction,
+    temperature: extra?.temperature,
+    options: { max_tokens: extra?.maxTokens ?? MAX_ANSWER_TOKENS },
   });
 
-const CALLERS: Record<AiChatProviderName, (apiKey: string, messages: AiChatTurn[]) => Promise<ProviderAttempt>> = {
+const CALLERS: Record<
+  AiChatProviderName,
+  (
+    apiKey: string,
+    messages: AiChatTurn[],
+    extra?: { systemInstruction?: string; maxTokens?: number; temperature?: number },
+  ) => Promise<ProviderAttempt>
+> = {
   groq: callGroq,
   gemini: callGemini,
   openrouter: callOpenRouter,
@@ -304,4 +325,30 @@ export async function checkChatProvider(name: AiChatProviderName, keys: AiChatKe
   return attempt.ok
     ? { ok: true, message: "Chạy tốt, thành viên chat được ngay." }
     : { ok: false, message: CHECK_MESSAGE[attempt.reason] };
+}
+
+/**
+ * Lightweight single-turn free LLM helper (Groq → Gemini → OpenRouter) for internal background
+ * tasks such as TikTok trend spam filtering and auto-categorization. Returns null on failure.
+ */
+export async function generateFreeTextCompletion(params: {
+  systemInstruction: string;
+  userPrompt: string;
+  keys: AiChatKeys;
+  maxTokens?: number;
+  temperature?: number;
+}): Promise<string | null> {
+  const configured = ORDER.filter((name) => keyOf(params.keys, name));
+  if (configured.length === 0) return null;
+
+  const messages: AiChatTurn[] = [{ role: "user", content: params.userPrompt }];
+  for (const name of configured) {
+    const attempt = await CALLERS[name](keyOf(params.keys, name), messages, {
+      systemInstruction: params.systemInstruction,
+      maxTokens: params.maxTokens ?? 800,
+      temperature: params.temperature ?? 0.1,
+    });
+    if (attempt.ok) return attempt.text;
+  }
+  return null;
 }
