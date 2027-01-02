@@ -462,7 +462,7 @@ function PromptChatPanel({
                 submit();
               }
             }}
-            className="field-sizing-content max-h-36 min-h-12"
+            className="block field-sizing-content max-h-36 min-h-12 py-2.5"
           />
         </div>
         <Button
