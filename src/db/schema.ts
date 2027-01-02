@@ -705,6 +705,8 @@ export const aiMessages = pgTable(
     content: text().notNull(),
     suggestedPrompt: text(),
     provider: text(),
+    /** Sample picture on VPS disk (`ai-images/...`). Null when none was sent or it expired. */
+    imageKey: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("ai_messages_conv_created_idx").on(t.conversationId, t.createdAt)],
@@ -718,6 +720,8 @@ export const aiGenerations = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     conversationId: uuid().references(() => aiConversations.id, { onDelete: "set null" }),
+    /** The assistant answer whose prompt made this picture; the picture is shown under it. */
+    messageId: uuid().references(() => aiMessages.id, { onDelete: "set null" }),
     prompt: text().notNull(),
     aspectRatio: aiAspectRatio().notNull().default("9:16"),
     provider: text().notNull(),

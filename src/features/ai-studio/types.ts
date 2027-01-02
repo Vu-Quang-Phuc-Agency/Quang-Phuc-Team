@@ -1,5 +1,4 @@
 /** Client-safe types, labels, and prompt presets for AI Studio. No server imports here. */
-export type AiStudioTab = "chat" | "image";
 export type AiAspectRatioValue = "9:16" | "1:1" | "16:9";
 export type AiImageProviderValue = "cloudflare" | "gemini";
 
@@ -55,6 +54,10 @@ export type AiMessageItem = {
   content: string;
   suggestedPrompt: string | null;
   provider: string | null;
+  /** A sample picture is stored; served at `/api/ai/messages/{id}/image`. */
+  hasImage: boolean;
+  /** Pictures made from this answer's prompt, oldest first. */
+  generations: AiGenerationItem[];
   createdAt: Date;
 };
 

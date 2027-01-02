@@ -1,6 +1,7 @@
 import "server-only";
 import { fromZonedTime, toZonedTime } from "date-fns-tz";
-import { and, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, lt, lte, sql } from "drizzle-orm";
+import sharp from "sharp";
 import { db } from "@/db";
 import { aiConversations, aiGenerations, aiMessages, type AiAspectRatio } from "@/db/schema";
 import { generatePromptChatReply } from "@/lib/ai-chat";
@@ -10,7 +11,7 @@ import { AppError } from "@/lib/errors";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getAiSettings } from "@/lib/settings";
 import { temporaryVariantKey } from "@/lib/image-variants";
-import { deleteStored } from "@/lib/storage";
+import { deleteStored, readStored } from "@/lib/storage";
 import type { AiConversationItem, AiGenerationItem, AiMessageItem, AiStudioStatus } from "./types";
 
 const VN_TZ = "Asia/Ho_Chi_Minh";
@@ -58,6 +59,16 @@ async function maybeCleanupExpiredImages(retentionDays: number): Promise<void> {
         await deleteStored(temporaryVariantKey(row.id)).catch(() => undefined);
       }
       await db.update(aiGenerations).set({ storageKey: null }).where(eq(aiGenerations.id, row.id));
+    }
+
+    const expiredSamples = await db
+      .select({ id: aiMessages.id, imageKey: aiMessages.imageKey })
+      .from(aiMessages)
+      .where(and(isNotNull(aiMessages.imageKey), lt(aiMessages.createdAt, cutoff)))
+      .limit(200);
+    for (const row of expiredSamples) {
+      if (row.imageKey) await deleteStored(row.imageKey).catch(() => undefined);
+      await db.update(aiMessages).set({ imageKey: null }).where(eq(aiMessages.id, row.id));
     }
   } catch (error) {
     console.error("[ai-studio] cleanup failed", error);
@@ -111,29 +122,129 @@ export async function getConversationMessages(userId: string, conversationId: st
     .limit(1);
   if (!conv) throw new AppError("NOT_FOUND", "Không tìm thấy cuộc trò chuyện này.");
 
-  return db
-    .select({
-      id: aiMessages.id,
-      role: aiMessages.role,
-      content: aiMessages.content,
-      suggestedPrompt: aiMessages.suggestedPrompt,
-      provider: aiMessages.provider,
-      createdAt: aiMessages.createdAt,
-    })
-    .from(aiMessages)
-    .where(eq(aiMessages.conversationId, conversationId))
-    .orderBy(aiMessages.createdAt);
+  const [rows, pictures] = await Promise.all([
+    db
+      .select({
+        id: aiMessages.id,
+        role: aiMessages.role,
+        content: aiMessages.content,
+        suggestedPrompt: aiMessages.suggestedPrompt,
+        provider: aiMessages.provider,
+        imageKey: aiMessages.imageKey,
+        createdAt: aiMessages.createdAt,
+      })
+      .from(aiMessages)
+      .where(eq(aiMessages.conversationId, conversationId))
+      .orderBy(aiMessages.createdAt),
+    db
+      .select({ messageId: aiGenerations.messageId, ...GENERATION_COLUMNS })
+      .from(aiGenerations)
+      .where(
+        and(
+          eq(aiGenerations.conversationId, conversationId),
+          eq(aiGenerations.userId, userId),
+          eq(aiGenerations.status, "ok"),
+          isNotNull(aiGenerations.storageKey),
+          isNotNull(aiGenerations.messageId),
+        ),
+      )
+      .orderBy(aiGenerations.createdAt),
+  ]);
+
+  const byMessage = new Map<string, AiGenerationItem[]>();
+  for (const picture of pictures) {
+    const list = byMessage.get(picture.messageId!) ?? [];
+    list.push(toGenerationItem(picture));
+    byMessage.set(picture.messageId!, list);
+  }
+  return rows.map(({ imageKey, ...row }) => ({
+    ...row,
+    hasImage: Boolean(imageKey),
+    generations: byMessage.get(row.id) ?? [],
+  }));
+}
+
+const GENERATION_COLUMNS = {
+  id: aiGenerations.id,
+  prompt: aiGenerations.prompt,
+  aspectRatio: aiGenerations.aspectRatio,
+  provider: aiGenerations.provider,
+  storageKey: aiGenerations.storageKey,
+  createdAt: aiGenerations.createdAt,
+};
+
+function toGenerationItem(row: {
+  id: string;
+  prompt: string;
+  aspectRatio: AiAspectRatio;
+  provider: string;
+  storageKey: string | null;
+  createdAt: Date;
+}): AiGenerationItem {
+  return {
+    id: row.id,
+    prompt: row.prompt,
+    aspectRatio: row.aspectRatio,
+    provider: row.provider,
+    hasFile: Boolean(row.storageKey),
+    createdAt: row.createdAt,
+  };
+}
+
+const MESSAGE_COLUMNS = {
+  id: aiMessages.id,
+  role: aiMessages.role,
+  content: aiMessages.content,
+  suggestedPrompt: aiMessages.suggestedPrompt,
+  provider: aiMessages.provider,
+  imageKey: aiMessages.imageKey,
+  createdAt: aiMessages.createdAt,
+};
+
+function toMessageItem({
+  imageKey,
+  ...row
+}: Omit<AiMessageItem, "hasImage" | "generations"> & { imageKey: string | null }): AiMessageItem {
+  return { ...row, hasImage: Boolean(imageKey), generations: [] };
+}
+
+/** Checks the picture really is one and makes it a small JPEG, so only safe files are kept and served. */
+async function normalizeSample(image: { base64: string }): Promise<Buffer> {
+  try {
+    return await sharp(Buffer.from(image.base64, "base64"), { limitInputPixels: 40_000_000 })
+      .rotate()
+      .resize(1024, 1024, { fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+  } catch {
+    throw new AppError("VALIDATION_ERROR", "Không đọc được ảnh mẫu. Hãy chọn ảnh JPG, PNG hoặc WebP.");
+  }
 }
 
 export async function deleteConversation(userId: string, conversationId: string) {
+  const samples = await db
+    .select({ imageKey: aiMessages.imageKey })
+    .from(aiMessages)
+    .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
+    .where(
+      and(
+        eq(aiMessages.conversationId, conversationId),
+        eq(aiConversations.userId, userId),
+        isNotNull(aiMessages.imageKey),
+      ),
+    );
   const removed = await db
     .delete(aiConversations)
     .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)))
     .returning({ id: aiConversations.id });
   if (removed.length === 0) throw new AppError("NOT_FOUND", "Không tìm thấy cuộc trò chuyện để xóa.");
+  for (const sample of samples) {
+    if (sample.imageKey) await deleteStored(sample.imageKey).catch(() => undefined);
+  }
   return { id: conversationId };
 }
 
+// Later turns only see this note; the picture itself is sent once, with the turn it came in.
 const SAMPLE_NOTE = "(Kèm ảnh mẫu)";
 
 function buildConversationTitle(firstMessage: string): string {
@@ -170,16 +281,26 @@ export async function sendChatMessage(
     title = existing.title;
 
     const recent = await db
-      .select({ role: aiMessages.role, content: aiMessages.content })
+      .select({ role: aiMessages.role, content: aiMessages.content, imageKey: aiMessages.imageKey })
       .from(aiMessages)
       .where(eq(aiMessages.conversationId, conversationId))
       .orderBy(desc(aiMessages.createdAt))
       .limit(MAX_CONTEXT_MESSAGES - 1);
-    history = recent.reverse();
+    history = recent
+      .reverse()
+      .map((m) => ({ role: m.role, content: m.imageKey ? `${m.content}\n${SAMPLE_NOTE}` : m.content }));
   }
 
+  const sample = input.image ? await normalizeSample(input.image) : null;
   const reply = await generatePromptChatReply({
-    messages: [...history, { role: "user", content: input.message, image: input.image }],
+    messages: [
+      ...history,
+      {
+        role: "user",
+        content: input.message,
+        image: sample ? { base64: sample.toString("base64"), mimeType: "image/jpeg" } : undefined,
+      },
+    ],
     keys: {
       groqApiKey: config.groqApiKey,
       geminiApiKey: config.geminiApiKey,
@@ -197,22 +318,11 @@ export async function sendChatMessage(
     await db.update(aiConversations).set({ updatedAt: new Date() }).where(eq(aiConversations.id, conversationId));
   }
 
+  const imageKey = sample ? await saveAiImageToDisk({ bytes: sample, ext: "jpg" }) : null;
   const [userMessage] = await db
     .insert(aiMessages)
-    .values({
-      conversationId,
-      role: "user",
-      // The picture itself is not kept; the note lets the member and later turns know there was one.
-      content: input.image ? `${input.message}\n${SAMPLE_NOTE}` : input.message,
-    })
-    .returning({
-      id: aiMessages.id,
-      role: aiMessages.role,
-      content: aiMessages.content,
-      suggestedPrompt: aiMessages.suggestedPrompt,
-      provider: aiMessages.provider,
-      createdAt: aiMessages.createdAt,
-    });
+    .values({ conversationId, role: "user", content: input.message, imageKey })
+    .returning(MESSAGE_COLUMNS);
 
   const [assistantMessage] = await db
     .insert(aiMessages)
@@ -223,20 +333,13 @@ export async function sendChatMessage(
       suggestedPrompt: reply.suggestedPrompt,
       provider: reply.provider,
     })
-    .returning({
-      id: aiMessages.id,
-      role: aiMessages.role,
-      content: aiMessages.content,
-      suggestedPrompt: aiMessages.suggestedPrompt,
-      provider: aiMessages.provider,
-      createdAt: aiMessages.createdAt,
-    });
+    .returning(MESSAGE_COLUMNS);
 
   return {
     conversationId,
     title,
-    userMessage: userMessage!,
-    assistantMessage: assistantMessage!,
+    userMessage: toMessageItem(userMessage!),
+    assistantMessage: toMessageItem(assistantMessage!),
   };
 }
 
@@ -245,10 +348,9 @@ export async function generateImageForUser(
   input: {
     prompt: string;
     aspectRatio: AiAspectRatio;
-    conversationId?: string;
-    referenceImage?: ReferenceImageInput;
+    messageId: string;
   },
-): Promise<{ generation: AiGenerationItem; status: AiStudioStatus }> {
+): Promise<{ generation: AiGenerationItem; messageId: string; status: AiStudioStatus }> {
   if (inFlightImageUsers.has(user.id)) {
     throw new AppError("RATE_LIMITED", "Bạn đang có một ảnh đang được tạo. Hãy chờ ảnh hiện tại xong nhé.");
   }
@@ -264,6 +366,16 @@ export async function generateImageForUser(
       );
     }
   }
+
+  const [answer] = await db
+    .select({ conversationId: aiMessages.conversationId, createdAt: aiMessages.createdAt })
+    .from(aiMessages)
+    .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
+    .where(and(eq(aiMessages.id, input.messageId), eq(aiConversations.userId, user.id)))
+    .limit(1);
+  if (!answer) throw new AppError("NOT_FOUND", "Không tìm thấy tin nhắn này. Hãy tải lại trang.");
+  const conversationId = answer.conversationId;
+  const referenceImage = await latestSampleBefore(conversationId, answer.createdAt);
 
   // Trigger background lazy cleanup without blocking this generation.
   void maybeCleanupExpiredImages(config.retentionDays);
@@ -284,7 +396,7 @@ export async function generateImageForUser(
           cfApiToken: config.cfApiToken,
           geminiApiKey: config.geminiApiKey,
         },
-        referenceImage: input.referenceImage,
+        referenceImage,
       });
       storageKey = await saveAiImageToDisk(result);
       mime = result.mime;
@@ -292,7 +404,8 @@ export async function generateImageForUser(
     } catch (error) {
       await db.insert(aiGenerations).values({
         userId: user.id,
-        conversationId: input.conversationId ?? null,
+        conversationId,
+        messageId: input.messageId,
         prompt: input.prompt,
         aspectRatio: input.aspectRatio,
         provider: config.imageProvider,
@@ -306,7 +419,8 @@ export async function generateImageForUser(
       .insert(aiGenerations)
       .values({
         userId: user.id,
-        conversationId: input.conversationId ?? null,
+        conversationId,
+        messageId: input.messageId,
         prompt: input.prompt,
         aspectRatio: input.aspectRatio,
         provider,
@@ -314,27 +428,10 @@ export async function generateImageForUser(
         mime,
         status: "ok",
       })
-      .returning({
-        id: aiGenerations.id,
-        prompt: aiGenerations.prompt,
-        aspectRatio: aiGenerations.aspectRatio,
-        provider: aiGenerations.provider,
-        storageKey: aiGenerations.storageKey,
-        createdAt: aiGenerations.createdAt,
-      });
+      .returning(GENERATION_COLUMNS);
 
     const status = await getAiStudioStatus(user);
-    return {
-      generation: {
-        id: created!.id,
-        prompt: created!.prompt,
-        aspectRatio: created!.aspectRatio,
-        provider: created!.provider,
-        hasFile: Boolean(created!.storageKey),
-        createdAt: created!.createdAt,
-      },
-      status,
-    };
+    return { generation: toGenerationItem(created!), messageId: input.messageId, status };
   } finally {
     inFlightImageUsers.delete(user.id);
   }
@@ -342,27 +439,46 @@ export async function generateImageForUser(
 
 export async function listMyGenerations(userId: string, limit = 24): Promise<AiGenerationItem[]> {
   const rows = await db
-    .select({
-      id: aiGenerations.id,
-      prompt: aiGenerations.prompt,
-      aspectRatio: aiGenerations.aspectRatio,
-      provider: aiGenerations.provider,
-      storageKey: aiGenerations.storageKey,
-      createdAt: aiGenerations.createdAt,
-    })
+    .select(GENERATION_COLUMNS)
     .from(aiGenerations)
     .where(and(eq(aiGenerations.userId, userId), eq(aiGenerations.status, "ok"), isNotNull(aiGenerations.storageKey)))
     .orderBy(desc(aiGenerations.createdAt))
     .limit(limit);
 
-  return rows.map((row) => ({
-    id: row.id,
-    prompt: row.prompt,
-    aspectRatio: row.aspectRatio,
-    provider: row.provider,
-    hasFile: Boolean(row.storageKey),
-    createdAt: row.createdAt,
-  }));
+  return rows.map(toGenerationItem);
+}
+
+/** The newest sample picture sent in this chat up to the given answer, ready to guide the drawing. */
+async function latestSampleBefore(conversationId: string, until: Date): Promise<ReferenceImageInput | undefined> {
+  const [row] = await db
+    .select({ imageKey: aiMessages.imageKey })
+    .from(aiMessages)
+    .where(
+      and(
+        eq(aiMessages.conversationId, conversationId),
+        isNotNull(aiMessages.imageKey),
+        lte(aiMessages.createdAt, until),
+      ),
+    )
+    .orderBy(desc(aiMessages.createdAt))
+    .limit(1);
+  if (!row?.imageKey) return undefined;
+  const bytes = await readStored(row.imageKey).catch(() => null);
+  return bytes ? { base64: Buffer.from(bytes).toString("base64"), mimeType: "image/jpeg" } : undefined;
+}
+
+export async function getMessageImageForUser(user: SessionUser, messageId: string): Promise<string> {
+  const [row] = await db
+    .select({ imageKey: aiMessages.imageKey, userId: aiConversations.userId })
+    .from(aiMessages)
+    .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
+    .where(eq(aiMessages.id, messageId))
+    .limit(1);
+  if (!row || !row.imageKey) throw new AppError("NOT_FOUND", "Ảnh mẫu không còn hoặc đã hết hạn lưu trữ.");
+  if (row.userId !== user.id && user.role !== "admin") {
+    throw new AppError("FORBIDDEN", "Bạn không có quyền xem ảnh này.");
+  }
+  return row.imageKey;
 }
 
 export async function deleteGeneration(userId: string, id: string) {
