@@ -4,9 +4,13 @@ import { GEMINI_INTERACTIONS_URL, geminiHeaders, interactionText } from "@/lib/g
 
 export type AiChatProviderName = "groq" | "gemini" | "openrouter";
 
+export type AiChatImage = { base64: string; mimeType: string };
+
 export type AiChatTurn = {
   role: "user" | "assistant";
   content: string;
+  /** A sample picture; only the newest member turn carries one. */
+  image?: AiChatImage;
 };
 
 export type AiChatKeys = {
@@ -29,10 +33,11 @@ const MAX_ANSWER_TOKENS = 1_500;
 const MAX_CONTEXT_CHARS = 9_000;
 
 // Checked against each provider's documentation on 2027-01-02. First model first; the rest are fallbacks.
-const GROQ_MODELS: ReadonlyArray<{ id: string; options: Record<string, unknown> }> = [
-  { id: "openai/gpt-oss-120b", options: { reasoning_effort: "low", include_reasoning: false } },
-  { id: "openai/gpt-oss-20b", options: { reasoning_effort: "low", include_reasoning: false } },
-  { id: "qwen/qwen3.8-27b", options: { reasoning_effort: "none", reasoning_format: "hidden" } },
+// Only qwen3.8 reads pictures on Groq (console.groq.com/docs/vision, 2027-01-02).
+const GROQ_MODELS: ReadonlyArray<{ id: string; vision: boolean; options: Record<string, unknown> }> = [
+  { id: "openai/gpt-oss-120b", vision: false, options: { reasoning_effort: "low", include_reasoning: false } },
+  { id: "openai/gpt-oss-20b", vision: false, options: { reasoning_effort: "low", include_reasoning: false } },
+  { id: "qwen/qwen3.8-27b", vision: true, options: { reasoning_effort: "none", reasoning_format: "hidden" } },
 ];
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"] as const;
 const OPENROUTER_MODEL = "openrouter/free";
@@ -54,6 +59,7 @@ export const PROMPT_CHAT_SYSTEM_INSTRUCTION = [
   "```",
   "3. Nếu thành viên không nêu tỉ lệ, ưu tiên bố cục dọc 9:16 phù hợp ghép video CapCut/TikTok.",
   "4. Không bịa thông tin kỹ thuật thừa, tập trung trực tiếp vào hình ảnh có thể sinh ra đẹp ngay.",
+  "5. Khi thành viên gửi ảnh mẫu: tả ngắn bằng tiếng Việt (2-4 gạch đầu dòng: chủ thể, bố cục và góc máy, ánh sáng và màu, phong cách), rồi viết prompt tái tạo ảnh giống ảnh mẫu nhất có thể (giữ tỉ lệ khung của ảnh mẫu), áp dụng thêm lời dặn của thành viên nếu có. Không đoán danh tính người thật trong ảnh.",
 ].join("\n");
 
 const PROMPT_FENCE_RE = /```prompt\s*\r?\n([\s\S]*?)```/i;
@@ -133,7 +139,15 @@ async function callOpenAiCompatible(input: {
       ...input.options,
       messages: [
         { role: "system", content: PROMPT_CHAT_SYSTEM_INSTRUCTION },
-        ...input.messages.map((m) => ({ role: m.role, content: m.content })),
+        ...input.messages.map((m) => ({
+          role: m.role,
+          content: m.image
+            ? [
+                { type: "text", text: m.content },
+                { type: "image_url", image_url: { url: `data:${m.image.mimeType};base64,${m.image.base64}` } },
+              ]
+            : m.content,
+        })),
       ],
     },
   );
@@ -161,8 +175,10 @@ async function firstAnswer<T>(
   return last;
 }
 
+const hasImage = (messages: AiChatTurn[]) => messages.some((m) => m.image);
+
 const callGroq = (apiKey: string, messages: AiChatTurn[]) =>
-  firstAnswer(GROQ_MODELS, (model) =>
+  firstAnswer(hasImage(messages) ? GROQ_MODELS.filter((model) => model.vision) : GROQ_MODELS, (model) =>
     callOpenAiCompatible({
       endpoint: "https://api.groq.com/openai/v1/chat/completions",
       apiKey,
@@ -179,7 +195,10 @@ const callGemini = (apiKey: string, messages: AiChatTurn[]) =>
       system_instruction: PROMPT_CHAT_SYSTEM_INSTRUCTION,
       input: messages.map((m) => ({
         type: m.role === "assistant" ? "model_output" : "user_input",
-        content: [{ type: "text", text: m.content }],
+        content: [
+          { type: "text", text: m.content },
+          ...(m.image ? [{ type: "image", data: m.image.base64, mime_type: m.image.mimeType }] : []),
+        ],
       })),
       store: false,
     });

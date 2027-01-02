@@ -134,6 +134,8 @@ export async function deleteConversation(userId: string, conversationId: string)
   return { id: conversationId };
 }
 
+const SAMPLE_NOTE = "(Kèm ảnh mẫu)";
+
 function buildConversationTitle(firstMessage: string): string {
   const clean = firstMessage.replace(/\s+/g, " ").trim();
   return clean.length > 70 ? `${clean.slice(0, 67).trimEnd()}…` : clean;
@@ -141,7 +143,7 @@ function buildConversationTitle(firstMessage: string): string {
 
 export async function sendChatMessage(
   user: SessionUser,
-  input: { conversationId?: string; message: string },
+  input: { conversationId?: string; message: string; image?: { base64: string; mimeType: string } },
 ): Promise<{
   conversationId: string;
   title: string;
@@ -177,7 +179,7 @@ export async function sendChatMessage(
   }
 
   const reply = await generatePromptChatReply({
-    messages: [...history, { role: "user", content: input.message }],
+    messages: [...history, { role: "user", content: input.message, image: input.image }],
     keys: {
       groqApiKey: config.groqApiKey,
       geminiApiKey: config.geminiApiKey,
@@ -200,7 +202,8 @@ export async function sendChatMessage(
     .values({
       conversationId,
       role: "user",
-      content: input.message,
+      // The picture itself is not kept; the note lets the member and later turns know there was one.
+      content: input.image ? `${input.message}\n${SAMPLE_NOTE}` : input.message,
     })
     .returning({
       id: aiMessages.id,

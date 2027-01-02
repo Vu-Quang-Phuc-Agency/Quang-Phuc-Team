@@ -204,3 +204,49 @@ describe("trimContext", () => {
     expect(trimContext(turns, 10).map((t) => t.content[0])).toEqual(["c"]);
   });
 });
+
+describe("sample pictures", () => {
+  const image = { base64: "aGVsbG8gd29ybGQgaW1hZ2U=", mimeType: "image/jpeg" };
+  const turn = { role: "user" as const, content: "Viết prompt giống ảnh này", image };
+  const answer = "Ảnh mẫu: cô gái dưới mưa.\n```prompt\ngirl in the rain, neon lights, 9:16\n```";
+
+  it("asks only Groq's picture-reading model and sends the picture with the text", async () => {
+    const bodies: Array<{ model: string; messages: Array<{ content: unknown }> }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json({ choices: [{ message: { content: answer } }] });
+      }),
+    );
+    const reply = await generatePromptChatReply({
+      messages: [turn],
+      keys: { groqApiKey: "gsk_test", geminiApiKey: "", openrouterApiKey: "" },
+    });
+    expect(reply.suggestedPrompt).toBe("girl in the rain, neon lights, 9:16");
+    expect(bodies.map((body) => body.model)).toEqual(["qwen/qwen3.8-27b"]);
+    expect(bodies[0]!.messages.at(-1)!.content).toEqual([
+      { type: "text", text: "Viết prompt giống ảnh này" },
+      { type: "image_url", image_url: { url: `data:image/jpeg;base64,${image.base64}` } },
+    ]);
+  });
+
+  it("puts the picture after the text for Gemini", async () => {
+    let body: { input: Array<{ content: unknown[] }> } | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        body = JSON.parse(String(init?.body));
+        return Response.json({ outputs: [{ type: "text", text: answer }] });
+      }),
+    );
+    await generatePromptChatReply({
+      messages: [turn],
+      keys: { groqApiKey: "", geminiApiKey: "AIza_test", openrouterApiKey: "" },
+    }).catch(() => undefined);
+    expect(body!.input.at(-1)!.content).toEqual([
+      { type: "text", text: "Viết prompt giống ảnh này" },
+      { type: "image", data: image.base64, mime_type: "image/jpeg" },
+    ]);
+  });
+});

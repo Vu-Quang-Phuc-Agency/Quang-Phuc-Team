@@ -59,6 +59,8 @@ const REFERENCE_MAX_EDGE = 1024;
 
 type ReferenceUpload = { base64: string; mimeType: "image/jpeg"; previewUrl: string; name: string };
 
+const SAMPLE_DEFAULT_ASK = "Phân tích ảnh mẫu này và viết prompt để tạo ảnh giống nó.";
+
 /** Shrinks the picture on the device first: phone photos are far larger than the AI needs or the server accepts. */
 async function fileToReferenceUpload(file: File): Promise<ReferenceUpload> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
@@ -84,6 +86,7 @@ export function AiStudio({ initialTab = "chat" }: { initialTab?: AiStudioTab }) 
   const [tab, setTab] = useState<AiStudioTab>(initialTab);
   const [imagePrompt, setImagePrompt] = useState("");
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [refImage, setRefImage] = useState<ReferenceUpload | null>(null);
 
   const statusQuery = useQuery({
     queryKey: ["ai-studio-status"],
@@ -99,10 +102,11 @@ export function AiStudio({ initialTab = "chat" }: { initialTab?: AiStudioTab }) 
     window.history.replaceState(null, "", query ? `${window.location.pathname}?${query}` : window.location.pathname);
   }
 
-  function sendPromptToImageTab(prompt: string) {
+  function sendPromptToImageTab(prompt: string, sample?: ReferenceUpload) {
     setImagePrompt(prompt);
+    if (sample) setRefImage(sample);
     changeTab("image");
-    toast.info("Đã chuyển prompt sang mục Tạo ảnh.");
+    toast.info(sample ? "Đã chuyển prompt và ảnh mẫu sang mục Tạo ảnh." : "Đã chuyển prompt sang mục Tạo ảnh.");
   }
 
   const status = statusQuery.data;
@@ -143,6 +147,8 @@ export function AiStudio({ initialTab = "chat" }: { initialTab?: AiStudioTab }) 
               conversationId={activeConversationId}
               prompt={imagePrompt}
               onPromptChange={setImagePrompt}
+              refImage={refImage}
+              onRefImageChange={setRefImage}
             />
           </div>
         </>
@@ -160,10 +166,15 @@ function PromptChatPanel({
   status: AiStudioStatus;
   conversationId: string | null;
   onSelectConversation: (id: string | null) => void;
-  onUsePrompt: (prompt: string) => void;
+  onUsePrompt: (prompt: string, sample?: ReferenceUpload) => void;
 }) {
   const queryClient = useQueryClient();
   const [input, setInput] = useState("");
+  const [sample, setSample] = useState<ReferenceUpload | null>(null);
+  const [optimisticSample, setOptimisticSample] = useState<string | null>(null);
+  // Which answer was written from which sample picture, so "Tạo ảnh ngay" can pass it on. This visit only.
+  const [samplesByAnswer, setSamplesByAnswer] = useState<Record<string, ReferenceUpload>>({});
+  const sampleInputRef = useRef<HTMLInputElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [optimisticUserMsg, setOptimisticUserMsg] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -181,18 +192,23 @@ function PromptChatPanel({
   });
 
   const sendMutation = useMutation({
-    mutationFn: async (text: string) => {
+    mutationFn: async ({ text, image }: { text: string; image: ReferenceUpload | null }) => {
       setOptimisticUserMsg(text);
+      setOptimisticSample(image?.previewUrl ?? null);
       return unwrap(
         await sendAiChatAction({
           conversationId: conversationId ?? undefined,
           message: text,
+          image: image ? { base64: image.base64, mimeType: image.mimeType } : undefined,
         }),
       );
     },
-    onSuccess: (data) => {
+    onSuccess: (data, { image }) => {
       setOptimisticUserMsg(null);
+      setOptimisticSample(null);
       setInput("");
+      setSample(null);
+      if (image) setSamplesByAnswer((current) => ({ ...current, [data.assistantMessage.id]: image }));
       onSelectConversation(data.conversationId);
       queryClient.setQueryData<AiMessageItem[]>(["ai-messages", data.conversationId], (prev = []) => [
         ...prev,
@@ -201,9 +217,10 @@ function PromptChatPanel({
       ]);
       void queryClient.invalidateQueries({ queryKey: ["ai-conversations"] });
     },
-    onError: (_error, text) => {
+    onError: (_error, { text }) => {
       setOptimisticUserMsg(null);
-      setInput(text);
+      setOptimisticSample(null);
+      setInput(text === SAMPLE_DEFAULT_ASK ? "" : text);
     },
   });
 
@@ -224,13 +241,14 @@ function PromptChatPanel({
   }, [messages.length, optimisticUserMsg]);
 
   function submit(text?: string) {
-    const trimmed = (text ?? input).trim();
+    const typed = (text ?? input).trim();
+    const trimmed = typed || (sample ? SAMPLE_DEFAULT_ASK : "");
     if (!trimmed || sendMutation.isPending) return;
     if (!status.chatConfigured) {
       toast.error("Chưa cấu hình API key Chat AI. Admin hãy thêm key trong Cài đặt.");
       return;
     }
-    sendMutation.mutate(trimmed);
+    sendMutation.mutate({ text: trimmed, image: sample });
   }
 
   return (
@@ -337,11 +355,20 @@ function PromptChatPanel({
         ) : (
           <>
             {messages.map((msg) => (
-              <ChatMessageBubble key={msg.id} message={msg} onUsePrompt={onUsePrompt} />
+              <ChatMessageBubble
+                key={msg.id}
+                message={msg}
+                sample={samplesByAnswer[msg.id]}
+                onUsePrompt={onUsePrompt}
+              />
             ))}
             {optimisticUserMsg ? (
               <>
-                <div className="ml-auto max-w-[85%] rounded-lg border border-brand/20 bg-brand-tint px-3.5 py-2.5 text-sm text-ink">
+                <div className="ml-auto flex max-w-[85%] flex-col gap-2 rounded-lg border border-brand/20 bg-brand-tint px-3.5 py-2.5 text-sm text-ink">
+                  {optimisticSample ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- local file preview
+                    <img src={optimisticSample} alt="Ảnh mẫu" className="max-h-40 w-auto self-end rounded-sm" />
+                  ) : null}
                   <p className="whitespace-pre-wrap">{optimisticUserMsg}</p>
                 </div>
                 <div className="mr-auto w-3/4 max-w-md">
@@ -362,12 +389,60 @@ function PromptChatPanel({
 
       {/* Stays in reach above the tab bar while the conversation scrolls behind it. The margin cancels the page's own bottom space. */}
       <form
-        className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 mb-[calc(env(safe-area-inset-bottom)-4.25rem)] flex items-end gap-2 border-t border-line bg-bg px-4 py-3 lg:bottom-0 lg:mx-0 lg:mb-0 lg:px-0"
+        className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 -mx-4 mb-[calc(env(safe-area-inset-bottom)-4.25rem)] flex flex-wrap items-end gap-2 border-t border-line bg-bg px-4 py-3 lg:bottom-0 lg:mx-0 lg:mb-0 lg:px-0"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
       >
+        {sample ? (
+          <div className="flex w-full items-center gap-3 rounded-md border border-line bg-surface/50 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local file preview */}
+            <img src={sample.previewUrl} alt="" className="size-12 rounded-sm object-cover" />
+            <p className="min-w-0 flex-1 text-caption text-body">
+              Ảnh mẫu đã chọn. Gửi ngay, hoặc dặn thêm (ví dụ: đổi thành mèo).
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Bỏ ảnh mẫu"
+              disabled={sendMutation.isPending}
+              onClick={() => setSample(null)}
+            >
+              <X aria-hidden />
+            </Button>
+          </div>
+        ) : null}
+        <input
+          ref={sampleInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          aria-label="Chọn ảnh mẫu để phân tích"
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (!file) return;
+            try {
+              setSample(await fileToReferenceUpload(file));
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "Không đọc được ảnh mẫu.");
+            }
+          }}
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          aria-label="Gửi ảnh mẫu"
+          title="Gửi ảnh mẫu để AI viết prompt giống ảnh"
+          disabled={sendMutation.isPending || !status.chatConfigured}
+          onClick={() => sampleInputRef.current?.click()}
+          className="size-12"
+        >
+          <ImagePlus aria-hidden />
+        </Button>
         <div className="min-w-0 flex-1">
           <Label htmlFor="ai-chat-input" className="sr-only">
             Nhập ý tưởng prompt
@@ -376,7 +451,7 @@ function PromptChatPanel({
             id="ai-chat-input"
             rows={1}
             maxLength={2000}
-            placeholder="Ví dụ: cô gái dưới mưa, đèn neon"
+            placeholder={sample ? "Dặn thêm (không bắt buộc)" : "Ví dụ: cô gái dưới mưa, đèn neon"}
             value={input}
             disabled={sendMutation.isPending || !status.chatConfigured}
             onChange={(event) => setInput(event.target.value)}
@@ -396,7 +471,7 @@ function PromptChatPanel({
           aria-label="Gửi"
           title="Gửi"
           loading={sendMutation.isPending}
-          disabled={!input.trim() || !status.chatConfigured}
+          disabled={(!input.trim() && !sample) || !status.chatConfigured}
           className="size-12"
         >
           {sendMutation.isPending ? null : <Send aria-hidden />}
@@ -425,10 +500,12 @@ function NotReadyNotice({ text, isAdmin }: { text: string; isAdmin: boolean }) {
 
 function ChatMessageBubble({
   message,
+  sample,
   onUsePrompt,
 }: {
   message: AiMessageItem;
-  onUsePrompt: (prompt: string) => void;
+  sample?: ReferenceUpload;
+  onUsePrompt: (prompt: string, sample?: ReferenceUpload) => void;
 }) {
   if (message.role === "user") {
     return (
@@ -453,7 +530,7 @@ function ChatMessageBubble({
           <p className="text-xs font-mono leading-relaxed whitespace-pre-wrap text-ink">{message.suggestedPrompt}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             <CopyButton text={message.suggestedPrompt} label="Chép prompt" />
-            <Button type="button" size="sm" onClick={() => onUsePrompt(message.suggestedPrompt!)}>
+            <Button type="button" size="sm" onClick={() => onUsePrompt(message.suggestedPrompt!, sample)}>
               <Wand2 aria-hidden />
               Tạo ảnh ngay
             </Button>
@@ -469,15 +546,18 @@ function ImageGeneratorPanel({
   conversationId,
   prompt,
   onPromptChange,
+  refImage,
+  onRefImageChange: setRefImage,
 }: {
   status: AiStudioStatus;
   conversationId: string | null;
   prompt: string;
   onPromptChange: (next: string) => void;
+  refImage: ReferenceUpload | null;
+  onRefImageChange: (next: ReferenceUpload | null) => void;
 }) {
   const queryClient = useQueryClient();
   const [aspectRatio, setAspectRatio] = useState<AiAspectRatioValue>("9:16");
-  const [refImage, setRefImage] = useState<ReferenceUpload | null>(null);
   const [viewing, setViewing] = useState<AiGenerationItem | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { save, savingHref, saving } = useSaveFile();
